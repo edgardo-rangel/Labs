@@ -1,4 +1,4 @@
-/* El mapa de la ronda con paneles acoplados: lo que se lee va en su propia franja y la escena usa el resto. 3d/mapa.js */
+/* El mapa de la ronda con paneles acoplados: la escena usa el espacio que dejan. 3d/mapa.js */
 .escena{--pie:0px}
 .escena canvas{height:calc(100% - var(--pie))}
 .hora,.andar{bottom:calc(12px + var(--pie))}
@@ -6,21 +6,14 @@
 .etiqueta{display:none!important}
 .pista{display:none}
 
-/* la franja de abajo: parada, lugar, pasaporte o la ayuda del comienzo */
-.franja{position:absolute;left:0;right:0;bottom:0;max-height:52%;overflow-y:auto;overscroll-behavior:contain;background:var(--papel);color:var(--navy);border-top:3px solid var(--g);padding:0 14px 12px;z-index:6}
-.franja[hidden]{display:none}
 .cabeza{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:6px;background:inherit;margin:0 -14px;padding:3px 6px}
 .cabeza b{flex:1;min-width:0;text-align:center;font:700 25px/1.05 var(--mano);color:var(--navy)}
 .cabeza button{flex:none;min-width:44px;min-height:44px;border:0;background:none;color:var(--navy);font:700 14.5px var(--sans);cursor:pointer;border-radius:10px;padding:4px 8px}
 .cabeza .cabeza-x{font-size:24px;line-height:1}
-.franja p{margin:2px 0 8px;font-size:15px;line-height:1.42}
-.franja .mira{border-left:3px solid var(--orange);padding:2px 0 2px 10px;margin:10px 0 2px}
-.franja .fila{display:flex;gap:8px;flex-wrap:wrap}
-.franja .fila button,.ajustes .btn,.lento .btn{flex:1 1 150px;min-height:46px;border-radius:12px;border:1.5px solid var(--navy);background:#fff;color:var(--navy);font:800 15px var(--sans);cursor:pointer;padding:8px 12px}
-.franja .fila .fuerte,.lento .principal{background:#B85C12;border-color:#B85C12;color:#fff}
-.franja.suave{border-top-color:var(--orange)}
 
 /* avisos, ajustes y la propuesta de pasar al mapa dibujado */
+.ajustes .btn,.lento .btn{flex:1 1 150px;min-height:46px;border-radius:12px;border:1.5px solid var(--navy);background:#fff;color:var(--navy);font:800 15px var(--sans);cursor:pointer;padding:8px 12px}
+.lento .principal{background:#B85C12;border-color:#B85C12;color:#fff}
 .aviso-mapa{position:absolute;left:12px;right:12px;top:66px;margin:0 auto;width:fit-content;max-width:460px;background:var(--papel);color:var(--navy);border:2px solid var(--orange);border-radius:12px;padding:9px 14px;font-size:15px;line-height:1.4;z-index:30;pointer-events:none}
 .aviso-mapa[hidden]{display:none}
 .engrane{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(9,22,48,.82);color:var(--papel);display:grid;place-items:center;cursor:pointer;padding:0;z-index:7}
@@ -33,7 +26,7 @@
 .ajustes .calidades:not(.tres) button:first-child{grid-column:1/-1}
 .ajustes .calidades button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
 .ajustes .btn{width:100%} .lento .fila{display:flex;gap:8px;flex-wrap:wrap}
-:is(.franja,.ajustes,.lento) button:focus-visible{outline:3px solid var(--orange);outline-offset:-2px}
+:is(.ajustes,.lento) button:focus-visible{outline:3px solid var(--orange);outline-offset:-2px}
 
 /* caminando en el celular el mapa ocupa toda la pantalla */
 .escena.a-pie{position:fixed;inset:0;height:auto;border-radius:0;border:0;z-index:50}
@@ -49,7 +42,7 @@ body.con-hoja .hoja-caja{width:100%;max-width:none;height:100%;max-height:none;b
 body.con-hoja .hoja-x{display:none}
 body.con-hoja .hoja .cabeza{background:#10284D;margin:0 -16px} body.con-hoja .hoja .cabeza :is(b,button){color:#FBF6EC} body.con-hoja .hoja h2{display:none}
 body.con-hoja .escena{position:fixed;inset:0 0 58dvh 0;height:auto;border-radius:0;border:0;z-index:60}
-body.con-hoja .escena :is(.ctl,.hora,.andar,.palanca,.salto,.vista,.entrar,.franja,.letrero,.engrane,.full){display:none!important}
+body.con-hoja .escena :is(.ctl,.hora,.andar,.palanca,.salto,.vista,.entrar,.letrero,.engrane,.full){display:none!important}
 
 /* el mapa dibujado */
 .aviso3d{background:#10284D;padding:14px!important} .aviso3d>div{max-width:760px!important;width:100%}
@@ -59,7 +52,6 @@ body.con-hoja .escena :is(.ctl,.hora,.andar,.palanca,.salto,.vista,.entrar,.fran
 .dibujo-paradas img{width:100%;aspect-ratio:16/9;object-fit:cover;margin-bottom:8px} .dibujo-paradas span{display:block;padding:0 10px} .dibujo-paradas small{display:block;font-weight:500;color:#C9D6EA;padding:2px 10px 0}
 
 @media (min-width:760px){
-  .franja{padding-inline:max(14px,calc(50% - 370px))} .franja .cabeza{margin:0}
   .ajustes,.lento{left:auto;width:min(380px,46%);top:0;max-height:none;border-top:0;border-left:3px solid var(--g)}
   .escena.con-lado canvas{width:calc(100% - min(380px,46%))}
   .escena.con-lado :is(.ctl,.andar){right:calc(min(380px,46%) + 12px)}
@@ -68,14 +60,13 @@ body.con-hoja .escena :is(.ctl,.hora,.andar,.palanca,.salto,.vista,.entrar,.fran
 }
 .escena .full.vista{padding:0}
 @media (max-width:759px){
-  /* el encabezado se recoge para que el mapa y su franja quepan sin deslizar */
+  /* el encabezado se recoge para que el mapa quepa sin deslizar */
   #lead{display:none}
   .escena{height:clamp(400px,calc(100svh - 214px),900px)}
   .escena.con-pie .ctl,.escena.con-ajustes :is(.hora,.andar){display:none}
 }
 .escena.con-ajustes .ctl{display:none}
 .escena.con-ajustes :is(.entrar,.palanca,.salto,.vista,.letrero){display:none!important}
-@media (min-width:760px){.escena.con-lado .franja{right:min(380px,46%);padding-inline:14px}}
 .escena.dibujado{height:auto;min-height:420px;background:#10284D}
 .escena.dibujado>:is(canvas,.ctl,.hora,.andar,.full,.entrar,.palanca){display:none!important}
 .dibujado .aviso3d{position:relative;padding-top:64px!important;overflow:visible}
@@ -85,7 +76,6 @@ body.con-hoja .escena :is(.ctl,.hora,.andar,.palanca,.salto,.vista,.entrar,.fran
 .escena.en-bici .full.bajar{display:grid;top:auto;right:12px;bottom:118px;z-index:5}
 .escena.en-bici:not(.tactil) .full.salto{display:grid;bottom:170px}
 .escena.en-bici.tactil .full.bajar{right:88px;bottom:calc(132px + env(safe-area-inset-bottom,0px));width:50px;height:50px;border-radius:50%;background:var(--papel);color:var(--navy)}
-.franja .fila{position:sticky;bottom:-12px;background:var(--papel);padding:6px 0 10px;z-index:1} .franja .fila:last-child{margin-bottom:-6px}
 /* hora y grado también a la mano caminando y en pantalla completa, donde el encabezado no se ve */
 .escena,.escena button{touch-action:manipulation} .escena canvas,.palanca{touch-action:none}
 .grados-mapa{display:none;position:absolute;left:12px;top:64px;gap:2px;padding:0;border-radius:999px;background:rgba(9,22,48,.82);z-index:5}

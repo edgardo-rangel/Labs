@@ -1,4 +1,4 @@
-// La franja de lectura del mapa, la hoja acoplada, el piso de las paradas y el mapa dibujado. El mundo 3D sigue en index.html
+// El espacio de los paneles, la hoja acoplada, el piso de las paradas y el mapa dibujado. El mundo 3D sigue en index.html
 import { cabeza } from "./paneles.js";
 import { CON_DEDOS } from "./dedos.js";
 export { crearDedos, CON_DEDOS } from "./dedos.js";
@@ -8,32 +8,15 @@ const $ = id => document.getElementById(id), nodo = (e, texto, clase) => { const
 const ECO_MS = 450;
 export function sinEco() { const t = performance.now(), f = e => { if (performance.now() - t < ECO_MS) { e.preventDefault(); e.stopPropagation(); } removeEventListener("click", f, true); }; addEventListener("click", f, true); setTimeout(() => removeEventListener("click", f, true), ECO_MS); }
 
-/* La franja de abajo. mostrar({ clave, titulo, parrafos, mira, acciones: [{ texto, fuerte, hacer }], volver, cerrar }) */
-export function crearFranja({ escena, alMedir }) {
-  const f = nodo("div", "", "franja"); f.hidden = true; f.setAttribute("aria-live", "polite"); escena.append(f); let clave = "", alCerrar = null;
-  // cuánto espacio le quita a la escena: se vuelve a medir si el texto crece
+// Cuánto espacio le quitan a la escena los ajustes y el aviso de lentitud: al lado en pantalla ancha, abajo en el celular
+const ANCHO_LADO = 760;
+export function medirPaneles({ escena, alMedir }) {
   const medir = () => {
-    const ancho = innerWidth >= 760, abajo = [...escena.querySelectorAll(".franja,.ajustes,.lento")].filter(e => !e.hidden), lado = ancho && abajo.some(e => !e.classList.contains("franja"));
-    const pie = abajo.filter(e => !ancho || e.classList.contains("franja")).reduce((m, e) => Math.max(m, e.offsetHeight), 0);
-    escena.classList.toggle("con-lado", lado); escena.classList.toggle("con-pie", pie > 0); escena.classList.toggle("con-ajustes", abajo.some(e => !e.classList.contains("franja"))); if (escena.style.getPropertyValue("--pie") !== pie + "px") escena.style.setProperty("--pie", pie + "px"); alMedir();
+    const ancho = innerWidth >= ANCHO_LADO, abiertos = [...escena.querySelectorAll(".ajustes,.lento")].filter(e => !e.hidden), pie = ancho ? 0 : abiertos.reduce((m, e) => Math.max(m, e.offsetHeight), 0);
+    escena.classList.toggle("con-lado", ancho && abiertos.length > 0); escena.classList.toggle("con-pie", pie > 0); escena.classList.toggle("con-ajustes", abiertos.length > 0); if (escena.style.getPropertyValue("--pie") !== pie + "px") escena.style.setProperty("--pie", pie + "px"); alMedir();
   };
-  const ojo = new ResizeObserver(medir); ojo.observe(f);
+  const ojo = new ResizeObserver(medir); escena.querySelectorAll(".ajustes,.lento").forEach(e => ojo.observe(e));
   new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) if (n.nodeType === 1 && (n.matches(".ajustes,.lento"))) ojo.observe(n); medir(); }).observe(escena, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
-  // en una pantalla bajita la franja puede quedar por debajo del borde: la página se corre hasta ella
-  const asomar = () => { if (f.getBoundingClientRect().bottom > innerHeight + 2) escena.scrollIntoView({ block: "end" }); };
-  const cerrar = () => { if (f.hidden) return; f.hidden = true; clave = ""; const c = alCerrar; alCerrar = null; if (c) c(); medir(); };
-  addEventListener("keydown", e => { if (e.key === "Escape" && !document.body.classList.contains("con-hoja")) cerrar(); });
-  return {
-    mostrar(o) {
-      if (o.clave === clave && !f.hidden) return; clave = o.clave; alCerrar = o.cerrar || null; f.classList.toggle("suave", !!o.suave);
-      const partes = [cabeza(o.titulo, { volver: () => { const v = o.volver; alCerrar = v ? null : alCerrar; cerrar(); if (v) v(); }, cerrar })];
-      for (const t of o.parrafos || []) partes.push(nodo("p", t)); 
-      if (o.acciones && o.acciones.length) { const fila = nodo("div", "", "fila"); o.acciones.forEach(a => { const b = nodo("button", a.texto, a.fuerte ? "fuerte" : ""); b.type = "button"; b.onclick = a.hacer; fila.append(b); }); partes.push(fila); }
-      if (o.mira) partes.push(nodo("p", o.mira, "mira"));   // va después del botón: en un celular bajito el botón se ve sin deslizar
-      f.replaceChildren(...partes); f.hidden = false; f.scrollTop = 0; medir(); if (!o.suave) asomar();
-    },
-    ocultar() { alCerrar = null; cerrar(); }, medir, get clave() { return f.hidden ? "" : clave; }, raiz: f
-  };
 }
 
 /* El pasaporte y la vitrina quedan al lado de la ronda, no encima */
