@@ -1,0 +1,1068 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El Patio de Tales 3D, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script>
+  // el mapa, el pasaporte y los códigos QR abren el juego y la guía con #juego y #guia: cada uno tiene su propio lugar
+  if (location.hash === "#juego") location.replace("02-el-patio-de-tales-juego.html");
+  if (location.hash === "#guia") location.replace("02-el-patio-de-tales-guia.html");
+</script>
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/estacion.css">
+<style>
+  /* color del grado (8°, Yine) y estilos de los paneles: lo común está en 3d/estacion.css */
+  :root{ --acento:#1F8A8A; --acento-hondo:#16696A; }
+  .panel-tales{gap:6px}
+  .grupo{background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:4px 10px 6px;min-width:0}
+  .grupo>span{display:block;font-size:13px;font-weight:700;color:var(--marino);margin-bottom:3px}
+  .seg{display:flex;flex-wrap:wrap}
+  .seg button{flex:1;min-height:36px;padding:4px 6px;font-size:13.5px}
+  .pestanas{display:flex;gap:4px}
+  .pestanas button{flex:1;min-height:36px;border:1.5px solid var(--linea);border-radius:10px;background:#ffffffcc;font-weight:700;color:var(--marino);font-size:13.5px;cursor:pointer}
+  .pestanas button[aria-selected="true"]{background:var(--acento);border-color:var(--acento);color:#fff}
+  .relojes{display:flex;flex-wrap:wrap;gap:4px}
+  .chip{background:#ffffffee;border:1.5px solid var(--linea);border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700;color:var(--marino);white-space:nowrap}
+  .chip.reloj{font:700 16px Georgia,serif;background:#FFF6DC;border-color:#E9C46A}
+  .chip.bien{background:#E5F3E0;border-color:#9BCB8A;color:#2E6B15}
+  .chip.mal{background:#FCEBD8;border-color:#E9B27A;color:#9A4A0F}
+  .lectura{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid var(--acento);border-radius:10px;padding:5px 10px;font-size:13.5px}
+  .lectura.ok{border-left-color:#4A9B2E} .lectura.no{border-left-color:#D9701A}
+  .lectura:empty{display:none}
+  .tabla{width:100%;border-collapse:collapse;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;overflow:hidden;font-size:13px}
+  .tabla th,.tabla td{padding:3px 6px;border-bottom:1px solid #edf0ea;text-align:left}
+  .tabla th{font-size:12px;color:var(--gris)}
+  .tabla td small{display:block;color:var(--gris);font-size:11.5px}
+  .tabla input{width:72px;min-height:34px;border:1.5px solid var(--linea);border-radius:8px;padding:2px 6px;font-size:16px;text-align:center}
+  .tabla .marca{font-weight:700;width:22px;text-align:center}
+  .tabla .marca.si{color:#2E7D1A} .tabla .marca.no{color:#B0301F}
+  .formula{margin:0;text-align:center;font:700 14px Georgia,serif;color:var(--marino);background:#ffffffee;border:1.5px dashed var(--acento);border-radius:10px;padding:4px 8px}
+  .deslizadores{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .deslizadores .grupo label{display:flex;flex-direction:column;font-size:12px;font-weight:700;color:var(--marino)}
+  .deslizadores input[type=range]{width:100%;min-height:30px;accent-color:var(--acento)}
+  .deslizadores .b input[type=range]{accent-color:#6B3FA0}
+  .razones3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+  .razones3 div{background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:2px 6px;text-align:center;font-size:12px;color:var(--gris)}
+  .razones3 b{display:block;font:700 18px Georgia,serif;color:var(--marino)}
+  .razones3 .ok{border-color:#4A9B2E;background:#E5F3E0}
+  .campos{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .campos label{display:flex;flex-direction:column;font-size:12px;font-weight:700;color:var(--marino)}
+  .campos input{min-height:38px;border:1.5px solid var(--linea);border-radius:8px;padding:2px 8px;font-size:16px;text-align:center;background:#fff}
+  .vacio{margin:0;font-size:13px;color:var(--gris)}
+  .paso{background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid #C79F55;border-radius:10px;padding:5px 10px}
+  .paso-titulo{margin:0 0 2px;font-size:12.5px;color:var(--gris)}
+  .paso-titulo b{display:block;font:700 16px Georgia,serif;color:var(--marino)}
+  .paso-texto{margin:0;font-size:13.5px;line-height:1.4}
+  .campos label[hidden]{display:none}
+  @media (max-width:759px){
+    .panel-tales{gap:4px}
+    .grupo{padding:2px 8px 4px}
+    .grupo>span{display:none}
+    .seg button{min-height:34px;font-size:12.5px;padding:2px 4px}
+    .pestanas button{min-height:32px;font-size:12.5px}
+    .chip{font-size:11.5px;padding:1px 8px} .chip.reloj{font-size:14px}
+    .lectura{font-size:12.5px;padding:4px 8px}
+    .tabla{font-size:12px} .tabla input{width:60px;min-height:32px}
+    .btn{min-height:40px;padding:4px 8px;font-size:13px}
+    .fila{gap:4px}
+    .fila .btn{flex:1 1 30%}
+    .deslizadores .grupo label{font-size:11px}
+    .deslizadores input[type=range]{min-height:26px}
+    .razones3 b{font-size:15px}
+    .ocultar-celular{display:none}
+    .paso{padding:3px 8px} .paso-titulo b{font-size:14px;display:inline} .paso-texto{font-size:12.5px;line-height:1.35}
+    .panel-tales .lectura{display:none}   /* en celular ese texto sale en el globo de Yine */
+    .panel-tales #kDatos{display:block}
+  }
+  @media (min-width:760px){
+    .panel-tales{left:auto;right:max(12px,env(safe-area-inset-right,0px));transform:none;top:calc(60px + env(safe-area-inset-top,0px));bottom:auto;
+      width:330px;max-height:calc(100vh - 72px);overflow:auto;gap:6px}
+    .panel-tales .fila{flex-direction:column;align-items:stretch;gap:6px}
+    .panel-tales .btn{min-height:40px;font-size:14px;padding:6px 10px}
+  }
+  .ligera{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;background:#e9eef3;padding:calc(64px + env(safe-area-inset-top,0px)) 12px 0}
+  .ligera canvas{height:auto;border-radius:16px;border:1.5px solid #c4d6d4;background:#FBFAF6}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<script>
+  // al volver del juego o de la guía, el destello que se apaga es el mismo con el que se salió
+  { const desde = new URLSearchParams(location.search).get("desde"); if (desde === "juego") document.getElementById("velo").classList.add("arcade"); if (desde === "guia") document.getElementById("velo").classList.add("papel"); }
+</script>
+<script>
+  // si el 3D no arranca (navegador muy antiguo), no se queda la pantalla encendida: se ofrece la versión clásica
+  setTimeout(() => {
+    if (window.__listo) return;
+    document.getElementById("velo").classList.remove("on");
+    const p = document.createElement("p");
+    p.style.cssText = "position:fixed;inset:auto 16px 40% 16px;background:#fff;padding:16px;border-radius:12px;z-index:90;font:16px/1.4 system-ui";
+    p.innerHTML = 'Este navegador no pudo abrir la estación. <a href="?ligera=1">Abrir la vista ligera</a> o <a href="02-el-patio-de-tales.html">el simulador clásico</a>.';
+    document.body.append(p);
+  }, 15000);
+</script>
+<canvas id="mundo" aria-label="El patio del colegio a la orilla del río Sinú, con un palo de 1 metro, el arco, el asta, un árbol y un poste, y sus sombras"></canvas>
+<div class="ligera" id="ligera" hidden></div>
+
+<header class="hud">
+  <a class="volver" href="index.html#g8">Volver a la ronda</a>
+</header>
+
+<div class="globo" id="globo" role="status" hidden>
+  <p id="globoTexto"></p>
+  <button class="cerrar" id="globoCerrar" aria-label="Cerrar la pista">×</button>
+</div>
+<div class="aviso" id="aviso" role="alert" hidden></div>
+
+<!-- la mesa del agrimensor: medir sombras con el sol y calcular alturas -->
+<div class="barra panel-tales" id="panelSol" hidden>
+  <div class="pestanas" role="tablist" aria-label="Mesa del agrimensor">
+    <button role="tab" id="tabMedir" aria-selected="true" aria-controls="parteMedir">1. Medir sombras</button>
+    <button role="tab" id="tabCalcular" aria-selected="false" aria-controls="parteCalcular">2. Calcular alturas</button>
+  </div>
+  <div id="parteMedir" class="panel-tales-parte" style="display:flex;flex-direction:column;gap:inherit">
+    <div class="relojes">
+      <span class="chip reloj" id="reloj">7:40 a.m.</span>
+      <span class="chip" id="chipSol">sol a 30°</span>
+      <span class="chip" id="chipVentana">ventana: 0 min</span>
+      <span class="chip" id="chipRazon">razón del día: ?</span>
+    </div>
+    <div class="grupo"><span>¿Qué objeto mides?</span><div class="seg" role="group" aria-label="Objeto que vas a medir" id="objetos"></div></div>
+    <p class="lectura" id="msgSol" aria-live="polite"></p>
+    <div class="fila">
+      <button class="btn principal" id="btnMedir">Medir la sombra (1 min)</button>
+      <button class="btn" id="btnEsperar">Esperar 1 hora</button>
+      <button class="btn" id="btnMagico">Esperar el momento mágico (45°)</button>
+      <button class="btn ocultar-celular" id="btnRonda">Nueva ronda de mediciones</button>
+      <button class="btn ocultar-celular" id="btnReiniciar">Reiniciar el día</button>
+      <button class="btn" data-recorrer>Seguir caminando</button>
+    </div>
+  </div>
+  <div id="parteCalcular" class="panel-tales-parte" hidden style="flex-direction:column;gap:inherit">
+    <p class="formula">Altura = Sombra S × razón del día (h ÷ s)</p>
+    <p class="vacio" id="altVacio">Todavía no has medido sombras. Mide primero el arco de la cancha y al menos otro objeto.</p>
+    <table class="tabla" id="altTabla" hidden></table>
+    <p class="lectura" id="altMsg" aria-live="polite"></p>
+    <div class="fila">
+      <button class="btn principal" id="btnRevisar">Revisar mis cálculos</button>
+      <button class="btn" id="btnCinta" hidden>Medir el arco con la cinta</button>
+      <button class="btn" data-recorrer>Seguir caminando</button>
+    </div>
+  </div>
+</div>
+
+<!-- los triángulos gemelos -->
+<div class="barra panel-tales" id="panelMolde" hidden>
+  <div class="razones3">
+    <div id="rMoldeBox">Molde<b id="rMolde">0,65</b>h ÷ s</div>
+    <div id="rABox">Triángulo A<b id="rA">0,65</b>h ÷ s</div>
+    <div id="rBBox">Triángulo B<b id="rB">1,42</b>h ÷ s</div>
+  </div>
+  <div class="deslizadores">
+    <div class="grupo a"><span>Triángulo A</span>
+      <label>Mover<input type="range" id="posA" min="40" max="960" step="1" value="140"></label>
+      <label>Tamaño<input type="range" id="sizeA" min="0.3" max="3.5" step="0.02" value="0.8"></label>
+    </div>
+    <div class="grupo b"><span>Triángulo B</span>
+      <label>Mover<input type="range" id="posB" min="40" max="960" step="1" value="800"></label>
+      <label>Tamaño<input type="range" id="sizeB" min="0.3" max="3.5" step="0.02" value="1.6"></label>
+    </div>
+  </div>
+  <p class="lectura" id="moldeMsg" aria-live="polite"></p>
+  <div class="fila">
+    <button class="btn principal" id="btnSellar">Comprobar</button>
+    <button class="btn" data-recorrer>Seguir caminando</button>
+  </div>
+</div>
+
+<!-- la maqueta de Keops -->
+<div class="barra panel-tales" id="panelKeops" hidden>
+  <div class="grupo"><span>Hora de la medición</span><div class="seg" role="group" aria-label="Hora de la medición" id="horas"></div></div>
+  <div class="paso">
+    <p class="paso-titulo"><span id="kPasoN">Paso 1 de 3</span> <b id="kTitulo"></b></p>
+    <p class="paso-texto" id="kTexto"></p>
+  </div>
+  <div class="campos" id="kCampos">
+    <label id="kSCampo">Sombra completa S = visible + 115<input id="kS" type="text" inputmode="decimal" autocomplete="off" placeholder="? m"></label>
+    <label id="kHCampo">Altura = S × razón del bastón<input id="kH" type="text" inputmode="decimal" autocomplete="off" placeholder="? m"></label>
+  </div>
+  <p class="lectura" id="kMsg" aria-live="polite"></p>
+  <div class="fila">
+    <button class="btn" id="btnAtras">Paso anterior</button>
+    <button class="btn principal" id="btnAdelante">Siguiente paso</button>
+    <button class="btn" data-recorrer>Seguir caminando</button>
+  </div>
+</div>
+
+<!-- mundo libre: el estudiante es Yine -->
+<div class="barra" id="panelRecorrido" hidden>
+  <div class="fila">
+    <button class="btn" id="btnVista" aria-pressed="true">Ver con mis ojos</button>
+    <button class="btn" id="btnSalto" hidden>Saltar</button>
+    <button class="btn principal" id="btnAccion">Ir a la mesa</button>
+  </div>
+</div>
+
+<noscript><p style="padding:80px 16px">Esta estación necesita JavaScript. Abre la versión clásica: 02-el-patio-de-tales.html</p></noscript>
+
+<script type="module">
+import { THREE, hayWebGL, almacen, crearMundo, construirRonda, plantarArbol, pisoDeParada, ALTO_PISO_PARADA, crearPortal, personajes, crearRecorrido, CALIDAD_LIGERA } from "./3d/livima3d.js";
+import { texturaLetrero, conLuz, totemDeParada } from "./3d/piezas.js";
+import { crearRincon, crearCruce, rumboHacia } from "./3d/rincon.js";
+import { latir, crearMision, pedirPrediccion } from "./3d/mision.js";
+
+const $ = id => document.getElementById(id);
+const NAVY = "#1B3A6B", TEAL = "#1F8A8A", TEAL_CLARO = "#5FD0CC", TEAL_HONDO = "#16696A", NARANJA = "#D9701A", MORADO = "#6B3FA0", VERDE = "#4A9B2E";
+const D2R = Math.PI / 180;
+const fmt = (v, d = 2) => (Math.round(v * 10 ** d) / 10 ** d).toFixed(d).replace(".", ",");
+const leerNumero = s => { const n = parseFloat(String(s).replace(",", ".").replace(/[^0-9.\-]/g, "")); return isFinite(n) ? n : null; };
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+/* ---------- el sol del patio: el mismo modelo del simulador clásico ---------- */
+// la altura del sol sube de 15° a las 7 a.m. hasta 85° al mediodía y baja otra vez; de 5° para abajo ya no hay sombras útiles
+const HORA_INICIO = 7 + 40 / 60;
+const elevacion = t => 15 + 70 * Math.sin(Math.PI * (t - 7) / 10);
+const solVisible = t => elevacion(t) > 5;
+const VENTANA_CORTA = 8;   // minutos: más que eso y el sol ya se movió lo suficiente para dañar la cuenta
+function horaTxt(t) {
+  let h = Math.floor(t), m = Math.round((t - h) * 60);
+  if (m === 60) { h++; m = 0; }
+  return (h > 12 ? h - 12 : h) + ":" + String(m).padStart(2, "0") + " " + (h < 12 ? "a.m." : "p.m.");
+}
+// el sol sale por el oriente (x positivo), pasa casi por encima al mediodía, un poco hacia el río, y se pone por el occidente
+function direccionSol(t) {
+  const th = Math.PI * Math.min(1, Math.max(0, (t - 7) / 10)), e = Math.max(1, elevacion(t)) * D2R;
+  const hx = Math.cos(th), hz = -0.35 * Math.sin(th), l = Math.hypot(hx, hz);
+  return new THREE.Vector3(hx / l * Math.cos(e), Math.sin(e), hz / l * Math.cos(e));
+}
+
+/* ---------- los objetos del patio ---------- */
+const OBJS = [
+  { id: "palo", nombre: "Palo de 1 m", corto: "Palo", ref: true, H: 1, x: 0.8, z: 2.6 },
+  { id: "arco", nombre: "Arco de la cancha", corto: "Arco", ctl: true, H: 3.1, x: 4.1, z: -0.4 },
+  { id: "asta", nombre: "Asta de la bandera", corto: "Asta", H: 9.5, x: -0.4, z: -7.6 },
+  { id: "arbol", nombre: "Árbol del patio", corto: "Árbol", H: 6.5, x: -4.8, z: -6.8 },
+  { id: "poste", nombre: "Poste de luz", corto: "Poste", H: 7, x: 3.6, z: -4.7 }
+];
+// cada patio tiene sus propias alturas, como en el clásico; se guardan para que no cambien al volver
+function sortearAlturas() { OBJS[1].H = +rnd(2.9, 3.3).toFixed(1); OBJS[2].H = +rnd(8.5, 10.5).toFixed(1); OBJS[3].H = +rnd(5.5, 7.5).toFixed(1); OBJS[4].H = +rnd(6, 8).toFixed(1); }
+sortearAlturas();
+
+let tHora = HORA_INICIO, cur = 1, razon = null, sPalo = null, verificado = false, arcoOk = false, moldeOk = false, kOk = false, kAng = 34;
+const MED = {};          // id -> { S, t, dir: [x, z] }  dir: hacia dónde caía la sombra al medirla
+const aOjo = {};         // id -> la altura que el estudiante calculó a ojo antes de medir
+const calculadas = {};   // id -> true cuando la altura calculada es correcta
+const escritas = {};     // id -> lo que el estudiante escribió en la tabla
+const TOL_ALTURA = 0.01;
+
+/* ---------- guardar y recuperar ---------- */
+const guardado = almacen("livima_tales3d");
+let yaAvisado = false;
+function guardar() {
+  const ok = guardado.guardar({ alturas: OBJS.map(o => o.H), tHora, MED, razon, sPalo, verificado, calculadas, escritas, aOjo, arcoOk, moldeOk, kOk, kAng,
+    molde: ["posA", "sizeA", "posB", "sizeB"].map(id => +$(id).value) });
+  if (!ok && !yaAvisado) { yaAvisado = true; avisar("Este navegador no deja guardar: lo que midas sigue aquí, pero se perderá si cierras la página."); }
+}
+function recuperar() {
+  const p = guardado.leer();
+  if (!p) return false;
+  if (Array.isArray(p.alturas) && p.alturas.length === OBJS.length && p.alturas.every(v => isFinite(+v) && +v > 0)) p.alturas.forEach((v, i) => { OBJS[i].H = +v; });
+  if (isFinite(+p.tHora) && +p.tHora >= 7 && +p.tHora < 18) tHora = +p.tHora;
+  if (p.MED && typeof p.MED === "object") for (const o of OBJS) { const m = p.MED[o.id]; if (m && isFinite(+m.S) && isFinite(+m.t) && Array.isArray(m.dir)) MED[o.id] = { S: +m.S, t: +m.t, dir: m.dir.map(Number) }; }
+  if (isFinite(+p.razon) && +p.razon > 0) { razon = +p.razon; sPalo = +p.sPalo || +(1 / razon).toFixed(2); }
+  verificado = !!p.verificado; arcoOk = !!p.arcoOk; moldeOk = !!p.moldeOk; kOk = !!p.kOk;
+  if ([34, 40, 45].includes(+p.kAng)) kAng = +p.kAng;
+  if (p.calculadas) Object.assign(calculadas, p.calculadas);
+  if (p.escritas) Object.assign(escritas, p.escritas);
+  if (p.aOjo) Object.assign(aOjo, p.aOjo);
+  if (Array.isArray(p.molde) && p.molde.length === 4) ["posA", "sizeA", "posB", "sizeB"].forEach((id, i) => { if (isFinite(p.molde[i])) $(id).value = p.molde[i]; });
+  return !!(Object.keys(MED).length || moldeOk || kOk);
+}
+
+/* ---------- mensajes de Yine y avisos ---------- */
+let globoTimer = 0, avisoTimer = 0;
+const bajoLaBarra = () => `${document.querySelector(".hud").getBoundingClientRect().bottom + 8}px`;
+function decirYine(html, { segundos = 0 } = {}) {
+  $("globoTexto").innerHTML = html; $("globo").style.top = bajoLaBarra(); $("globo").hidden = false;
+  clearTimeout(globoTimer); if (segundos) globoTimer = setTimeout(() => { $("globo").hidden = true; }, segundos * 1000);
+}
+$("globoCerrar").onclick = () => { $("globo").hidden = true; };
+function avisar(texto) {
+  $("aviso").textContent = texto; $("aviso").style.top = bajoLaBarra(); $("aviso").hidden = false;
+  clearTimeout(avisoTimer); avisoTimer = setTimeout(() => { $("aviso").hidden = true; }, 4500);
+}
+const panelAlLado = () => matchMedia("(min-width: 760px)").matches;
+// en celular el texto largo del panel va al globo de Yine, para que el panel no tape el patio
+function mensaje(id, texto, ok) {
+  const el = $(id); el.innerHTML = texto; el.className = "lectura" + (texto ? (ok ? " ok" : " no") : "");
+  if (texto && !panelAlLado()) decirYine(texto, { segundos: 9 });
+}
+
+/* ---------- la mesa: medir sombras ---------- */
+function ventanaMin() { const ts = Object.values(MED).map(m => m.t); return ts.length > 1 ? Math.round((Math.max(...ts) - Math.min(...ts)) * 60) : 0; }
+function pintarMesa() {
+  $("reloj").textContent = horaTxt(tHora);
+  $("chipSol").textContent = solVisible(tHora) ? `sol a ${Math.round(elevacion(tHora))}°` : "sin sol";
+  const n = Object.keys(MED).length, w = ventanaMin(), cv = $("chipVentana");
+  cv.textContent = `ventana: ${w} min`; cv.className = "chip" + (n > 1 ? (w > VENTANA_CORTA ? " mal" : " bien") : "");
+  $("chipRazon").textContent = razon !== null ? `razón del día: ${fmt(razon, 3)}` : "razón del día: ?"; $("chipRazon").className = "chip" + (razon !== null ? " bien" : "");
+  $("objetos").replaceChildren(...OBJS.slice(1).map((o, k) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = o.corto + (MED[o.id] ? " ✓" : "");
+    b.setAttribute("aria-pressed", String(cur === k + 1)); b.setAttribute("aria-label", o.nombre + (o.ctl ? ", objeto de control" : "") + (MED[o.id] ? ", ya medido" : ""));
+    b.onclick = () => { cur = k + 1; pintarMesa(); resaltar(); if (mundo && vista === "sol") encuadrarSol(500); }; return b;
+  }));
+}
+function medir() {
+  if (!solVisible(tHora)) { mensaje("msgSol", "El sol ya se ocultó: no hay sombras que medir. Reinicia el día.", false); return; }
+  const o = OBJS[cur], tan = Math.tan(elevacion(tHora) * D2R), d = direccionSol(tHora), l = Math.hypot(d.x, d.z);
+  MED[o.id] = { S: +(o.H / tan).toFixed(2), t: tHora, dir: [-d.x / l, -d.z / l] };
+  // el palo de referencia se mide en el mismo instante: así sale la razón del día
+  sPalo = +(1 / tan).toFixed(2); razon = +(1 / sPalo).toFixed(3); MED.palo = { S: sPalo, t: tHora, dir: [-d.x / l, -d.z / l] };
+  tHora += 1 / 60;
+  const pendientes = OBJS.slice(1).filter(x => !MED[x.id]).length;
+  mensaje("msgSol", `${o.nombre}: sombra de <b>${fmt(MED[o.id].S)} m</b>. El palo, en el mismo instante: <b>${fmt(sPalo)} m</b>, razón h ÷ s = ${fmt(razon, 3)}.`
+    + (pendientes ? ` Te ${pendientes === 1 ? "falta 1 objeto" : `faltan ${pendientes} objetos`}: mide seguido, el sol no espera.` : " Ya mediste todo: pasa a «Calcular alturas»."), true);
+  aplicarSol(); pintarMesa(); tablaAlturas(); dibujarCintas(); guardar();
+  if (usarLigera) dibujarLigera();
+}
+$("btnMedir").onclick = medir;
+let solEnCamino = 0;
+function moverSol(hasta) {
+  cancelAnimationFrame(solEnCamino);
+  const desde = tHora, t0 = performance.now(), DURACION = 1200;
+  const paso = ahora => {
+    const f = Math.min(1, (ahora - t0) / DURACION), suave = f * f * (3 - 2 * f);
+    tHora = desde + (hasta - desde) * suave; aplicarSol(); pintarMesa(); if (usarLigera) dibujarLigera();
+    if (f < 1) solEnCamino = requestAnimationFrame(paso); else guardar();
+  };
+  solEnCamino = requestAnimationFrame(paso);
+}
+$("btnEsperar").onclick = () => {
+  if (!solVisible(tHora + 1)) { mensaje("msgSol", "En una hora ya no habrá sol. Reinicia el día para seguir midiendo.", false); return; }
+  mensaje("msgSol", Object.keys(MED).length ? "Pasó una hora: mira cómo las sombras se alejaron de las cintas que tendiste. Por eso todo se mide en el mismo momento." : "", true);
+  moverSol(tHora + 1);
+};
+$("btnMagico").onclick = () => {
+  const s0 = Math.asin(30 / 70), t1 = 7 + 10 * s0 / Math.PI, t2 = 7 + 10 * (Math.PI - s0) / Math.PI;
+  const meta = tHora < t1 - 0.005 ? t1 : tHora < t2 - 0.005 ? t2 : null;
+  if (meta === null) { mensaje("msgSol", "El momento mágico ya pasó por hoy. Reinicia el día para esperarlo de nuevo.", false); return; }
+  mensaje("msgSol", "<b>Momento mágico:</b> con el sol a 45°, h ÷ s = 1. La sombra de cada cosa mide lo mismo que su altura: justo lo que esperó Tales.", true);
+  moverSol(meta);
+};
+function borrarMediciones() { Object.keys(MED).forEach(k => delete MED[k]); razon = null; sPalo = null; verificado = false; Object.keys(calculadas).forEach(k => delete calculadas[k]); Object.keys(escritas).forEach(k => delete escritas[k]); tablaAlturas(); dibujarCintas(); }
+$("btnRonda").onclick = () => { borrarMediciones(); mensaje("msgSol", "Mediciones en cero. Esta vez, mide todo seguido.", true); pintarMesa(); guardar(); };
+$("btnReiniciar").onclick = () => { cancelAnimationFrame(solEnCamino); tHora = HORA_INICIO; borrarMediciones(); aplicarSol(); pintarMesa(); mensaje("msgSol", "Nuevo amanecer: sol fresco y mediciones en cero.", true); guardar(); };
+
+/* ---------- la mesa: calcular alturas y la prueba de fuego ---------- */
+function tablaAlturas() {
+  const t = $("altTabla"), medidos = OBJS.filter(o => !o.ref && MED[o.id]);
+  $("altVacio").hidden = medidos.length > 0; t.hidden = !medidos.length; $("btnRevisar").hidden = !medidos.length;
+  t.innerHTML = "<tr><th>Objeto</th><th>Sombra S</th><th>× razón</th><th>Altura</th><th></th></tr>";
+  medidos.forEach(o => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><b>${o.corto}</b>${o.ctl ? " (control)" : ""}<small>${horaTxt(MED[o.id].t)}${aOjo[o.id] ? `, a ojo: ${fmt(aOjo[o.id], 1)} m` : ""}</small></td><td>${fmt(MED[o.id].S)} m</td><td>${fmt(razon, 3)}</td>`
+      + `<td><input id="alt_${o.id}" type="text" inputmode="decimal" autocomplete="off" placeholder="? m" aria-label="Altura de ${o.nombre}"></td><td class="marca ${calculadas[o.id] ? "si" : ""}" id="mk_${o.id}">${calculadas[o.id] ? "✓" : ""}</td>`;
+    t.appendChild(tr);
+    const inp = tr.querySelector("input"); inp.value = escritas[o.id] || ""; inp.oninput = () => { escritas[o.id] = inp.value; guardar(); };
+  });
+  $("btnCinta").hidden = !(MED.arco && calculadas.arco);
+}
+$("btnRevisar").onclick = () => {
+  const medidos = OBJS.filter(o => !o.ref && MED[o.id]);
+  let bien = 0, vacios = 0;
+  medidos.forEach(o => {
+    const v = leerNumero($("alt_" + o.id).value), ideal = MED[o.id].S * razon, mk = $("mk_" + o.id);
+    if (v === null) { vacios++; mk.textContent = ""; return; }
+    const ok = Math.abs(v - ideal) <= TOL_ALTURA * ideal + 0.005;
+    calculadas[o.id] = ok; if (ok) bien++;
+    mk.textContent = ok ? "✓" : "✗"; mk.className = "marca " + (ok ? "si" : "no");
+  });
+  if (vacios === medidos.length) mensaje("altMsg", "Escribe al menos una altura: multiplica la sombra por la razón del día.", false);
+  else if (bien === medidos.length - vacios) mensaje("altMsg", "¡Cuentas correctas! Cada altura es su sombra por la razón del día." + (vacios ? ` Te faltan ${vacios} por calcular.` : "") + (MED.arco && calculadas.arco ? " Ahora haz la prueba de fuego con el arco." : ""), true);
+  else mensaje("altMsg", "Revisa las filas con ✗: Altura = S × razón (multiplica, no sumes ni dividas).", false);
+  $("btnCinta").hidden = !(MED.arco && calculadas.arco);
+  rotularAlturas(); guardar();
+};
+$("btnCinta").onclick = () => {
+  const arco = OBJS[1], calc = MED.arco.S * razon, err = Math.abs(calc - arco.H) / arco.H * 100, w = ventanaMin();
+  verificado = true; arcoOk = err < 5;
+  mensaje("altMsg", `Cinta: <b>${fmt(arco.H, 1)} m</b>. Tu cálculo: <b>${fmt(calc)} m</b>. Error: <b>${fmt(err, 1)} %</b>. `
+    + (arcoOk ? "¡Heredaste el método de Tales! Con un error tan pequeño, puedes confiar en las alturas de lo que no alcanzas."
+              : `El error es grande: la razón del día salió de otra hora. Tu ventana fue de ${w} min. Haz una nueva ronda y mide todo seguido.`), arcoOk);
+  rotularAlturas(); revisarInsignia(); guardar();
+};
+function mostrarParte(cual) {
+  const medir = cual === "medir";
+  $("tabMedir").setAttribute("aria-selected", String(medir)); $("tabCalcular").setAttribute("aria-selected", String(!medir));
+  $("parteMedir").hidden = !medir; $("parteMedir").style.display = medir ? "flex" : "none";
+  $("parteCalcular").hidden = medir; $("parteCalcular").style.display = medir ? "none" : "flex";
+  if (usarLigera) ajustarLigera(); else if (mundo && vista === "sol") encuadrarSol(400);
+}
+$("tabMedir").onclick = () => mostrarParte("medir");
+$("tabCalcular").onclick = () => mostrarParte("calcular");
+
+/* ---------- los triángulos gemelos: las mismas medidas del clásico ---------- */
+const XT = 520, HT = 130, ST = 200;                         // el molde punteado (h ÷ s = 0,65)
+const H0A = 60, S0A = +(H0A * (ST / HT)).toFixed(2);        // la misma razón del molde: sí encaja
+const H0B = 85, S0B = 60;                                   // otra razón: nunca encaja del todo
+const TOL_H = 7, TOL_S = 10, TOL_X = 9;
+function estadoTri(pos, size, H0, S0) {
+  const s = +$(size).value, x = +$(pos).value, h = H0 * s, b = S0 * s;
+  return { x, h, b, ok: Math.abs(h - HT) <= TOL_H && Math.abs(b - ST) <= TOL_S && Math.abs(x - XT) <= TOL_X };
+}
+function pintarMolde() {
+  const A = estadoTri("posA", "sizeA", H0A, S0A), B = estadoTri("posB", "sizeB", H0B, S0B);
+  $("rMolde").textContent = fmt(HT / ST); $("rA").textContent = fmt(H0A / S0A); $("rB").textContent = fmt(H0B / S0B);
+  $("rABox").classList.toggle("ok", A.ok); $("rBBox").classList.toggle("ok", B.ok);
+  moverTriangulos(A, B);
+  return { A, B };
+}
+["posA", "sizeA", "posB", "sizeB"].forEach(id => $(id).addEventListener("input", () => { pintarMolde(); guardar(); }));
+$("btnSellar").onclick = () => {
+  const { A, B } = pintarMolde();
+  if (A.ok && !B.ok) {
+    moldeOk = true;
+    mensaje("moldeMsg", `¡El triángulo A encajó! Tiene la misma razón h ÷ s que el molde (${fmt(HT / ST)}), así que tiene la misma forma: es su gemelo. B tiene otra razón (${fmt(H0B / S0B)}): ni moviéndolo ni agrandándolo cambia su inclinación.`, true);
+    revisarInsignia(); guardar();
+  } else mensaje("moldeMsg", "Todavía falta. Mueve y agranda el triángulo con la misma razón del molde hasta que su borde inclinado quede pegado al punteado.", false);
+};
+
+/* ---------- la pirámide de Keops ---------- */
+const KEOPS_H = 146.6, MEDIA_BASE = 115;   // metros, como la midieron después
+const HORAS_KEOPS = [[34, "Media mañana"], [45, "Momento mágico (45°)"], [40, "Primera tarde"]];
+function datosKeops() {
+  const tan = Math.tan(kAng * D2R), sb = +(1 / tan).toFixed(2), razonK = 1 / sb, vis = +(KEOPS_H / tan - MEDIA_BASE).toFixed(1);
+  return { tan, sb, razonK, vis, S: vis + MEDIA_BASE, H: (vis + MEDIA_BASE) * razonK };
+}
+const sinCero = s => s.replace(",0", "");
+let pasoK = 1;
+const PASOS_KEOPS = [
+  { titulo: "La sombra que se ve", texto: d => `Es una maqueta a escala 1 : 40 y las cintas dicen las medidas reales. Tales no podía meter la cinta debajo de la pirámide: midió solo la sombra que sale de la base, <b>${sinCero(fmt(d.vis, 1))} m</b> (la cinta café).` },
+  { titulo: "La parte escondida", texto: d => `La sombra empieza en el centro, justo debajo de la punta. Del centro al borde hay media base: <b>115 m</b>, la cinta naranja que se ve a través de la pirámide. Suma las dos partes.` },
+  { titulo: "El bastón de Tales", texto: d => kAng === 45
+      ? `En el mismo momento, el bastón de 1 m da una sombra de <b>1 m</b>: la razón es 1. Los dos triángulos tienen la misma forma, así que la altura de la pirámide es su sombra completa.`
+      : `En el mismo momento, el bastón de 1 m da una sombra de <b>${fmt(d.sb)} m</b>. Los dos triángulos tienen la misma forma: la altura es la sombra completa × 1 ÷ ${fmt(d.sb)}.` }
+];
+function pintarKeops() {
+  const d = datosKeops(), paso = PASOS_KEOPS[pasoK - 1];
+  $("horas").replaceChildren(...HORAS_KEOPS.map(([a, t]) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.setAttribute("aria-pressed", String(a === kAng));
+    b.onclick = () => { kAng = a; $("kS").value = ""; $("kH").value = ""; $("kMsg").textContent = ""; $("kMsg").className = "lectura"; pintarKeops(); armarMaqueta(); guardar(); }; return b;
+  }));
+  $("kPasoN").textContent = `Paso ${pasoK} de 3:`; $("kTitulo").textContent = paso.titulo; $("kTexto").innerHTML = paso.texto(d);
+  $("kSCampo").hidden = pasoK < 2; $("kHCampo").hidden = pasoK < 3; $("kCampos").hidden = pasoK < 2;
+  $("btnAtras").disabled = pasoK === 1;
+  $("btnAdelante").textContent = pasoK < 3 ? "Siguiente paso" : "Revisar mi medición";
+  mostrarPasoEnMaqueta();
+}
+$("btnAtras").onclick = () => { if (pasoK > 1) { pasoK--; $("kMsg").textContent = ""; $("kMsg").className = "lectura"; pintarKeops(); } };
+$("btnAdelante").onclick = () => {
+  const d = datosKeops();
+  if (pasoK === 2) {
+    const s = leerNumero($("kS").value);
+    if (s === null) { mensaje("kMsg", "Escribe la sombra completa antes de seguir: visible + 115.", false); return; }
+    if (Math.abs(s - d.S) > 0.5) { mensaje("kMsg", `Casi: la sombra completa es la parte visible (${sinCero(fmt(d.vis, 1))} m) más la media base escondida (115 m).`, false); return; }
+    $("kMsg").textContent = ""; $("kMsg").className = "lectura";
+  }
+  if (pasoK < 3) { pasoK++; pintarKeops(); return; }
+  const h = leerNumero($("kH").value);
+  if (h === null) { mensaje("kMsg", "Escribe la altura: la sombra completa por la razón del bastón.", false); return; }
+  if (Math.abs(h - d.H) <= 0.015 * d.H) {
+    kOk = true;
+    mensaje("kMsg", `¡Pirámide medida! ${sinCero(fmt(d.S, 1))} × ${fmt(d.razonK, 3)} ≈ <b>${fmt(d.H, 1)} m</b>. La Gran Pirámide mide unos 146,6 m: lo mismo que calculó Tales con un bastón.`, true);
+    armarMaqueta(); revisarInsignia(); guardar();
+  } else mensaje("kMsg", `La sombra está bien. Ahora multiplícala por la razón del bastón: 1 ÷ ${fmt(d.sb)}.`, false);
+};
+
+/* ---------- la insignia ---------- */
+let insigniaDada = false;
+function revisarInsignia() {
+  if (!(arcoOk && moldeOk && kOk) || insigniaDada) return;
+  insigniaDada = true;
+  decirYine("<b>Insignia Heredero de Tales.</b> Calculaste alturas con la razón del día, encajaste el triángulo gemelo y mediste la pirámide como Tales.", { segundos: 12 });
+}
+
+/* ---------- el mundo 3D o la vista ligera ---------- */
+const usarLigera = new URLSearchParams(location.search).has("ligera") || !hayWebGL();
+let mundo = null, recorrido = null, portal = null, R_YINE = null, guias = null, troncos = [], rincon = null, cruce = null;
+let luzSol = null, cieloSol = null;
+const circulos = [], obstaculos = [];
+const Y = ALTO_PISO_PARADA;
+const MESA = { x: -3.3, z: 3.5 };
+// fuera de la plaza, en la explanada de la izquierda: el carril de los triángulos al frente y el arenal de la pirámide detrás
+const MOLDE = { x: -8.0, z: 9.4, escala: 0.006 };   // el carril de los triángulos: 1 px del clásico = 6 mm
+const ARENAL = { x: -9.0, z: 2.7, radio: 3.8 };
+const PIR = { x: -9.3, z: 0.4 };                     // el centro de la pirámide: su sombra cae hacia el frente (+z)
+const PORTAL = { x: 1.8, z: 5.7 };
+const JUEGO = { x: 8.6, z: 0.2 };
+const ATRIL = { x: 7.0, z: 3.7 };
+const DESTINO_JUEGO = "02-el-patio-de-tales-juego.html", DESTINO_GUIA = "02-el-patio-de-tales-guia.html";
+
+const propio = mt => { mt.userData.propio = true; return mt; };
+const material = o => propio(new THREE.MeshStandardMaterial(o));
+const luz = (mapa, fuerza) => propio(conLuz(mapa, fuerza));
+const disponer = obj => obj.traverse(o => {
+  if (o.geometry) o.geometry.dispose();
+  if (o.material) [].concat(o.material).forEach(mt => { if (!mt.userData.propio) return; if (mt.map) mt.map.dispose(); mt.dispose(); });
+});
+function etiqueta(lineas, { color = TEAL, ancho = 1.2, alto = 0.38 } = {}) {
+  const tex = texturaLetrero(512, 160, (x, w, h) => {
+    x.fillStyle = "#FBFAF6"; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 26); x.fill();
+    x.strokeStyle = color; x.lineWidth = 8; x.stroke();
+    x.fillStyle = NAVY; x.textAlign = "center"; x.textBaseline = "middle";
+    lineas.forEach((t, i) => {
+      let tam = i ? 40 : 50; const fuente = () => `${i ? 600 : 700} ${tam}px ${i ? "'Segoe UI', Arial" : "Georgia, serif"}`; x.font = fuente();
+      while (x.measureText(t).width > w - 40 && tam > 22) { tam -= 2; x.font = fuente(); }
+      if (i) x.fillStyle = color;
+      x.fillText(t, w / 2, lineas.length === 1 ? h / 2 : h * (0.34 + i * 0.36));
+    });
+  });
+  const s = new THREE.Sprite(propio(new THREE.SpriteMaterial({ map: tex, transparent: true })));
+  s.scale.set(ancho, alto, 1); s.renderOrder = 5;
+  return s;
+}
+// el piso donde cae una sombra: la plaza, la tarima del taller o el terreno
+function pisoEn(x, z) {
+  if (Math.hypot(x, z) < 5.6) return Y + 0.02;
+  if (enArenal(x, z)) return ARENAL.y;
+  return mundo.alturaLocal(x, z);
+}
+
+/* ---------- los objetos en 3D ---------- */
+const grupos = {};
+// el asta y el árbol están fuera de la plaza, sobre el pasto
+const baseDe = o => Math.hypot(o.x, o.z) < 5.6 ? Y + 0.02 : mundo.alturaLocal(o.x, o.z);
+function construirObjetos() {
+  const { M, malla, escena } = mundo;
+  for (const o of OBJS) {
+    const g = new THREE.Group(); g.position.set(o.x, baseDe(o), o.z); escena.add(g); grupos[o.id] = g;
+    if (o.id === "palo") {
+      for (let j = 0; j < 4; j++) malla(new THREE.CylinderGeometry(0.055, 0.055, 0.25, 12), M(j % 2 ? "#FFFFFF" : "#D9280F", { emissive: j % 2 ? "#6a6a6a" : "#7a1205", emissiveIntensity: 0.35 }), 0, 0.125 + j * 0.25, 0, g);
+      malla(new THREE.CylinderGeometry(0.12, 0.14, 0.04, 14), M("#7A5230"), 0, 0.02, 0, g);
+      circulos.push([o.x, o.z, 0.25]);
+    } else if (o.id === "arco") {
+      const naranja = M("#E8650F", { emissive: "#7a2c00", emissiveIntensity: 0.3 }), blanco = M("#FFFFFF");
+      [-1.2, 1.2].forEach(dz => { malla(new THREE.CylinderGeometry(0.075, 0.075, o.H, 12), naranja, 0, o.H / 2, dz, g); malla(new THREE.CylinderGeometry(0.078, 0.078, 0.35, 12), blanco, 0, o.H - 0.6, dz, g); });
+      malla(new THREE.BoxGeometry(0.15, 0.15, 2.55), naranja, 0, o.H, 0, g);
+      circulos.push([o.x, o.z - 1.2, 0.25], [o.x, o.z + 1.2, 0.25]);
+    } else if (o.id === "asta") {
+      malla(new THREE.CylinderGeometry(0.05, 0.08, o.H, 12), M("#8B95A3", { roughness: 0.45 }), 0, o.H / 2, 0, g);
+      malla(new THREE.SphereGeometry(0.1, 12, 8), M("#E9C46A"), 0, o.H + 0.05, 0, g);
+      const bandera = texturaLetrero(300, 200, (x, w, h) => { x.fillStyle = "#F2C230"; x.fillRect(0, 0, w, h / 2); x.fillStyle = "#1B4F9C"; x.fillRect(0, h / 2, w, h / 4); x.fillStyle = "#C0392B"; x.fillRect(0, h * 0.75, w, h / 4); });
+      const tela = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.0), propio(new THREE.MeshStandardMaterial({ map: bandera, side: THREE.DoubleSide, roughness: 0.8 })));
+      tela.position.set(0, o.H - 0.6, 0.78); tela.rotation.y = Math.PI / 2; tela.castShadow = true; g.add(tela);
+      circulos.push([o.x, o.z, 0.3]);
+    } else if (o.id === "arbol") {
+      plantarArbol(mundo, g, "mango", { altura: o.H });   // la hoja más alta queda a la altura que se mide
+      circulos.push([o.x, o.z, 0.35]);
+    } else {
+      const gris = M("#555b63", { roughness: 0.6 });
+      malla(new THREE.CylinderGeometry(0.07, 0.1, o.H, 10), gris, 0, o.H / 2, 0, g);
+      malla(new THREE.BoxGeometry(0.9, 0.07, 0.07), gris, -0.42, o.H - 0.05, 0, g);
+      const lampara = malla(new THREE.CylinderGeometry(0.06, 0.16, 0.14, 12), M("#E8B71A", { emissive: "#E8B71A", emissiveIntensity: 0.4 }), -0.82, o.H - 0.14, 0, g);
+      lampara.castShadow = false;
+      circulos.push([o.x, o.z, 0.3]);
+    }
+  }
+  // un anillo en el piso señala el objeto que vas a medir
+  anillo = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.7, 40), propio(new THREE.MeshBasicMaterial({ color: "#FFA24A", transparent: true, opacity: 0.85, side: THREE.DoubleSide })));
+  anillo.rotation.x = -Math.PI / 2; mundo.escena.add(anillo);
+  rotularAlturas(); resaltar();
+}
+let anillo = null, rotulos = null;
+function resaltar() {
+  if (!anillo) return;
+  const o = OBJS[cur]; anillo.position.set(o.x, baseDe(o) + 0.02, o.z); anillo.scale.setScalar(o.id === "arco" ? 2.2 : 1);
+  dibujarRayos();
+}
+// sobre cada objeto, lo que se sabe de su altura
+function rotularAlturas() {
+  if (!mundo) return;
+  if (rotulos) { mundo.escena.remove(rotulos); disponer(rotulos); }
+  rotulos = new THREE.Group(); mundo.escena.add(rotulos);
+  for (const o of OBJS) {
+    const texto = o.ref ? "h = 1 m" : (verificado && o.ctl) ? `H = ${fmt(o.H, 1)} m (cinta)` : calculadas[o.id] && MED[o.id] && razon ? `H ≈ ${fmt(MED[o.id].S * razon, 1)} m` : "H = ?";
+    const s = etiqueta([o.corto, texto], { color: o.ref ? "#D9280F" : calculadas[o.id] ? VERDE : NAVY, ancho: o.ref ? 0.85 : o.H > 5 ? 1.7 : 1.15, alto: o.ref ? 0.27 : o.H > 5 ? 0.53 : 0.36 });
+    s.position.set(o.x, baseDe(o) + o.H + (o.ref ? 0.3 : 0.55), o.z); rotulos.add(s);
+  }
+}
+
+/* ---------- el sol en 3D: la luz del mundo sigue el reloj del patio ---------- */
+let sombrasFalsas = null;
+function aplicarSol() {
+  if (!mundo) return;
+  const d = direccionSol(tHora), e = elevacion(tHora), visible = solVisible(tHora);
+  luzSol.position.copy(d).multiplyScalar(120); luzSol.target.position.set(0, 0, 0);
+  // con el sol bajo la luz se entibia y se apaga; sin sol queda solo la luz del cielo
+  luzSol.intensity = visible ? INTENSIDAD_SOL * Math.min(1, 0.35 + e / 40) : 0.05;
+  luzSol.color.set(e < 25 ? "#ffd9a8" : "#fff4dd");
+  if (cieloSol) cieloSol.material.uniforms.solDir.value.copy(d);
+  if (!luzSol.castShadow) dibujarSombrasFalsas(d, visible);
+  dibujarRayos();
+}
+// sin mapa de sombras (equipos sencillos y celulares) las sombras se dibujan: cada punto alto se proyecta al piso a lo largo del rayo de sol
+function dibujarSombrasFalsas(d, visible) {
+  if (sombrasFalsas) { mundo.escena.remove(sombrasFalsas); disponer(sombrasFalsas); }
+  sombrasFalsas = new THREE.Group(); mundo.escena.add(sombrasFalsas);
+  if (!visible) return;
+  const mat = propio(new THREE.MeshBasicMaterial({ color: "#10190f", transparent: true, opacity: 0.6, depthWrite: false }));
+  const k = 1 / Math.tan(Math.max(1, elevacion(tHora)) * D2R), l = Math.hypot(d.x, d.z), ux = -d.x / l, uz = -d.z / l;
+  const franja = (x0, z0, x1, z1, ancho) => sombrasFalsas.add(tira([x0, z0], [x1, z1], ancho, mat, 0.015));
+  for (const o of OBJS) {
+    const L = o.H * k;
+    if (o.id === "arco") {
+      const pies = [[o.x, o.z - 1.2], [o.x, o.z + 1.2]];
+      pies.forEach(([x, z]) => franja(x, z, x + ux * L, z + uz * L, 0.1));
+      franja(pies[0][0] + ux * L, pies[0][1] + uz * L, pies[1][0] + ux * L, pies[1][1] + uz * L, 0.1);
+    } else if (o.id === "arbol") {
+      const tronco = o.H * 0.38, r = o.H * 0.33, cx = o.x + ux * (o.H - r) * k, cz = o.z + uz * (o.H - r) * k;
+      franja(o.x, o.z, o.x + ux * tronco * k, o.z + uz * tronco * k, 0.3);
+      const copa = new THREE.Mesh(new THREE.CircleGeometry(1, 28), mat); copa.rotation.x = -Math.PI / 2;
+      copa.scale.set(r, r * Math.max(1, Math.hypot(1, k)), 1); copa.rotation.z = -Math.atan2(uz, ux) + Math.PI / 2;
+      copa.position.set(cx, pisoEn(cx, cz) + 0.016, cz); sombrasFalsas.add(copa);
+    } else franja(o.x, o.z, o.x + ux * L, o.z + uz * L, o.id === "palo" ? 0.11 : 0.17);
+  }
+}
+// una franja plana sobre el piso entre dos puntos, partida en tramos para seguir el terreno
+function tira([x0, z0], [x1, z1], ancho, mat, alto = 0.03) {
+  const largo = Math.hypot(x1 - x0, z1 - z0), n = Math.max(2, Math.ceil(largo / 0.5)), px = -(z1 - z0) / (largo || 1) * ancho / 2, pz = (x1 - x0) / (largo || 1) * ancho / 2;
+  const pos = [], idx = [];
+  for (let i = 0; i <= n; i++) {
+    const f = i / n, x = x0 + (x1 - x0) * f, z = z0 + (z1 - z0) * f, y = pisoEn(x, z) + alto;
+    pos.push(x + px, y, z + pz, x - px, y, z - pz);
+    if (i) { const a = 2 * i - 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  mat.side = THREE.DoubleSide;   // la franja se ve igual por arriba y por abajo, sin importar hacia dónde quedó su cara
+  const m = new THREE.Mesh(geo, mat); m.renderOrder = 2; return m;
+}
+// el rayo de sol que pasa por la punta del objeto elegido y la del palo: los dos son paralelos
+let rayos = null;
+function dibujarRayos() {
+  if (!mundo) return;
+  if (rayos) { mundo.escena.remove(rayos); disponer(rayos); }
+  rayos = new THREE.Group(); mundo.escena.add(rayos);
+  if (!solVisible(tHora)) return;
+  const d = direccionSol(tHora), k = 1 / Math.tan(elevacion(tHora) * D2R), l = Math.hypot(d.x, d.z);
+  for (const o of [OBJS[0], OBJS[cur]]) {
+    const L = o.H * k, tx = o.x - d.x / l * L, tz = o.z - d.z / l * L, ty = pisoEn(tx, tz) + 0.03;
+    const punta = new THREE.Vector3(o.x, baseDe(o) + o.H, o.z), piso = new THREE.Vector3(tx, ty, tz), extra = punta.clone().addScaledVector(d, 1.5);
+    const geo = new THREE.BufferGeometry().setFromPoints([piso, extra]);
+    const linea = new THREE.Line(geo, propio(new THREE.LineDashedMaterial({ color: "#FFA24A", dashSize: 0.25, gapSize: 0.15, transparent: true, opacity: 0.95 })));
+    linea.computeLineDistances(); rayos.add(linea);
+  }
+}
+
+/* ---------- las cintas de medir: quedan donde se tendieron, aunque el sol siga andando ---------- */
+let cintas = null;
+function dibujarCintas() {
+  if (!mundo) return;
+  if (cintas) { mundo.escena.remove(cintas); disponer(cintas); }
+  cintas = new THREE.Group(); mundo.escena.add(cintas);
+  const amarillo = material({ color: "#F4D35E", roughness: 0.5, emissive: "#F4D35E", emissiveIntensity: 0.25 });
+  for (const o of OBJS) {
+    const m = MED[o.id]; if (!m) continue;
+    const tx = o.x + m.dir[0] * m.S, tz = o.z + m.dir[1] * m.S;
+    cintas.add(tira([o.x, o.z], [tx, tz], o.ref ? 0.07 : 0.12, amarillo, 0.035));
+    const s = etiqueta([`${o.ref ? "s" : "S"} = ${fmt(m.S)} m`, horaTxt(m.t)], { color: o.ref ? TEAL : NARANJA, ancho: o.ref ? 0.68 : 0.9, alto: o.ref ? 0.22 : 0.28 });
+    s.position.set(tx, pisoEn(tx, tz) + 0.35, tz); cintas.add(s);
+  }
+}
+
+/* ---------- los triángulos gemelos, de pie sobre el carril ---------- */
+let grupoMolde = null, triA = null, triB = null;
+const aMundoX = px => MOLDE.x + (px - 500) * MOLDE.escala;
+function trianguloPlano(color, opacidad) {
+  // triángulo rectángulo de 1 × 1: el ángulo recto abajo a la izquierda, la base hacia la derecha (+x) y la altura hacia arriba
+  const forma = new THREE.Shape(); forma.moveTo(0, 0); forma.lineTo(1, 0); forma.lineTo(0, 1); forma.closePath();
+  const m = new THREE.Mesh(new THREE.ShapeGeometry(forma), material({ color, transparent: true, opacity: opacidad, side: THREE.DoubleSide, roughness: 0.6 }));
+  const borde = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)]), propio(new THREE.LineBasicMaterial({ color })));
+  m.add(borde); return m;
+}
+function construirMolde() {
+  const { M, malla, escena, alturaLocal } = mundo, ancho = 920 * MOLDE.escala + 0.3;
+  // una tarima de madera bajo el carril, para que quede derecho aunque el terreno no lo esté
+  const muestras = [-1, -0.5, 0, 0.5, 1].flatMap(f => [-0.7, 0.7].map(dz => alturaLocal(MOLDE.x + f * (ancho / 2 + 0.4), MOLDE.z + dz)));
+  MOLDE.y = Math.max(...muestras) + 0.1;
+  const caida = MOLDE.y - Math.min(...muestras) + 0.2;
+  malla(new THREE.BoxGeometry(ancho + 0.8, caida, 1.6), M("#8A6A44"), MOLDE.x, MOLDE.y - caida / 2, MOLDE.z + 0.1);
+  const g = new THREE.Group(); g.position.set(0, MOLDE.y, MOLDE.z); escena.add(g); grupoMolde = g;
+  // el carril de madera y su regla
+  malla(new THREE.BoxGeometry(ancho, 0.04, 0.3), M("#A9804F"), MOLDE.x, 0.02, 0, g);
+  const regla = texturaLetrero(1024, 64, (x, w, h) => { x.fillStyle = "#F4D35E"; x.fillRect(0, 0, w, h); x.fillStyle = NAVY; for (let i = 0; i <= 50; i++) x.fillRect(i * w / 50, 0, 2, i % 5 ? 18 : 34); });
+  const tablaRegla = new THREE.Mesh(new THREE.PlaneGeometry(ancho - 0.1, 0.08), luz(regla, 0.25)); tablaRegla.rotation.x = -Math.PI / 2; tablaRegla.position.set(MOLDE.x, 0.042, 0.1); g.add(tablaRegla);
+  // el molde: un triángulo punteado de pie, del tamaño de la sombra de un palo
+  const x0 = aMundoX(XT), s = ST * MOLDE.escala, h = HT * MOLDE.escala;
+  const puntos = [new THREE.Vector3(x0, 0.05, 0), new THREE.Vector3(x0 + s, 0.05, 0), new THREE.Vector3(x0, 0.05 + h, 0), new THREE.Vector3(x0, 0.05, 0)];
+  const punteado = new THREE.Line(new THREE.BufferGeometry().setFromPoints(puntos), propio(new THREE.LineDashedMaterial({ color: NAVY, dashSize: 0.06, gapSize: 0.04 })));
+  punteado.computeLineDistances(); g.add(punteado);
+  const marco = new THREE.Mesh(new THREE.ShapeGeometry((() => { const f = new THREE.Shape(); f.moveTo(0, 0); f.lineTo(s, 0); f.lineTo(0, h); f.closePath(); return f; })()), material({ color: "#ffffff", transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
+  marco.position.set(x0, 0.05, -0.01); g.add(marco);
+  const et = etiqueta(["El molde", "h ÷ s = 0,65"], { color: NAVY, ancho: 0.8, alto: 0.25 }); et.position.set(x0 + s * 0.35, 0.05 + h + 0.25, 0); g.add(et);
+  triA = trianguloPlano(TEAL, 0.6); triA.position.z = 0.03; g.add(triA);
+  triB = trianguloPlano(MORADO, 0.6); triB.position.z = 0.06; g.add(triB);
+  const etA = etiqueta(["A"], { color: TEAL, ancho: 0.22, alto: 0.22 }); triA.add(etA); triA.userData.et = etA;
+  const etB = etiqueta(["B"], { color: MORADO, ancho: 0.22, alto: 0.22 }); triB.add(etB); triB.userData.et = etB;
+  obstaculos.push({ x: MOLDE.x, z: MOLDE.z, ancho: ancho + 0.2, fondo: 0.5 });
+  const cartel = etiqueta(["Los triángulos gemelos", "¿cuál tiene la forma del molde?"], { color: NAVY, ancho: 1.7, alto: 0.5 }); cartel.position.set(MOLDE.x, MOLDE.y + 2.1, MOLDE.z - 0.6); escena.add(cartel);
+  pintarMolde();
+}
+function moverTriangulos(A, B) {
+  if (!triA) return;
+  for (const [tri, st, color] of [[triA, A, TEAL], [triB, B, MORADO]]) {
+    const b = st.b * MOLDE.escala, h = st.h * MOLDE.escala;
+    tri.position.x = aMundoX(st.x); tri.position.y = 0.05; tri.scale.set(b, h, 1);
+    tri.material.color.set(st.ok ? VERDE : color);
+    // la letra no se estira con el triángulo
+    const et = tri.userData.et; et.scale.set(0.22 / b, 0.22 / h, 1); et.position.set(0.18, 0.2, 0.02);
+  }
+}
+
+/* ---------- el arenal de la pirámide: una maqueta grande de Keops a escala 1 : 40 ---------- */
+// la maqueta tiene su propio sol (la hora elegida en el panel): sus sombras se dibujan, no salen de la luz del patio
+const ESCALA_KEOPS = 1 / 40;   // 146,6 m de altura quedan en 3,7 m: más alta que Yine
+let grupoArenal = null, maqueta = null, piramide = null, partesPaso = {};
+function construirArenal() {
+  const { M, malla, escena, alturaLocal } = mundo, A = ARENAL;
+  const muestras = [];
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; muestras.push(alturaLocal(A.x + Math.cos(a) * A.radio, A.z + Math.sin(a) * A.radio)); }
+  muestras.push(alturaLocal(A.x, A.z));
+  A.y = Math.max(...muestras) + 0.12;
+  const caida = A.y - Math.min(...muestras) + 0.25;
+  const g = new THREE.Group(); g.position.set(A.x, 0, A.z); escena.add(g); grupoArenal = g;
+  malla(new THREE.CylinderGeometry(A.radio + 0.15, A.radio + 0.3, caida, 40), M("#B9935A"), 0, A.y - caida / 2 - 0.02, 0, g);
+  malla(new THREE.CylinderGeometry(A.radio, A.radio, 0.06, 40), M("#E8CF98", { roughness: 1 }), 0, A.y - 0.03, 0, g).receiveShadow = true;
+  // el letrero que explica la escala, al fondo del arenal, mirando a la plaza
+  const texto = texturaLetrero(1024, 520, (x, w, h) => {
+    x.fillStyle = "#FBF6EA"; x.fillRect(0, 0, w, h); x.fillStyle = NAVY; x.fillRect(0, 0, w, 120); x.fillStyle = "#E9C46A"; x.fillRect(0, 120, w, 12);
+    x.fillStyle = "#FBF6EA"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 64px Georgia, serif"; x.fillText("La Gran Pirámide de Keops", w / 2, 62);
+    x.fillStyle = NAVY; x.font = "700 60px Georgia, serif"; x.fillText("Maqueta a escala 1 : 40", w / 2, 210);
+    x.font = "500 42px 'Segoe UI', Arial"; x.fillStyle = "#5b3a14";
+    x.fillText("1 m de la maqueta son 40 m de verdad.", w / 2, 300); x.fillText("Las cintas dicen las medidas reales.", w / 2, 360);
+    x.fillText("El bastón sí es de tamaño real: 1 m.", w / 2, 420);
+  });
+  const cartel = new THREE.Group(); cartel.position.set(A.x - A.radio - 0.4, A.y, A.z - 1.6); cartel.rotation.y = Math.PI / 2; escena.add(cartel);
+  malla(new THREE.BoxGeometry(2.6, 1.32, 0.06), [M(NAVY), M(NAVY), M(NAVY), M(NAVY), luz(texto, 0.3), M(NAVY)], 0, 1.75, 0, cartel);
+  [-1.2, 1.2].forEach(dx => malla(new THREE.BoxGeometry(0.08, 1.2, 0.08), M("#5c3d22"), dx, 0.6, -0.04, cartel));
+  circulos.push([PIR.x, PIR.z, 2.9 * Math.SQRT2 * 0.92], [A.x - A.radio - 0.4, A.z - 2.8, 0.2], [A.x - A.radio - 0.4, A.z - 0.4, 0.2]);
+  armarMaqueta();
+}
+const enArenal = (x, z) => ARENAL.y !== undefined && Math.hypot(x - ARENAL.x, z - ARENAL.z) < ARENAL.radio + 0.1;
+// el bastón va junto a la punta de la sombra grande, del lado de la plaza: las dos sombras terminan cerca y se comparan de un vistazo
+const BASTON_DX = 1.6;
+function armarMaqueta() {
+  if (!grupoArenal) return;
+  if (maqueta) { mundo.escena.remove(maqueta); disponer(maqueta); }
+  const d = datosKeops(), m = new THREE.Group(); m.position.set(PIR.x, ARENAL.y, PIR.z); mundo.escena.add(m); maqueta = m; partesPaso = {};
+  const H = KEOPS_H * ESCALA_KEOPS, mb = MEDIA_BASE * ESCALA_KEOPS, S = d.S * ESCALA_KEOPS;
+  // la pirámide: se vuelve transparente para mostrar lo que hay debajo
+  const geo = new THREE.ConeGeometry(mb * Math.SQRT2, H, 4, 1); geo.rotateY(Math.PI / 4); geo.translate(0, H / 2, 0);
+  piramide = new THREE.Mesh(geo, material({ color: "#E0BC72", roughness: 0.9, flatShading: true, transparent: true, opacity: 1 })); m.add(piramide);
+  const aristas = new THREE.LineSegments(new THREE.EdgesGeometry(geo), propio(new THREE.LineBasicMaterial({ color: "#8a6a30" }))); m.add(aristas);
+  // la sombra en la arena: la parte que sale de la base
+  const plano = pts => { const f = new THREE.Shape(); f.moveTo(pts[0][0], -pts[0][1]); pts.slice(1).forEach(([x, z]) => f.lineTo(x, -z)); f.closePath(); const g = new THREE.ShapeGeometry(f); g.rotateX(-Math.PI / 2); return g; };
+  const sombra = new THREE.Mesh(plano([[-mb, mb], [mb, mb], [0, S]]), material({ color: "#3c2d1e", transparent: true, opacity: 0.42, depthWrite: false }));
+  sombra.position.y = 0.012; m.add(sombra);
+  // la parte de la sombra que queda escondida bajo la pirámide, punteada
+  const oculta = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-mb, 0.02, mb), new THREE.Vector3(0, 0.02, 0), new THREE.Vector3(mb, 0.02, mb)]), propio(new THREE.LineDashedMaterial({ color: "#3c2d1e", dashSize: 0.15, gapSize: 0.1 })));
+  oculta.computeLineDistances(); m.add(oculta); partesPaso.oculta = oculta;
+  // las cintas: café para lo visible, naranja para la media base escondida (del centro al borde)
+  const cintaK = (z0, z1, color) => { const c = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, z1 - z0), material({ color, emissive: color, emissiveIntensity: 0.35 })); c.position.set(0, 0.03, (z0 + z1) / 2); m.add(c); return c; };
+  partesPaso.visible = cintaK(mb, S, "#7a4a17");
+  partesPaso.media = cintaK(0, mb, NARANJA);
+  const etVis = etiqueta(["Sombra visible", `${sinCero(fmt(d.vis, 1))} m`], { color: "#7a4a17", ancho: 1.6, alto: 0.52 }); etVis.position.set(0, 0.55, (mb + S) / 2 - 0.3); m.add(etVis); partesPaso.etVis = etVis;
+  const etMedia = etiqueta(["Media base (escondida)", "115 m"], { color: NARANJA, ancho: 1.9, alto: 0.58 }); etMedia.position.set(0.3, 0.7, mb / 2); m.add(etMedia); partesPaso.etMedia = etMedia;
+  const etH = etiqueta([kOk ? `H ≈ ${fmt(d.H, 1)} m` : "Altura H = ?"], { color: kOk ? VERDE : NAVY, ancho: 1.5, alto: 0.48 }); etH.position.set(0, H + 0.45, 0); m.add(etH);
+  // el rayo de sol que roza la punta y llega al final de la sombra, y el triángulo grande que forman
+  const rayo = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.03, S), new THREE.Vector3(0, H + 1.2 * d.tan, -1.2)]), propio(new THREE.LineDashedMaterial({ color: "#FFA24A", dashSize: 0.2, gapSize: 0.12 })));
+  rayo.computeLineDistances(); m.add(rayo);
+  const triangulo = (h, s, color) => { const f = new THREE.Shape(); f.moveTo(0, 0); f.lineTo(s, 0); f.lineTo(0, h); f.closePath(); const t = new THREE.Mesh(new THREE.ShapeGeometry(f), material({ color, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false })); t.rotation.y = -Math.PI / 2; return t; };
+  partesPaso.triGrande = triangulo(H, S, NARANJA); partesPaso.triGrande.position.y = 0.02; m.add(partesPaso.triGrande);
+  // el bastón de Tales, de tamaño real, con su sombra y su triángulo pequeño
+  const b = new THREE.Group(); b.position.set(BASTON_DX, 0, S - 1.1); m.add(b);
+  const palo = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1, 10), material({ color: "#7A5230" })); palo.position.y = 0.5; b.add(palo);
+  const sb = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.01, d.sb), material({ color: "#3c2d1e", transparent: true, opacity: 0.45, depthWrite: false })); sb.position.set(0, 0.012, d.sb / 2); b.add(sb);
+  const rayoB = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.03, d.sb), new THREE.Vector3(0, 1 + 0.8 * d.tan, -0.8)]), propio(new THREE.LineDashedMaterial({ color: "#FFA24A", dashSize: 0.1, gapSize: 0.07 })));
+  rayoB.computeLineDistances(); b.add(rayoB);
+  partesPaso.triBaston = triangulo(1, d.sb, NARANJA); partesPaso.triBaston.position.y = 0.02; b.add(partesPaso.triBaston);
+  const etB = etiqueta(["Bastón de 1 m", `sombra ${fmt(d.sb)} m`], { color: "#5b3a14", ancho: 1.45, alto: 0.48 }); etB.position.set(0.2, 1.5, 0.4); b.add(etB); partesPaso.etB = etB;
+  mostrarPasoEnMaqueta();
+}
+// cada paso muestra solo lo que explica
+function mostrarPasoEnMaqueta() {
+  if (!piramide) return;
+  const p = partesPaso, transparente = pasoK >= 2;
+  piramide.material.opacity = transparente ? 0.35 : 1; piramide.material.depthWrite = !transparente;
+  p.oculta.visible = p.media.visible = p.etMedia.visible = pasoK >= 2;
+  p.triGrande.visible = p.triBaston.visible = pasoK >= 3;
+  p.etB.visible = pasoK >= 3;
+}
+
+// la mesa del agrimensor: un atril con un reloj de sol pintado
+function mesa() {
+  const { M, malla, escena } = mundo, g = new THREE.Group(); g.position.set(MESA.x, Y, MESA.z); g.rotation.y = rumboHacia(0 - MESA.x, -0.5 - MESA.z) + Math.PI; escena.add(g);
+  malla(new THREE.CylinderGeometry(0.12, 0.18, 0.95, 10), M("#5c3d22"), 0, 0.47, 0, g);
+  const tapa = texturaLetrero(512, 360, (x, w, h) => {
+    x.fillStyle = "#FBF6EA"; x.fillRect(0, 0, w, h);
+    x.strokeStyle = "#8a5a10"; x.lineWidth = 4; x.beginPath(); x.arc(w / 2, h * 0.86, h * 0.62, Math.PI, 2 * Math.PI); x.stroke();
+    for (let i = 0; i <= 10; i++) { const a = Math.PI + i * Math.PI / 10; x.beginPath(); x.moveTo(w / 2 + Math.cos(a) * h * 0.52, h * 0.86 + Math.sin(a) * h * 0.52); x.lineTo(w / 2 + Math.cos(a) * h * 0.62, h * 0.86 + Math.sin(a) * h * 0.62); x.stroke(); }
+    x.fillStyle = "#F5C548"; x.beginPath(); x.arc(w * 0.72, h * 0.3, 28, 0, Math.PI * 2); x.fill();
+    x.fillStyle = NAVY; x.font = "700 40px Georgia, serif"; x.textAlign = "center"; x.fillText("h ÷ s", w / 2, h * 0.78);
+  });
+  const m = malla(new THREE.BoxGeometry(0.9, 0.06, 0.64), [M(NAVY), M(NAVY), luz(tapa, 0.45), M(NAVY), M(NAVY), M(NAVY)], 0, 1.0, 0, g); m.rotation.x = 0.45;
+  circulos.push([MESA.x, MESA.z, 0.45]);
+}
+
+function construirEstacion() {
+  luzSol = mundo.escena.children.find(o => o.isDirectionalLight);
+  cieloSol = mundo.escena.children.find(o => o.isMesh && o.material && o.material.uniforms && o.material.uniforms.solDir);
+  INTENSIDAD_SOL = luzSol.intensity;
+  pisoDeParada(mundo, { radio: 6, color: TEAL_CLARO, tinta: TEAL_HONDO, huecos: [[335, 25], [160, 200]] });
+  construirObjetos();
+  mesa();
+  construirMolde();
+  construirArenal();
+  portal = crearPortal(mundo, { x: PORTAL.x, z: PORTAL.z, giro: Math.atan2(-PORTAL.x, -PORTAL.z), color: TEAL_CLARO });
+  totemDeParada(mundo, { x: -2.9, z: 7.2, giro: 0.35, grado: "8°", parada: 2, nombre: ["El Patio", "de Tales"], lema: ["Mide lo alto", "con una sombra"],
+    frase: ["El sol trata", "a todos", "por igual"], acento: TEAL_CLARO, hondo: TEAL_HONDO });
+  rincon = crearRincon(mundo, OPCIONES_RINCON);
+  LUGARES.push(...rincon.lugares);
+  guias = personajes(mundo);
+  R_YINE = guias.crearPersonaje("yine"); R_YINE.raiz.visible = false;
+  mundo.alAnimar.push((tiempo, dt) => { if (!recorrido || !recorrido.activo) guias.animarPersonaje(R_YINE, tiempo, dt, 0); if (anillo) anillo.material.opacity = 0.6 + 0.3 * Math.sin(tiempo * 3); });
+  aplicarSol(); dibujarCintas();
+}
+let INTENSIDAD_SOL = 2.4;
+
+/* ---------- el rincón del juego y el atril: 3d/rincon.js ---------- */
+function figuraDelAtril(x, cx, cy) {
+  x.fillStyle = "#E3C27A"; x.beginPath(); x.moveTo(cx - 130, cy + 90); x.lineTo(cx - 40, cy - 70); x.lineTo(cx + 50, cy + 90); x.fill();
+  x.fillStyle = "rgba(60,45,30,.4)"; x.beginPath(); x.moveTo(cx + 50, cy + 90); x.lineTo(cx + 140, cy + 92); x.lineTo(cx + 40, cy + 80); x.fill();
+  x.fillStyle = "#7A5230"; x.fillRect(cx + 100, cy + 30, 6, 60);
+  x.fillStyle = "#F5C548"; x.beginPath(); x.arc(cx - 110, cy - 90, 22, 0, Math.PI * 2); x.fill();
+}
+const OPCIONES_RINCON = {
+  juego: { ...JUEGO, titulo: "El agrimensor del faraón", destino: DESTINO_JUEGO, tarjeta: "tu tarjeta de agrimensor" },
+  guia: { ...ATRIL, destino: DESTINO_GUIA, grado: "8°", nombre: "El Patio de Tales", acento: TEAL, hondo: TEAL_HONDO, dibujo: figuraDelAtril },
+  vistas: {
+    mostrar: v => mostrarPanel(v), recorrer: inicio => irARecorrido(inicio), avisar: texto => avisar(texto),
+    ocultarGlobo: () => { $("globo").hidden = true; }, cruzar: (destino, opciones) => cruzarPortal(destino, opciones)
+  }
+};
+
+/* ---------- las vistas de la estación ---------- */
+let vista = "llegada";
+function mostrarPanel(nueva) {
+  vista = nueva;
+  if (recorrido && nueva !== "recorrido") recorrido.desactivar();
+  if (R_YINE && nueva !== "recorrido") R_YINE.raiz.visible = false;
+  $("panelSol").hidden = nueva !== "sol";
+  $("panelMolde").hidden = nueva !== "molde";
+  $("panelKeops").hidden = nueva !== "keops";
+  // los letreros del patio no estorban mientras se miran el carril o la pirámide
+  if (rotulos) rotulos.visible = nueva !== "keops" && nueva !== "molde";
+  $("panelRecorrido").hidden = nueva !== "recorrido";
+  if (rincon) rincon.mostrar(nueva);
+  latir();
+}
+// encuadra un objeto de tamaño "tam" (o [ancho, alto]) visto desde "direccion", corriendo la cámara para que quede en el centro del espacio libre
+function encuadrar(panelId, centro, tam, direccion, ms = 900) {
+  const panel = $(panelId).getBoundingClientRect(), arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 6;
+  const libre = panelAlLado() ? { x0: 0, x1: Math.max(innerWidth * 0.3, panel.left - 12), y0: arriba, y1: innerHeight }
+                              : { x0: 0, x1: innerWidth, y0: arriba, y1: Math.max(arriba + innerHeight * 0.22, panel.top - 8) };
+  const tanMedio = Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)), aspecto = innerWidth / innerHeight;
+  const fraccionAncho = (libre.x1 - libre.x0) / innerWidth, fraccionAlto = (libre.y1 - libre.y0) / innerHeight;
+  const [tamAncho, tamAlto] = Array.isArray(tam) ? tam : [tam, tam];
+  const distancia = Math.max(1.2, tamAlto / (fraccionAlto * 2 * tanMedio), tamAncho / (fraccionAncho * 2 * tanMedio * aspecto));
+  const nx = ((libre.x0 + libre.x1) / innerWidth) - 1, ny = 1 - ((libre.y0 + libre.y1) / innerHeight);
+  const mitadAlto = distancia * tanMedio, mitadAncho = mitadAlto * aspecto, d = direccion.clone().normalize();
+  const arribaPantalla = Math.abs(d.y) > 0.99 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
+  const derecha = new THREE.Vector3().crossVectors(arribaPantalla, d).normalize(), sube = new THREE.Vector3().crossVectors(d, derecha).normalize();
+  const mira = centro.clone().add(derecha.multiplyScalar(-nx * mitadAncho)).add(sube.multiplyScalar(-ny * mitadAlto));
+  return mundo.viajar(mira.clone().addScaledVector(d, distancia), mira, ms);
+}
+const PALO_CERCA = 5;   // metros
+function encuadrarSol(ms) {
+  const o = OBJS[cur], p = OBJS[0], d = direccionSol(tHora), l = Math.hypot(d.x, d.z), k = solVisible(tHora) ? 1 / Math.tan(elevacion(tHora) * D2R) : 0;
+  // manda el objeto elegido con su sombra; el palo entra en el cuadro solo si queda cerca
+  const cerca = Math.hypot(o.x - p.x, o.z - p.z) < PALO_CERCA, pts = [[o.x, o.z], [o.x - d.x / l * o.H * k, o.z - d.z / l * o.H * k]];
+  if (cerca) pts.push([p.x, p.z], [p.x - d.x / l * k, p.z - d.z / l * k]);
+  const xs = pts.map(q => q[0]), zs = pts.map(q => q[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+  const ancho = Math.max(3.4, Math.max(...xs) - Math.min(...xs) + 1.6), fondo = Math.max(...zs) - Math.min(...zs);
+  // un poco de lado y no desde tan arriba: así se ven a la vez la altura del objeto y su sombra en el piso
+  return encuadrar("panelSol", new THREE.Vector3(cx, baseDe(o) + o.H * 0.42, cz), [ancho, o.H * 0.95 + fondo * 0.45 + 1.2], new THREE.Vector3(-0.25, 0.55, 0.8), ms);
+}
+const encuadrarMolde = ms => encuadrar("panelMolde", new THREE.Vector3(MOLDE.x, (MOLDE.y || Y) + 0.55, MOLDE.z), [920 * MOLDE.escala + 0.6, 1.6], new THREE.Vector3(0.35, 0.45, 1), ms);   // un poco desde la derecha: el tótem de la parada no tapa el carril
+// la pirámide de lado, vista desde la plaza: la sombra corre de izquierda a derecha y el bastón queda a la vista
+function encuadrarKeops(ms) {
+  // de lado y casi a la altura de los ojos: la pirámide, su sombra entera y el bastón se leen como un dibujo de perfil
+  const S = datosKeops().S * ESCALA_KEOPS, mb = MEDIA_BASE * ESCALA_KEOPS;
+  return encuadrar("panelKeops", new THREE.Vector3(PIR.x + 1, (ARENAL.y || 0.3) + 1.9, PIR.z + (S - mb) / 2), [S + mb + 2.2, 5.4], new THREE.Vector3(1, 0.3, 0), ms);
+}
+addEventListener("resize", () => { if (usarLigera) { ajustarLigera(); return; } if (!mundo) return; if (vista === "sol") encuadrarSol(0); else if (vista === "molde") encuadrarMolde(0); else if (vista === "keops") encuadrarKeops(0); });
+
+async function irASol() {
+  mostrarPanel("sol"); $("globo").hidden = true; pintarMesa(); tablaAlturas();
+  if (usarLigera) { dibujarLigera(); $("ligera").replaceChildren(lienzoLigera); $("ligera").hidden = false; ajustarLigera(); return; }
+  mundo.soltarEncuadre(); await encuadrarSol();
+}
+async function irAMolde() { if (usarLigera) return; mostrarPanel("molde"); $("globo").hidden = true; pintarMolde(); mundo.soltarEncuadre(); await encuadrarMolde(); }
+async function irAKeops() { if (usarLigera) return; mostrarPanel("keops"); $("globo").hidden = true; pasoK = kOk ? 3 : 1; pintarKeops(); mundo.soltarEncuadre(); await encuadrarKeops(); }
+
+/* ---------- la vista ligera: el palo y el objeto elegido, con sus sombras, dibujados de lado ---------- */
+const lienzoLigera = document.createElement("canvas"); lienzoLigera.width = 600; lienzoLigera.height = 420;
+function dibujarLigera() {
+  const g = lienzoLigera.getContext("2d"), W = lienzoLigera.width, H = lienzoLigera.height, GY = H - 70;
+  const cielo = g.createLinearGradient(0, 0, 0, GY); cielo.addColorStop(0, "#BFE3F2"); cielo.addColorStop(1, "#EAF4E4"); g.fillStyle = cielo; g.fillRect(0, 0, W, GY);
+  g.fillStyle = "#CFE3B5"; g.fillRect(0, GY, W, H - GY);
+  const a = elevacion(tHora), visible = solVisible(tHora);
+  if (!visible) { g.fillStyle = "rgba(27,58,107,.35)"; g.fillRect(0, 0, W, H); g.fillStyle = NAVY; g.font = "700 18px Georgia, serif"; g.textAlign = "center"; g.fillText("Sin sol no hay sombras: reinicia el día.", W / 2, GY / 2); return; }
+  const tan = Math.tan(a * D2R), manana = tHora < 12, dir = manana ? 1 : -1, o = OBJS[cur], p = OBJS[0];
+  const ancho = Math.max(1 / tan, 3 + o.H / tan) + 2.5, k = Math.min(60, (W - 60) / ancho, (GY - 70) / (o.H + 0.8));
+  const x0 = manana ? 40 + 0.6 * k : W - 40 - 0.6 * k;
+  [[p, x0], [o, x0 + dir * 3 * k]].forEach(([ob, x]) => {
+    const hpx = ob.H * k, tip = x + dir * ob.H / tan * k;
+    g.fillStyle = "rgba(217,112,26,.12)"; g.beginPath(); g.moveTo(x, GY); g.lineTo(tip, GY); g.lineTo(x, GY - hpx); g.closePath(); g.fill();
+    g.fillStyle = "rgba(40,45,60,.4)"; g.fillRect(Math.min(x, tip), GY, Math.abs(tip - x), 5);
+    g.save(); g.setLineDash([8, 6]); g.strokeStyle = "rgba(217,112,26,.9)"; g.lineWidth = 2; g.beginPath(); g.moveTo(tip, GY); g.lineTo(x - dir * 100, GY - hpx - 100 * tan); g.stroke(); g.restore();
+    g.fillStyle = ob.ref ? "#C0392B" : ob.id === "arbol" ? "#4A8B32" : "#6b7280"; g.fillRect(x - 3, GY - hpx, 6, hpx);
+    const m = MED[ob.id];
+    g.fillStyle = NAVY; g.font = "700 14px system-ui"; g.textAlign = "center";
+    g.fillText(ob.ref ? "h = 1 m" : `${ob.corto}: H = ?`, x, GY - hpx - 10);
+    g.fillStyle = m ? TEAL : "#6A6F78"; g.fillText(m ? `${ob.ref ? "s" : "S"} = ${fmt(m.S)} m` : "s = ?", (x + tip) / 2, GY + (ob.ref ? 26 : 50));
+  });
+  g.fillStyle = "#8a5a10"; g.font = "600 13px system-ui"; g.textAlign = "right"; g.fillText(`${horaTxt(tHora)}, sol a ${Math.round(a)}°`, W - 12, 20);
+}
+function ajustarLigera() {
+  const panel = $("panelSol"); if ($("ligera").hidden || panel.hidden) return;
+  const arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 10, r = panel.getBoundingClientRect();
+  const fondo = panelAlLado() ? innerHeight - 12 : r.top - 10, ancho = panelAlLado() ? r.left - 24 : innerWidth - 24;
+  const lado = Math.max(140, Math.min(ancho, (fondo - arriba) * 600 / 420, 600));
+  lienzoLigera.style.width = lado + "px";
+  $("ligera").style.paddingTop = arriba + "px"; if (panelAlLado()) $("ligera").style.paddingRight = (innerWidth - r.left + 12) + "px";
+}
+
+/* ---------- mundo libre: el estudiante camina como Yine ---------- */
+const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
+const PASO_EXTRA_TERCERA = 1.8;
+const PISTA_CAMINAR = (ES_TACTIL
+  ? "Eres Yine. Mueve la palanca para caminar y arrastra la pantalla para mirar."
+  : "Eres Yine. Camina con W, A, S, D o las flechas y mueve el ratón para mirar; con E usas lo que tienes cerca.")
+  + " En la mesa del agrimensor mides las sombras y el sol se mueve de verdad. A la izquierda, fuera de la plaza, están el arenal de la pirámide y el carril de los triángulos gemelos.";
+let cerca = null;
+const LUGARES = [
+  { id: "mesa", x: MESA.x, z: MESA.z, radio: 1.5, texto: "Medir sombras en la mesa", accion: () => irASol() },
+  { id: "molde", x: MOLDE.x, z: MOLDE.z + 1.1, radio: 2.0, texto: "Encajar los triángulos", accion: () => irAMolde() },
+  { id: "arenal", x: ARENAL.x + ARENAL.radio + 0.8, z: ARENAL.z - 1.2, radio: 1.8, texto: "Medir la pirámide", accion: () => irAKeops() },
+  { id: "portal", x: PORTAL.x, z: PORTAL.z, radio: 1.6, texto: "Volver a la ronda", accion: () => cruzarPortal("index.html#g8") }
+];
+function actualizarCerca(x, z, forzar = false) {
+  let nuevo = null;
+  for (const l of LUGARES) if (Math.hypot(x - l.x, z - l.z) < l.radio) { nuevo = l; break; }
+  if (nuevo === cerca && !forzar) return;
+  cerca = nuevo;
+  $("btnAccion").textContent = cerca ? cerca.texto + (ES_TACTIL ? "" : " (E)") : "Ir a la mesa";
+}
+$("btnAccion").onclick = () => { $("globo").hidden = true; if (cerca) cerca.accion(); else irASol(); };
+addEventListener("keydown", e => {
+  if (e.code !== "KeyE" || !recorrido || !recorrido.activo || !cerca || e.target.closest("input, textarea")) return;
+  e.preventDefault(); $("globo").hidden = true; cerca.accion();
+});
+let ultimaPos = { x: 0, z: 0 };
+function moverYine({ x, y, z, rumbo, vel, tercera, dt }) {
+  ultimaPos = { x, z }; actualizarCerca(x, z);
+  R_YINE.raiz.visible = tercera; R_YINE.raiz.position.set(x, y, z);
+  let giro = rumbo - R_YINE.raiz.rotation.y; giro = Math.atan2(Math.sin(giro), Math.cos(giro));
+  R_YINE.raiz.rotation.y += giro * Math.min(1, dt * 9);
+  guias.animarPersonaje(R_YINE, mundo.reloj.t, dt, vel);
+}
+$("btnVista").onclick = () => {
+  const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras);
+  $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con mis ojos" : "Ver a Yine";
+  $("btnVista").blur();
+};
+$("btnSalto").hidden = !ES_TACTIL;
+$("btnSalto").onclick = () => recorrido.saltar();
+async function irARecorrido(inicio) {
+  if (!recorrido) return;
+  mostrarPanel("recorrido");
+  cerca = undefined; actualizarCerca(inicio ? inicio.x : ultimaPos.x, inicio ? inicio.z : ultimaPos.z, true);
+  await recorrido.activar(inicio);
+}
+document.querySelectorAll("[data-recorrer]").forEach(b => b.onclick = () => {
+  $("globo").hidden = true;
+  if (vista === "keops") { const x = ARENAL.x + ARENAL.radio + 1.0, z = ARENAL.z - 1.2; irARecorrido({ x, z, yaw: rumboHacia(PIR.x - x, PIR.z - z), ms: 700 }); return; }
+  if (vista === "molde") { const x = MOLDE.x + 0.3, z = MOLDE.z + 1.6; irARecorrido({ x, z, yaw: rumboHacia(0, -1), ms: 700 }); return; }
+  const x = MESA.x + 0.5, z = MESA.z + 0.9; irARecorrido({ x, z, yaw: rumboHacia(0 - x, -0.5 - z), ms: 700 });
+});
+
+/* ---------- el portal del juego, el atril y el cruce de portales (3d/rincon.js) ---------- */
+const cruzarPortal = (destino, opciones = {}) => cruce.cruzar(destino, { puerta: portal, ...opciones });
+document.querySelector(".hud .volver").addEventListener("click", e => { e.preventDefault(); cruzarPortal(e.currentTarget.getAttribute("href")); });
+
+/* ---------- arranque ---------- */
+const habiaAvance = recuperar();
+insigniaDada = arcoOk && moldeOk && kOk;
+pintarMesa(); tablaAlturas(); pintarKeops();
+const antesDeCruzar = () => { $("globo").hidden = true; mostrarPanel("cruce"); if (recorrido) recorrido.desactivar(); };
+if (usarLigera) {
+  rincon = crearRincon(null, OPCIONES_RINCON);
+  cruce = crearCruce({ mundo: null, antes: antesDeCruzar });
+  $("mundo").hidden = true;
+  document.querySelectorAll("[data-recorrer]").forEach(b => { b.hidden = true; });
+  $("velo").classList.remove("on");
+  if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D: estás en la vista ligera, con el mismo sol y las mismas medidas.");
+  irASol();
+  decirYine(habiaAvance ? "Aquí están tus mediciones, tal como las dejaste." : "Elige un objeto y mide su sombra: el palo de 1 m se mide en el mismo instante. Mide todo seguido, el sol no espera.", { segundos: 9 });
+} else {
+  mundo = crearMundo($("mundo"), { slot: 1 });
+  // sin árboles de la ronda en la plaza, en el camino del portal, en la explanada de la izquierda ni donde están el asta y el árbol
+  const zonaLibre = (x, z) => (x > -4 && x < 8 && z > 4 && z < 18) || Math.hypot(x, z + 0.5) < 11 || (x > -13.5 && x < -3 && z > -2 && z < 12) || Math.hypot(x + 2.5, z + 7.2) < 4;
+  ({ troncos } = construirRonda(mundo, { zonaLibre }));
+  construirEstacion();
+  cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => { rincon.apagar(); irARecorrido(); } });
+  recorrido = crearRecorrido(mundo, {
+    limites: { xMin: -60, xMax: 60, zMin: -40, zMax: 60 },
+    permitido: (x, z) => z > mundo.rioLocal(x) + 7.5,
+    piso: (x, z) => {
+      if (Math.hypot(x, z) < 5.4) return ALTO_PISO_PARADA;
+      if (enArenal(x, z)) return ARENAL.y;
+      if (MOLDE.y !== undefined && Math.abs(x - MOLDE.x) < 3.4 && Math.abs(z - MOLDE.z - 0.1) < 0.8) return MOLDE.y;
+      const enLaLosa = rincon.piso(x, z); if (enLaLosa !== null) return enLaLosa;
+      return mundo.alturaLocal(x, z);
+    },
+    alMoverse: moverYine,
+    obstaculos,
+    circulos: (circulos.push(...troncos, [PORTAL.x, PORTAL.z, 0.8], ...rincon.circulos), circulos)
+  });
+  const desde = new URLSearchParams(location.search).get("desde");
+  const { puerta, paso } = rincon.puertaDeLlegada(desde, portal);
+  mundo.colocar(puerta.centro.clone().addScaledVector(puerta.normal, -0.6), puerta.centro.clone().addScaledVector(puerta.normal, 4));
+  const salida = puerta.centro.clone().addScaledVector(puerta.normal, paso + PASO_EXTRA_TERCERA);
+  requestAnimationFrame(() => requestAnimationFrame(async () => {
+    $("velo").classList.remove("on");
+    // del mapa se llega corrido a la derecha, para que el palo de 1 m y su letrero no tapen a Yine
+    const llegada = desde ? { x: salida.x, z: salida.z, yaw: Math.atan2(-puerta.normal.x, -puerta.normal.z) } : { x: salida.x + 1.9, z: salida.z + 0.6, yaw: rumboHacia(-0.35, -1) };
+    await irARecorrido({ ...llegada, ms: 1500 });
+    if (!desde) decirYine(habiaAvance ? `Tus cintas siguen tendidas en el patio y el reloj marca las ${horaTxt(tHora)}. ` + PISTA_CAMINAR : PISTA_CAMINAR, { segundos: 14 });
+  }));
+}
+/* ---------- la misión y la predicción a ojo: 3d/mision.js ---------- */
+pedirPrediccion({ panel: "parteMedir", antesDe: "#msgSol", despues: true, caso: () => OBJS[cur].id, activa: () => vista === "sol" && !MED[OBJS[cur].id] && !calculadas[OBJS[cur].id],
+  pregunta: () => `el palo mide 1 m. A ojo, ¿cuánto mide de alto el ${OBJS[cur].nombre.toLowerCase()}?`, unidad: "m", real: () => OBJS[cur].H,
+  alResponder: v => { aOjo[OBJS[cur].id] = v; guardar(); }, comenta: () => "" });
+crearMision({ clave: "livima_tales3d", insignia: "Heredero de Tales", pasos: [
+  { texto: "Calcula a ojo y mide dos sombras", ayuda: "El arco y otro objeto, en el mismo momento.", hecho: () => !!MED.arco && Object.keys(MED).length >= 3, ir: () => { irASol(); mostrarParte("medir"); }, boton: "A la mesa" },
+  { texto: "Calcula las alturas y prueba el arco", ayuda: "Sombra por razón del día. Luego, la cinta dice si vas bien.", hecho: () => arcoOk, ir: () => { irASol(); mostrarParte("calcular"); }, boton: "Calcular" },
+  { texto: "Encaja el triángulo gemelo", ayuda: "¿Cuál tiene la misma razón que el molde?", hecho: () => moldeOk, ir: () => irAMolde(), boton: "Al molde" },
+  { texto: "Mide la pirámide de Keops", ayuda: "La sombra que se ve más la que está escondida.", hecho: () => kOk, ir: () => irAKeops(), boton: "A Keops" }
+] });
+window.__estacion = { get mundo() { return mundo; }, irAPaso: n => { pasoK = n; pintarKeops(); encuadrarKeops(400); }, get recorrido() { return recorrido; }, get MED() { return MED; }, get razon() { return razon; }, get tHora() { return tHora; },
+  OBJS, irASol, irAMolde, irAKeops, medir, elegir: i => { cur = i; pintarMesa(); resaltar(); }, datosKeops, mostrarParte };   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

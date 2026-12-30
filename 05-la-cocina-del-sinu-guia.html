@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guía de La cocina del Sinú, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/libro.css">
+<style>
+  /* el texto que presenta el recuadro del boceto no se separa de él al imprimir */
+  @media print{ .todas .pagina:has(.boceto){break-inside:avoid} }
+  /* color del grado: el libro y sus estilos están en 3d/libro.css */
+  :root{ --acento:#1F8A8A; --acento-hondo:#16696A; --acento-suave:#E2F1F0; --acento-campo:rgba(31,138,138,.05); --acento-foco:rgba(31,138,138,.12); }
+  .caja.yine{border:1.5px solid var(--acento);background:var(--acento-suave);color:#174a4a}
+  .caja.yine b{color:var(--acento-hondo)}
+  .formula{text-align:center;font-size:1.05em;padding:.6em;border:1.5px solid var(--acento);border-radius:.5em;background:var(--acento-suave)}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Atril de la guía junto a la plaza del fogón"></canvas>
+<a class="volver" id="volver" href="05-la-cocina-del-sinu-3d.html?desde=guia">Volver a la plaza</a>
+
+<div id="libro" aria-label="Guía de la expedición La cocina del Sinú">
+  <div class="cara izq" id="caraIzq"></div>
+  <div class="cara der" id="caraDer"></div>
+  <div class="todas" id="todas"></div>
+</div>
+
+<nav class="mandos" aria-label="Pasar páginas">
+  <button class="btn" id="atras">Página anterior</button>
+  <span class="folio" id="folio" aria-live="polite"></span>
+  <button class="btn" id="adelante">Página siguiente</button>
+  <button class="btn principal" id="pdf">Guardar en PDF</button>
+</nav>
+
+<!-- las páginas de la guía: el mismo contenido del taller, una idea por página -->
+<template id="paginas">
+  <article class="pagina"><div class="portada">
+    <span class="grado">8° - Parada 5 de la expedición</span>
+    <div><h1>La cocina del Sinú</h1><div class="lema">Guía de la expedición: lo que la tierra da, la cocina lo multiplica</div></div>
+    <img src="3d/yine.webp" alt="Yine, la que mide">
+    <div class="pie">LIVIMA - Laboratorios Vivos de Matemática y Arte<br>Institución Educativa Juan XXIII, Montería</div>
+  </div></article>
+
+  <article class="pagina">
+    <h2>Ficha del equipo de cocineros</h2>
+    <div class="campo"><label>Nombre: <input type="text"></label><label>Grado y grupo: <input type="text"></label></div>
+    <div class="campo"><label>Mi equipo: <input type="text"></label><label>Fecha: <input type="text"></label></div>
+    <p>El valle del río Sinú está entre los más fértiles del mundo. De esa tierra sale el ñame que se cultiva en Córdoba, y de sus fincas ganaderas sale el queso costeño. Con esos dos ingredientes se prepara el mote de queso. Hoy tu equipo va a preparar esa receta, pero no para 4 personas: para toda la ExpoLIVIMA.</p>
+    <div class="caja yine"><b>Pregunta orientadora:</b> si triplico las porciones de una receta, ¿tengo que triplicar todo lo que lleva?</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">1</span>Observo, el valle que alimenta la receta</h2>
+    <table>
+      <tr><th>Ingrediente</th><th>De dónde viene</th></tr>
+      <tr><td><b>Ñame</b></td><td>Se cultiva en la tierra fértil del valle del Sinú.</td></tr>
+      <tr><td><b>Queso costeño</b></td><td>Sale de la ganadería, una de las actividades económicas más grandes de Córdoba.</td></tr>
+    </table>
+    <p><b>Tarea de campo:</b> pregunta en casa por una receta tradicional de la familia, un plato que alguien sepa "de memoria". Anota qué lleva y para cuántas personas alcanza.</p>
+    <div class="campo"><label>Nuestra receta familiar: <input type="text"></label><label>Alcanza para: <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">2</span>Investigo, lo que sí escala y lo que no</h2>
+    <p>Receta base de mote de queso para 4 porciones. Marquen si creen que cada fila se duplica exactamente al preparar 8 porciones.</p>
+    <table>
+      <tr><th>Ingrediente</th><th>4 porciones</th><th>¿Se duplica?</th></tr>
+      <tr><td>Ñame</td><td>700 g</td><td><input type="text" aria-label="Ñame"></td></tr>
+      <tr><td>Queso costeño</td><td>350 g</td><td><input type="text" aria-label="Queso"></td></tr>
+      <tr><td>Cebolla</td><td>1 unidad</td><td><input type="text" aria-label="Cebolla"></td></tr>
+      <tr><td>Ajo</td><td>3 dientes</td><td><input type="text" aria-label="Ajo"></td></tr>
+      <tr><td>Agua</td><td>1,5 litros</td><td><input type="text" aria-label="Agua"></td></tr>
+      <tr><td>Tiempo de cocción</td><td>≈ 1 hora</td><td><input type="text" aria-label="Tiempo"></td></tr>
+      <tr><td>Sal</td><td>al gusto</td><td><input type="text" aria-label="Sal"></td></tr>
+    </table>
+    <div class="caja yine"><b>En la plaza 3D:</b> los montones de ingredientes junto a la olla gigante crecen con las porciones. El reloj del tiempo y el salero quedan aparte: no crecen.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">3</span>Descubro la matemática</h2>
+    <p>Cada ingrediente guarda una razón constante con las porciones: la cantidad dividida entre las porciones siempre da el mismo número. Con el ñame: 700 g ÷ 4 porciones = 175 g por porción.</p>
+    <p class="formula">cantidad nueva = (cantidad base × porciones nuevas) ÷ porciones base</p>
+    <p>Ejemplo: (700 g × 12) ÷ 4 = 2.100 g. Completa la tabla (el tiempo y la sal no siguen esta regla):</p>
+    <table>
+      <tr><th>Ingrediente</th><th>4 porciones</th><th>12 porciones</th><th>30 porciones</th></tr>
+      <tr><td>Ñame</td><td>700 g</td><td>2.100 g</td><td><input type="text" aria-label="Ñame 30"></td></tr>
+      <tr><td>Queso costeño</td><td>350 g</td><td><input type="text" aria-label="Queso 12"></td><td><input type="text" aria-label="Queso 30"></td></tr>
+      <tr><td>Cebolla</td><td>1 unidad</td><td><input type="text" aria-label="Cebolla 12"></td><td><input type="text" aria-label="Cebolla 30"></td></tr>
+      <tr><td>Ajo (dientes)</td><td>3</td><td><input type="text" aria-label="Ajo 12"></td><td><input type="text" aria-label="Ajo 30"></td></tr>
+      <tr><td>Agua (litros)</td><td>1,5</td><td><input type="text" aria-label="Agua 12"></td><td><input type="text" aria-label="Agua 30"></td></tr>
+    </table>
+  </article>
+
+  <article class="pagina">
+    <h2>Del cálculo a la tienda</h2>
+    <p>En la tienda no venden 2.100 gramos exactos de ñame: se compra por libras, por unidades o por bolsas. Una libra son 500 g, así que 2.100 g son 4,2 libras y se compran 4,5. Por eso lo que compras se redondea hacia arriba: no venden media cebolla.</p>
+    <div class="campo"><label>Para 30 porciones necesito <input type="text"> libras de ñame y compro <input type="text"> libras.</label></div>
+    <p><b>Reto extra:</b> ¿de cuántas porciones a cuántas escalarías tu receta familiar para que alcance a toda la familia extendida?</p>
+    <div class="campo"><label>De <input type="text"></label><label>a <input type="text"> porciones.</label><label>Razón: <input type="text"></label></div>
+    <div class="caja yine"><b>En la plaza 3D:</b> en la tienda de barrio lo que compras cae en la canasta, y la caja registradora muestra el total y el costo por porción.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">4</span>Creo, la cartilla de la feria</h2>
+    <ol class="pasos">
+      <li><b>Elijan la receta:</b> mote de queso, sancocho de gallina, gallina guisada costeña, arroz de cerdo apastelado o su receta familiar.</li>
+      <li><b>Escálenla a 30 porciones</b> a mano, y comparen con la olla de la plaza 3D.</li>
+      <li><b>Diseñen la cartilla:</b> nombre del plato, ingredientes ya escalados y una ilustración del plato o de su origen (el valle, la finca, el mercado).</li>
+      <li><b>Marquen con claridad</b> qué escalaron con la regla de tres y qué decidieron "al gusto", como la sal o el tiempo.</li>
+    </ol>
+    <div class="caja yine"><b>En la plaza 3D:</b> la pizarra de la feria muestra tu plato con las cantidades escaladas, y desde ahí descargas la cartilla.</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Boceto de la cartilla</h2>
+    <p class="etiqueta">Ensáyala primero en la pizarra de la plaza 3D.</p>
+    <div class="boceto">Dibuja aquí en la hoja impresa</div>
+    <div class="cartela">
+      <label>Nombre del plato: <input type="text"></label>
+      <label>Porciones: <input type="text"></label>
+      <label>Razón usada: <input type="text"></label>
+    </div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">5</span>Socializo, la feria gastronómica</h2>
+    <p>Todas las cartillas se exhiben juntas en la Feria Gastronómica del curso, rumbo a la ExpoLIVIMA.</p>
+    <p>Un restaurante que sirve 200 platos al día no multiplica su receta casera por 50. Expliquen qué cosas de una receta se escalan con regla de tres y cuáles necesitan el ojo de alguien que sabe cocinar.</p>
+    <div class="campo"><label>Lo que pensamos: <input type="text"></label></div>
+    <p><b>Reto final, insignia Cocinero de la Proporción:</b> si triplico las porciones, ¿qué cosas triplico de verdad, y cuáles no?</p>
+    <div class="campo"><label>Nuestra respuesta: <input type="text"></label></div>
+    <div class="caja mati"><b>Fibo, el que no se detiene:</b> busca en una sopa de sobre cuántas porciones rinde y cuánta agua pide. Calcula la razón por porción. ¿Por qué crees que las abuelas cocinan "a ojo" y les sale bien?</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Cómo reviso mi trabajo</h2>
+    <table>
+      <tr><th>Criterio</th><th>Aún no</th><th>En proceso</th><th>Logrado</th></tr>
+      <tr><td><b>Observo el territorio</b></td><td>No conecto ingredientes con la tierra</td><td>Lo conecto con ayuda</td><td>Explico de dónde viene cada ingrediente</td></tr>
+      <tr><td><b>Qué escala y qué no</b></td><td>Todo lo multiplico igual</td><td>Distingo con ayuda</td><td>Distingo ingredientes de tiempo y sal sin ayuda</td></tr>
+      <tr><td><b>Regla de tres</b></td><td>Calculo mal la razón</td><td>Calculo con apoyo</td><td>Aplico la regla de tres en 12 y 30 porciones</td></tr>
+      <tr><td><b>Mi cartilla</b></td><td>Cantidades sin escalar bien</td><td>Escalo con errores menores</td><td>Cartilla completa, clara y bien escalada</td></tr>
+      <tr><td><b>Mirada crítica</b></td><td>No conecto con la vida real</td><td>Idea suelta</td><td>Explico la diferencia entre cocina casera y a gran escala</td></tr>
+    </table>
+  </article>
+</template>
+
+<script type="module">
+import { abrirLibro } from "./3d/libro.js";
+window.__guia = abrirLibro({ clave: "livima_cocina_guia", slot: 4, piso: { color: "#5FD0CC", tinta: "#16696A" } });   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

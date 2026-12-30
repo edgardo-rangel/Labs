@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Relojes de la gente, LIVIMA</title>
+<meta name="theme-color" content="#0B1A33">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/sala.css">
+<link rel="stylesheet" href="3d/panel-juego.css">
+<link rel="stylesheet" href="3d/juego10.css">
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Sala del juego a la orilla del río Sinú, de noche"></canvas>
+<a class="volver" id="volver" href="04-el-pulso-del-calor-3d.html?desde=juego">Volver a la plaza</a>
+<div class="aviso" id="aviso" role="alert" hidden></div>
+<main id="pantalla" aria-label="Pantalla de la máquina: Relojes de la gente"></main>
+<script type="module">
+// ===== Relojes de la gente (El Pulso del Calor, 10°) =====
+// Cada persona del barrio tiene su curva de temperatura: T(h) = D + A · cos(2π/24 · (h − φ)).
+// El jugador la reconstruye con pistas distintas: la curva, unas mediciones, el pico y el valle o una historia.
+import { crearJuego, casilla, entero, uno, num, corto } from "./3d/juego10.js";
+const GENTE = ["Yaneth, panadera", "don Julio, celador", "Sofía, de 10°B", "la abuela Carmen", "Andrés, mototaxista", "la enfermera Luz", "Kevin, futbolista", "doña Ana, tejedora", "el profe de Artística", "Mariana, bailarina"];
+const cA = "#FFA24A", cD = "#33E0D6", cF = "#C38BFF";
+const T = (h, m) => m.D + m.A * Math.cos(2 * Math.PI / 24 * (h - m.f));
+const media = ideal => casilla("Temperatura media (D)", { ini: 36.4, min: 35.8, max: 37.8, paso: 0.05, dec: 2, unidad: "°C", ideal, rel: false, libre: 0.02, cero: 0.5, color: cD });
+const amplitud = ideal => casilla("Amplitud (A)", { ini: 0.2, min: 0.05, max: 1.2, paso: 0.05, dec: 2, unidad: "°C", ideal, rel: false, libre: 0.02, cero: 0.45, color: cA });
+const pico = ideal => casilla("Hora del pico (φ)", { ini: 12, min: 0, max: 23.75, paso: 0.25, dec: 2, unidad: "h", ideal, rel: false, libre: 0.1, cero: 5, color: cF, vuelta: 24 });
+const alAzar = () => ({ D: 36.4 + entero(0, 16) * 0.05, A: 0.25 + entero(0, 9) * 0.05, f: entero(26, 42) / 2 });
+const hora = h => { h = (h % 24 + 24) % 24; const m = Math.round((h - Math.floor(h)) * 60); return `${Math.floor(h)}:${String(m).padStart(2, "0")}`; };
+const g2 = v => num(v, 2) + " °C", neg = v => `<b>${v}</b>`;
+function armar(o, m) {
+  const C = { quien: uno(GENTE), ...o, meta: m }; C.mia = () => ({ D: C.pD ? C.pD.val : m.D, A: C.pA ? C.pA.val : m.A, f: C.pF ? C.pF.val : m.f });
+  C.casillas = C.casillas || [C.pD, C.pA, C.pF].filter(Boolean); C.casillas.forEach(p => { p.visible = !!(C.verMeta || C.puntos); }); C.dibujar = dibujar; C.tocar = tocar; return C;
+}
+const formula = m => `T(h) = ${num(m.D, 2)} + ${num(m.A, 2)} · cos(2π/24 · (h − ${corto(m.f, 2)}))`;
+function soloPico() { const m = alAzar(); return armar({ pF: pico(m.f), verMeta: true, regla: "fase", pregunta: "Corre la curva hasta su hora", pide: "La curva punteada tiene la misma altura que la tuya, pero a otra hora. Mueve φ.", pista: "φ es la hora en que la curva llega a lo más alto", cuenta: () => `El pico está a las ${neg(hora(m.f))}: φ = ${neg(corto(m.f, 2))}.` }, m); }
+function alturaYvaiven() { const m = alAzar(); return armar({ pD: media(m.D), pA: amplitud(m.A), verMeta: true, regla: "altura", pregunta: "Sube la curva y dale su vaivén", pide: "La hora ya está bien. Falta la temperatura media y cuánto sube y baja.", pista: "primero D, que es el centro de la curva; después A, que es lo que sube desde el centro", cuenta: () => `El centro es D = ${neg(g2(m.D))} y se separa A = ${neg(g2(m.A))} hacia cada lado.` }, m); }
+function completa() { const m = alAzar(); return armar({ pD: media(m.D), pA: amplitud(m.A), pF: pico(m.f), verMeta: true, regla: "tres", pregunta: "Copia el reloj completo", pide: "Las tres perillas a la vez. La punteada es el reloj de esta persona.", pista: "un parámetro a la vez: φ, luego D, luego A", cuenta: () => `Era ${neg(formula(m))}.` }, m); }
+function maxYmin() { const m = alAzar(), a = m.D + m.A, b = m.D - m.A; return armar({ pD: media(m.D), pA: amplitud(m.A), datos: [`máxima ${g2(a)}`, `mínima ${g2(b)}`], regla: "extremos", pregunta: "De la máxima y la mínima a la curva", pide: `En un día, la temperatura fue de ${g2(b)} a ${g2(a)}. Calcula la media y la amplitud.`, pista: "D es el promedio de las dos; A es la mitad de su diferencia", cuenta: () => `D = (${num(a, 2)} + ${num(b, 2)}) ÷ 2 = ${neg(g2(m.D))}; A = (${num(a, 2)} − ${num(b, 2)}) ÷ 2 = ${neg(g2(m.A))}.` }, m); }
+function delValle() { const m = alAzar(), v = (m.f + 12) % 24; return armar({ pF: pico(m.f), datos: [`valle a las ${hora(v)}`], regla: "valle", pregunta: "Del valle al pico", pide: `Lo más frío de su día fue a las ${hora(v)}. ¿A qué hora es su pico?`, pista: "entre el valle y el pico hay medio periodo: 12 horas. Escribe la hora con decimales: 17:30 es 17,5", cuenta: () => `${hora(v)} ± 12 horas = ${neg(hora(m.f))}, es decir φ = ${neg(corto(m.f, 2))}.` }, m); }
+function cuantoMarca() {
+  const m = alAzar(), k = uno([0, 6, 12, 18, 4, 8, 16, 20]), h = (m.f + k) % 24, cs = Math.cos(2 * Math.PI / 24 * k), r = T(h, m), p = casilla(`Temperatura a las ${hora(h)}`, { ini: 36, min: 35, max: 38.5, paso: 0.05, dec: 2, unidad: "°C", ideal: r, rel: false, libre: 0.02, cero: 0.6, color: cA });
+  return armar({ casillas: [p], h, preg: p, regla: "evaluar", datos: [formula(m)], pregunta: `¿Cuánto marca el termómetro a las ${hora(h)}?`, pide: `Su reloj es <b>${formula(m)}</b>.`, pista: `h − φ = ${k} horas; el coseno de ${k * 15}° vale ${corto(cs, 2)}`, cuenta: () => `h − φ = ${k} h, que son ${k * 15}°. T = ${num(m.D, 2)} + ${num(m.A, 2)} × (${corto(cs, 2)}) = ${neg(g2(r))}.` }, m);
+}
+function mediciones() { const m = alAzar(), h0 = entero(0, 5), puntos = [0, 1, 2, 3, 4].map(k => (h0 + k * 5) % 24).map(h => [h, Math.round(T(h, m) * 100) / 100]); return armar({ pD: media(m.D), pA: amplitud(m.A), pF: pico(m.f), puntos, regla: "ajuste", pregunta: "La curva que pasa por las mediciones", pide: "Solo le tomaron la temperatura cinco veces. Ajusta la curva hasta que pase por todos los puntos.", pista: "busca primero la altura media de los puntos y luego la hora del más alto", cuenta: () => `La curva era ${neg(formula(m))}.` }, m); }
+function turno() {
+  const m = alAzar(), k = uno([2, 3, 4, 5, 6, 8]), s = uno([1, -1]), f = ((m.f + s * k) % 24 + 24) % 24, n = { ...m, f };
+  return armar({ pF: pico(f), datos: [`antes: φ = ${corto(m.f, 2)}`, `${s > 0 ? "+" : "−"} ${k} h`], regla: "corrimiento", pregunta: "Le cambiaron el horario", pide: `Su pico era a las ${hora(m.f)}. Con el turno nuevo, toda su curva se ${s > 0 ? "atrasó: el pico llega" : "adelantó: el pico llega"} ${k} horas ${s > 0 ? "más tarde" : "más temprano"}.`, pista: "la forma no cambia, solo se corre. Si pasas de 24, vuelve a empezar desde 0", cuenta: () => `φ = ${corto(m.f, 2)} ${s > 0 ? "+" : "−"} ${k} = ${neg(corto(f, 2))} (las ${hora(f)}). D y A quedan iguales.` }, n);
+}
+/* ---------- dibujo ---------- */
+const T0 = 35.4, T1 = 38.2;
+const marco = L => L.movil ? { x: 62, y: 74, w: L.W - 84, h: L.H - 142 } : { x: 80, y: 70, w: L.W - 120, h: L.H - 134 };
+function trazar(L, R, m, color, ancho, op) { L.linea([...Array(97)].map((_, i) => [R.x + i / 96 * R.w, R.y + R.h - (T(i / 4, m) - T0) / (T1 - T0) * R.h]), color, ancho, op); }
+function dibujar(L) {
+  const C = this, { COLOR, g } = L, R = marco(L), Y = t => R.y + R.h - (t - T0) / (T1 - T0) * R.h, X = h => R.x + h / 24 * R.w;
+  // el cielo del día detrás de la curva: noche, amanecer, mediodía y tarde
+  const cielo = g.createLinearGradient(R.x, 0, R.x + R.w, 0); [[0, "#0a1636"], [0.23, "#33305e"], [0.29, "#8a5a5c"], [0.5, "#2a5f8f"], [0.72, "#8f5a3a"], [0.8, "#2c2656"], [1, "#0a1636"]].forEach(([p, c]) => cielo.addColorStop(p, c)); g.save(); g.globalAlpha = 0.55; L.caja(R.x, R.y, R.w, R.h, 10, cielo); g.restore(); L.caja(R.x, R.y, R.w, R.h, 10, null, "rgba(195,139,255,.5)");
+  for (let t = 35.5; t <= 38.01; t += 0.5) { L.linea([[R.x, Y(t)], [R.x + R.w, Y(t)]], "rgba(255,255,255,.14)", 1, { brillo: 0 }); L.texto(num(t, 1), R.x - 8, Y(t), COLOR.muted, L.movil ? 18 : 15, "right", 600); }
+  for (let h = 0; h <= 24; h += 3) { L.linea([[X(h), R.y], [X(h), R.y + R.h]], "rgba(255,255,255,.1)", 1, { brillo: 0 }); L.texto(String(h), X(h), R.y + R.h + 17, COLOR.muted, L.movil ? 18 : 15, "center", 600); }
+  L.texto("hora del día", R.x + R.w / 2, R.y + R.h + 40, COLOR.muted, L.movil ? 18 : 15, "center", 400);
+  const titulo = C.datos ? C.datos.join("   ") : C.quien.charAt(0).toUpperCase() + C.quien.slice(1); let tam = L.letra + 1; g.font = `700 ${tam}px "Segoe UI", Roboto, Arial, sans-serif`; while (g.measureText(titulo).width > L.W - 56 && tam > 13) { tam--; g.font = `700 ${tam}px "Segoe UI", Roboto, Arial, sans-serif`; } L.texto(titulo, L.W / 2, 36, COLOR.txt, tam, "center");
+  const mia = C.mia();
+  if (C.verMeta || C.revisado) trazar(L, R, C.meta, COLOR.ideal, 3, { guion: [10, 8] });
+  if (!C.preg && (C.revisado || C.casillas.some(p => p.tocada || p.visible))) { trazar(L, R, mia, COLOR.acc, 4); if (C.pD) L.linea([[R.x, Y(mia.D)], [R.x + R.w, Y(mia.D)]], cD, 1.5, { guion: [4, 6], brillo: 0 }); if (C.pF) L.disco(X(mia.f % 24), Y(mia.D + mia.A), 8, cF, "#fff"); }
+  if (C.puntos) C.puntos.forEach(([h, t]) => { L.disco(X(h), Y(t), 9, COLOR.ideal, "#0B1A33", 2); L.texto(num(t, 2), X(h), Y(t) - 22, COLOR.txt, L.movil ? 19 : 16, "center"); });
+  if (C.preg) { const x = X(C.h); L.linea([[x, R.y], [x, R.y + R.h]], COLOR.mor, 2, { guion: [6, 6] }); if (C.preg.tocada) { const y = Y(C.preg.val); L.disco(x, y, 10, COLOR.acc, "#fff"); L.texto(num(C.preg.val, 2) + "°", x + (C.h > 18 ? -18 : 18), y - 4, COLOR.acc, L.letra, C.h > 18 ? "right" : "left"); } }
+  if (C.revisado && L.desde > 0.4) L.texto(C.prec >= 95 ? "¡Ese es su reloj!" : "La verde es la suya", L.W / 2, R.y + 26, C.prec >= 95 ? COLOR.ideal : COLOR.err, L.letra + 5, "center");
+}
+let desde = null;
+function tocar(x, y, fase, L) {
+  const C = this, R = marco(L); if (C.preg) { if (fase !== "sube") L.mover(C.preg, T0 + (R.y + R.h - y) / R.h * (T1 - T0)); return; } if (!C.verMeta && !C.puntos) return;
+  if (fase === "baja") { desde = { x, y, f: C.pF && C.pF.val, D: C.pD && C.pD.val }; return; } if (fase !== "mueve" || !desde) return;
+  if (C.pF) L.mover(C.pF, ((desde.f + (x - desde.x) / R.w * 24) % 24 + 24) % 24); if (C.pD) L.mover(C.pD, desde.D + (desde.y - y) / R.h * (T1 - T0));
+}
+const N = (nombre, caso, que, pista, ejemplo, mas = {}) => ({ nombre, caso, que, pista, ejemplo, ...mas });
+crearJuego({
+  id: "calor", titulo: "Relojes de la gente", slot: 3, expedicion: "El Pulso del Calor", altoMovil: 520,
+  textos: {
+    lienzo: "Curva de la temperatura del cuerpo a lo largo del día", quien: "¿Quién toma la temperatura hoy?", entrar: "Abrir la libreta", mapa: "Visitas de la semana", empezar: "Empezar la visita",
+    casos: "personas", caso: "Persona", entregar: "Comparar los relojes", otro: "Siguiente persona", practica: "Trabajar con calma", cuaderno: "Cuaderno del cronista",
+    saludo: "Hola, soy Arte. Escribe tu nombre para abrir la libreta.", bienvenida: n => `¡Hola, ${n}! Cada vecino tiene su propio reloj de calor. Con pocas pistas vas a reconstruir su curva. Elige un nivel.`,
+    exacto: "¡Ese es su reloj! Tu curva y la suya pasan por el mismo camino.", casi: "La verde punteada es la curva real. Mira si te faltó altura, vaivén u hora.",
+    reglas: ["D es la temperatura media, A lo que sube y baja, φ la hora del pico.", "Arrastra la curva con el dedo o usa las casillas.", "En algunos niveles no ves la curva: te dan datos para calcularla.", "La curva se repite cada 24 horas."],
+    pensar: "la curva de una persona no cambia de forma cuando trasnocha, solo se corre. ¿Qué parámetro cambia? ¿Cuánto se habrá corrido la tuya en vacaciones?"
+  },
+  insignia: { titulo: "¡Insignia Cronista del Calor!", texto: "Reconstruiste los relojes de todo el barrio con curvas, mediciones y ecuaciones." },
+  cuaderno: [
+    { k: "fase", fx: "φ corre la curva", t: "La hora del pico", n: "φ = 18: pico a las 18:00" }, { k: "altura", fx: "D sube, A estira", t: "Centro y vaivén", n: "D = 37, A = 0,5" }, { k: "tres", fx: "D + A · cos(π/12 (h − φ))", t: "El reloj completo", n: "tres números lo describen" }, { k: "extremos", fx: "D = (máx + mín) ÷ 2", t: "De los extremos a la curva", n: "A = (máx − mín) ÷ 2" },
+    { k: "valle", fx: "valle = pico ± 12 h", t: "Medio periodo", n: "pico 17:00, valle 5:00" }, { k: "evaluar", fx: "cada hora son 15°", t: "Leer la ecuación", n: "360° ÷ 24 h = 15°" }, { k: "ajuste", fx: "5 puntos, 1 curva", t: "Ajustar un modelo", n: "pocas medidas bastan" }, { k: "corrimiento", fx: "φ nuevo = φ ± horas", t: "Cambio de turno", n: "la forma no cambia" }
+  ],
+  niveles: [
+    N("¿A qué hora?", soloPico, "La curva ya tiene su forma. Córrela hasta que el pico caiga a la hora correcta.", "φ es la hora del punto más alto. Puedes arrastrar la curva."),
+    N("Centro y vaivén", alturaYvaiven, "Ahora ajusta la temperatura media (D) y la amplitud (A).", "D sube o baja toda la curva; A la estira."),
+    N("El reloj completo", completa, "Las tres perillas a la vez.", "un parámetro a la vez: φ, D y A."),
+    N("Máxima y mínima", maxYmin, "Ya no ves la curva: solo la temperatura más alta y la más baja del día.", "D es el promedio de las dos y A la mitad de la diferencia.", "de 36,5 a 37,5: D = 37 y A = 0,5."),
+    N("Del valle al pico", delValle, "Te cuentan a qué hora fue lo más frío. Calcula la hora del pico.", "el valle y el pico están a medio periodo: 12 horas.", "valle a las 5:00, pico a las 17:00."),
+    N("¿Cuánto marca?", cuantoMarca, "Te dan la ecuación y una hora. Calcula la temperatura.", "cada hora son 15° de vuelta, porque 360 ÷ 24 = 15.", "6 horas después del pico son 90°, y cos 90° = 0: marca D."),
+    N("Cinco mediciones", mediciones, "Alguien tomó la temperatura cinco veces. Encuentra la curva que pasa por todos los puntos.", "la altura media de los puntos te da una idea de D."),
+    N("Cambio de turno", turno, "A esta persona le cambiaron el horario y su curva se corrió.", "solo cambia φ. Al pasar de 24, se empieza otra vez desde 0.", "φ = 21 y se atrasa 5 h: 26 − 24 = 2."),
+    N("Visitas con reloj", () => uno([completa, maxYmin, delValle, cuantoMarca])(), "Visitas mezcladas, con 80 segundos para cada una.", "mira primero qué te dan: curva, extremos, valle o ecuación.", "", { limite: 80, sinPista: true }),
+    N("El barrio entero", () => uno([mediciones, turno, cuantoMarca, delValle, maxYmin])(), "<b>Reto final:</b> todos los tipos de pista, con 80 segundos por persona.", "D es el centro, A el vaivén y φ la hora del pico.", "", { limite: 80, jefe: true, sinPista: true })
+  ],
+  reposo(L) { const R = marco(L); L.caja(R.x, R.y, R.w, R.h, 10, "rgba(8,19,41,.6)", "rgba(195,139,255,.5)"); [["#33E0D6", 15], ["#FFA24A", 18], ["#C38BFF", 21]].forEach(([c, f], i) => trazar(L, R, { D: 36.8, A: 0.7, f: f + Math.sin(L.t * 0.4 + i) }, c, 3)); L.texto("Relojes de la gente", L.W / 2, 38, L.COLOR.txt, L.letra + 9, "center"); }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guía de El Agrimensor Virtual, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/libro.css">
+<style>
+  /* el texto que presenta el recuadro del boceto no se separa de él al imprimir */
+  @media print{ .todas .pagina:has(.boceto){break-inside:avoid} }
+  /* color del grado: el libro y sus estilos están en 3d/libro.css */
+  :root{ --acento:#6B3FA0; --acento-hondo:#4F2D7A; --acento-suave:#EFE8F7; --acento-campo:rgba(107,63,160,.05); --acento-foco:rgba(107,63,160,.12); }
+  .caja.arte{border:1.5px solid var(--acento);background:var(--acento-suave);color:#3a2458}
+  .caja.arte b{color:var(--acento-hondo)}
+  .formula{text-align:center;font-size:1.05em;padding:.6em;border:1.5px solid var(--acento);border-radius:.5em;background:var(--acento-suave)}
+  .tan td,.tan th{text-align:center;padding:.25em .2em;font-size:.86em}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Atril de la guía junto al campo del agrimensor"></canvas>
+<a class="volver" id="volver" href="01-agrimensor-virtual-3d.html?desde=guia">Volver al campo</a>
+
+<div id="libro" aria-label="Guía de la expedición El Agrimensor Virtual">
+  <div class="cara izq" id="caraIzq"></div>
+  <div class="cara der" id="caraDer"></div>
+  <div class="todas" id="todas"></div>
+</div>
+
+<nav class="mandos" aria-label="Pasar páginas">
+  <button class="btn" id="atras">Página anterior</button>
+  <span class="folio" id="folio" aria-live="polite"></span>
+  <button class="btn" id="adelante">Página siguiente</button>
+  <button class="btn principal" id="pdf">Guardar en PDF</button>
+</nav>
+
+<!-- las páginas de la guía: el mismo contenido del simulador, una idea por página -->
+<template id="paginas">
+  <article class="pagina"><div class="portada">
+    <span class="grado">10° - Parada 1 de la expedición</span>
+    <div><h1>El Agrimensor Virtual</h1><div class="lema">Guía de la expedición: hoy tu regla es un ángulo</div></div>
+    <img src="3d/arte.webp" alt="Arte, el que crea">
+    <div class="pie">LIVIMA - Laboratorios Vivos de Matemática y Arte<br>Institución Educativa Juan XXIII, Montería</div>
+  </div></article>
+
+  <article class="pagina">
+    <h2>Ficha del equipo de agrimensores</h2>
+    <div class="campo"><label>Nombre: <input type="text"></label><label>Grado y grupo: <input type="text"></label></div>
+    <div class="campo"><label>Mi equipo: <input type="text"></label><label>Fecha: <input type="text"></label></div>
+    <p>Los agrimensores dibujan el mundo midiéndolo. No suben a la torre ni cruzan el río: se paran a cierta distancia, miran con un aparato que marca ángulos y dejan que un triángulo haga el resto. Hoy vas a medir cuatro alturas del colegio y el ancho del Sinú sin escalar y sin mojarte.</p>
+    <p>Trabajen en equipos de 3 y alternen los roles: quien apunta el clinómetro, quien mide la distancia con la cinta y quien registra.</p>
+    <div class="caja arte"><b>Pregunta orientadora:</b> ¿cómo puedo saber la altura de algo que no puedo alcanzar, usando solo una distancia y un ángulo?</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">1</span>Observo, el triángulo invisible</h2>
+    <p>Cuando miras la punta de la palma, tu visual, el suelo y la palma forman un triángulo rectángulo. El ángulo entre el suelo y tu visual se llama <b>ángulo de elevación</b> θ.</p>
+    <p>Antes de medir, estima a ojo la altura de cada objetivo. Al final vas a comparar tu ojo con tu cálculo.</p>
+    <table>
+      <tr><th>Objetivo</th><th>Mi estimación a ojo</th></tr>
+      <tr><td>Arco de la cancha (control)</td><td><input type="text" aria-label="Estimación arco"></td></tr>
+      <tr><td>Poste de luz</td><td><input type="text" aria-label="Estimación poste"></td></tr>
+      <tr><td>Palma</td><td><input type="text" aria-label="Estimación palma"></td></tr>
+      <tr><td>Torre del colegio</td><td><input type="text" aria-label="Estimación torre"></td></tr>
+    </table>
+    <div class="caja arte"><b>En el campo 3D:</b> al caminar hacia un objetivo con el teodolito, el triángulo de luz se dibuja entre tu ojo, el pie y la punta. Mide el mismo objeto desde dos distancias: el simulador compara el error de cada medida.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">2</span>Investigo, la cuerda engaña</h2>
+    <p>El clinómetro de cuerda cuelga una plomada. La cuerda no marca el ángulo de elevación sino su <b>complemento</b>: lo que le falta para 90°. Por eso siempre conviertes:</p>
+    <p class="formula">elevación θ = 90° − lectura de la cuerda</p>
+    <p>Ejemplo: si la cuerda marca 57°, la elevación es 90° − 57° = 33°.</p>
+    <div class="campo"><label>La cuerda marca 50°. Elevación: <input type="text"></label></div>
+    <div class="campo"><label>La cuerda marca 25°. Elevación: <input type="text"></label></div>
+    <p><b>Camina hasta un ángulo de tabla.</b> Acércate o aléjate del objetivo hasta que la elevación sea un múltiplo de 5. Así puedes usar la tabla de tangentes sin calculadora.</p>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">3</span>Descubro la matemática</h2>
+    <p>En el triángulo, la tangente compara el cateto opuesto (lo que sube la visual) con el cateto adyacente (la distancia d). Como tu ojo no está en el suelo, al final sumas su altura.</p>
+    <p class="formula">altura = d × tan θ + altura de tu ojo</p>
+    <table class="tan">
+      <tr><th>θ</th><th>10°</th><th>15°</th><th>20°</th><th>25°</th><th>30°</th><th>35°</th><th>40°</th></tr>
+      <tr><td><b>tan θ</b></td><td>0,18</td><td>0,27</td><td>0,36</td><td>0,47</td><td>0,58</td><td>0,70</td><td>0,84</td></tr>
+      <tr><th>θ</th><th>45°</th><th>50°</th><th>55°</th><th>60°</th><th>65°</th><th>70°</th><th></th></tr>
+      <tr><td><b>tan θ</b></td><td>1,00</td><td>1,19</td><td>1,43</td><td>1,73</td><td>2,14</td><td>2,75</td><td></td></tr>
+    </table>
+    <p><b>El truco del 45:</b> a 45° la tangente vale 1, entonces la altura es la distancia más tu ojo, sin multiplicar.</p>
+    <div class="campo"><label>d = 12 m, θ = 35°, ojo = 1,5 m. Altura: <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2>Primero el control, después lo imposible</h2>
+    <p>Un buen agrimensor valida su método con algo que ya conoce. En el campo 3D el arco mide cerca de 3 m. En tu colegio, mídelo primero con cinta: un arco de fútbol reglamentario tiene 2,44 m. Si tu cálculo se acerca, confías en el método para la torre.</p>
+    <table>
+      <tr><th>Objetivo</th><th>d (m)</th><th>Cuerda</th><th>θ</th><th>tan θ</th><th>Altura calculada</th></tr>
+      <tr><td>Arco (control)</td><td><input type="text" aria-label="d arco"></td><td><input type="text" aria-label="cuerda arco"></td><td><input type="text" aria-label="theta arco"></td><td><input type="text" aria-label="tan arco"></td><td><input type="text" aria-label="altura arco"></td></tr>
+      <tr><td>Poste</td><td><input type="text" aria-label="d poste"></td><td><input type="text" aria-label="cuerda poste"></td><td><input type="text" aria-label="theta poste"></td><td><input type="text" aria-label="tan poste"></td><td><input type="text" aria-label="altura poste"></td></tr>
+      <tr><td>Palma</td><td><input type="text" aria-label="d palma"></td><td><input type="text" aria-label="cuerda palma"></td><td><input type="text" aria-label="theta palma"></td><td><input type="text" aria-label="tan palma"></td><td><input type="text" aria-label="altura palma"></td></tr>
+      <tr><td>Torre</td><td><input type="text" aria-label="d torre"></td><td><input type="text" aria-label="cuerda torre"></td><td><input type="text" aria-label="theta torre"></td><td><input type="text" aria-label="tan torre"></td><td><input type="text" aria-label="altura torre"></td></tr>
+    </table>
+    <div class="campo"><label>¿Qué le ganó tu cálculo a tu estimación a ojo? <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2>El ancho sin cruzar</h2>
+    <p>Párate en la orilla justo frente a un árbol de la otra orilla y clava una estaca (punto A). Camina por tu orilla una base b y clava otra estaca (punto B). Desde B mide el ángulo α entre tu orilla y la visual al árbol. Es el mismo triángulo, acostado:</p>
+    <p class="formula">ancho del río = b × tan α</p>
+    <div class="campo"><label>b = 10 m, α = 65°. Ancho: <input type="text"></label></div>
+    <div class="campo"><label>Mi medición: b = <input type="text"></label><label>α = <input type="text"></label><label>ancho = <input type="text"></label></div>
+    <div class="caja arte"><b>En el campo 3D:</b> en la orilla del Sinú tiendes la cinta entre las estacas y miras la ceiba de la otra orilla. Se abre cuando validaste el arco y mediste dos objetivos más.</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Mirar hacia abajo</h2>
+    <p>Desde un mirador el ángulo se mide hacia abajo, a partir de la horizontal. Se llama <b>ángulo de depresión δ</b>. Es igual al ángulo con el que te verían desde abajo, porque las dos horizontales son paralelas.</p>
+    <p class="formula">distancia = altura ÷ tan δ</p>
+    <p><b>Ejemplo resuelto:</b> estás a 20 m de altura y ves una canoa a 40° hacia abajo. Distancia = 20 ÷ 0,84 = 23,8 m.</p>
+    <p><b>Mi turno:</b> estás a 12 m de altura y el ángulo de depresión es 30°.</p>
+    <div class="campo"><label>Distancia a la canoa: <input type="text"> m</label></div>
+    <div class="campo"><label>Si la canoa se acerca, ¿el ángulo de depresión crece o se achica? ¿Por qué? <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2>Medir dos veces</h2>
+    <p>¿Y si no puedes llegar al pie? Mide el ángulo desde lejos (α), camina x metros hacia el objetivo y mídelo otra vez (β). Lo que caminaste es la diferencia entre las dos distancias al pie:</p>
+    <p class="formula">h ÷ tan α − h ÷ tan β = x</p>
+    <p><b>Ejemplo resuelto:</b> α = 30°, β = 60° y caminaste 10 m. Como 1 ÷ 0,58 = 1,72 y 1 ÷ 1,73 = 0,58, queda h × (1,72 − 0,58) = 10. Entonces h = 10 ÷ 1,14 = 8,8 m. Con más decimales en la tabla da 8,7 m.</p>
+    <p><b>Mi turno:</b> α = 25°, β = 45° y caminaste 12 m.</p>
+    <div class="campo"><label>1 ÷ tan 25° = <input type="text"></label><label>1 ÷ tan 45° = <input type="text"></label><label>h = <input type="text"> m</label></div>
+    <div class="caja arte"><b>Para practicar:</b> en Cometas al rescate, estos dos casos son los niveles 7 y 8.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">4</span>Creo, mi Perfil del Territorio</h2>
+    <p>Las alturas no se quedan en números. Con al menos dos objetivos medidos, pinta un panorama donde cada silueta respete su altura real a la misma escala.</p>
+    <ol class="pasos">
+      <li><b>Elige la escala:</b> por ejemplo, 1 cm del dibujo por cada metro real. La torre más alta define el alto del cuadro.</li>
+      <li><b>Elige el ambiente:</b> día, atardecer o noche, y los detalles: aves, nubes, estrellas.</li>
+      <li><b>Dale color a cada silueta</b> con intención y escribe su altura al pie.</li>
+      <li><b>Ponle título</b> a tu obra.</li>
+    </ol>
+    <div class="campo"><label>Escala usada: <input type="text"></label><label>Alto de la torre en el dibujo: <input type="text"></label></div>
+    <div class="caja arte"><b>En el campo 3D:</b> el caballete de pintor arma tu perfil con las alturas que mediste. Desde ahí lo guardas como imagen.</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Boceto de mi Perfil del Territorio</h2>
+    <p class="etiqueta">Ensáyalo primero en el caballete del campo 3D.</p>
+    <div class="boceto">Pinta aquí en la hoja impresa</div>
+    <div class="cartela">
+      <label>Título de la obra: <input type="text"></label>
+      <label>Escala: <input type="text"></label>
+      <label>Ambiente: <input type="text"></label>
+    </div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">5</span>Socializo, la galería de agrimensores</h2>
+    <p>Exhiban los perfiles juntos. Cada equipo presenta su obra y explica cómo calculó una de sus alturas, paso a paso, desde la lectura de la cuerda.</p>
+    <p>Comparen: ¿todos los equipos obtuvieron alturas parecidas para la torre? Si hay diferencias, ¿de dónde pudieron salir?</p>
+    <div class="campo"><label>Lo que concluimos: <input type="text"></label></div>
+    <p><b>Para practicar:</b> en el portal de Cometas al rescate calculas alturas, distancias y ángulos para que un dron baje las cometas enredadas en la ronda. Son 10 niveles.</p>
+    <p><b>Reto final, insignia Agrimensor del Sinú:</b> validaste tu método con el control, mediste lo imposible y cruzaste el río sin mojarte.</p>
+    <div class="caja mati"><b>Fibo, el que no se detiene:</b> busca un árbol, un poste o una casa de tu barrio. Mide tus pasos hasta su pie, estima el ángulo con un transportador y una pita con plomada, y calcula su altura. ¿Qué tan cerca quedó de lo que esperabas?</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Cómo reviso mi trabajo</h2>
+    <table>
+      <tr><th>Criterio</th><th>Aún no</th><th>En proceso</th><th>Logrado</th></tr>
+      <tr><td><b>Ángulo de elevación</b></td><td>Uso la lectura de la cuerda tal cual</td><td>Convierto con ayuda</td><td>Convierto la cuerda a elevación sin ayuda</td></tr>
+      <tr><td><b>Tangente</b></td><td>No sé qué catetos compara</td><td>Uso la tabla con apoyo</td><td>Calculo alturas con d × tan θ + ojo</td></tr>
+      <tr><td><b>Validación</b></td><td>No uso el objeto de control</td><td>Mido el control sin compararlo</td><td>Valido el método con el control antes de seguir</td></tr>
+      <tr><td><b>El río</b></td><td>No reconozco el triángulo acostado</td><td>Calculo con ayuda</td><td>Calculo el ancho con b × tan α</td></tr>
+      <tr><td><b>Mi perfil</b></td><td>Siluetas sin escala</td><td>Escala con errores</td><td>Perfil a escala, con título e intención</td></tr>
+    </table>
+  </article>
+</template>
+
+<script type="module">
+import { abrirLibro } from "./3d/libro.js";
+window.__guia = abrirLibro({ clave: "livima_agrimensor_guia", slot: 0, piso: { color: "#B79BE0", tinta: "#4F2D7A" } });   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

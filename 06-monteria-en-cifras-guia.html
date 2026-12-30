@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guía de Montería en Cifras, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/libro.css">
+<style>
+  /* el texto que presenta el recuadro del boceto no se separa de él al imprimir */
+  @media print{ .todas .pagina:has(.boceto){break-inside:avoid} }
+  /* color del grado: el libro y sus estilos están en 3d/libro.css */
+  :root{ --acento:#6B3FA0; --acento-hondo:#4F2D7A; --acento-suave:#EFE8F7; --acento-campo:rgba(107,63,160,.05); --acento-foco:rgba(107,63,160,.12); }
+  .caja.arte{border:1.5px solid var(--acento);background:var(--acento-suave);color:#3a2458}
+  .caja.arte b{color:var(--acento-hondo)}
+  .fuente{font-size:.85em;color:#5d6675} .formula{text-align:center;font-size:1.05em;padding:.6em;border:1.5px solid var(--acento);border-radius:.5em;background:var(--acento-suave)}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Atril de la guía junto al punto ecológico de la plaza"></canvas>
+<a class="volver" id="volver" href="06-monteria-en-cifras-3d.html?desde=guia">Volver a la plaza</a>
+
+<div id="libro" aria-label="Guía de la expedición Montería en Cifras">
+  <div class="cara izq" id="caraIzq"></div>
+  <div class="cara der" id="caraDer"></div>
+  <div class="todas" id="todas"></div>
+</div>
+
+<nav class="mandos" aria-label="Pasar páginas">
+  <button class="btn" id="atras">Página anterior</button>
+  <span class="folio" id="folio" aria-live="polite"></span>
+  <button class="btn" id="adelante">Página siguiente</button>
+  <button class="btn principal" id="pdf">Guardar en PDF</button>
+</nav>
+
+<!-- las páginas de la guía: el mismo contenido del simulador, una idea por página -->
+<template id="paginas">
+  <article class="pagina"><div class="portada">
+    <span class="grado">10° - Parada 6 de la expedición</span>
+    <div><h1>Montería en Cifras</h1><div class="lema">Guía de la expedición: audita tu propia basura y conviértela en una instalación de datos</div></div>
+    <img src="3d/arte.webp" alt="Arte, el que crea">
+    <div class="pie">LIVIMA - Laboratorios Vivos de Matemática y Arte<br>Institución Educativa Juan XXIII, Montería</div>
+  </div></article>
+
+  <article class="pagina">
+    <h2>Ficha del cronista</h2>
+    <div class="campo"><label>Nombre: <input type="text"></label><label>Grado y grupo: <input type="text"></label></div>
+    <div class="campo"><label>Mi equipo: <input type="text"></label><label>Fecha: <input type="text"></label></div>
+    <p>En 2022 Montería aprovechó apenas el 6,71% de sus residuos, cuando la meta es el 20%. Esa brecha no es un dato para memorizar: es un problema que puedes medir tú mismo. Vas a auditar tus propios residuos, calcular qué tan lejos está tu muestra de esa meta y convertir esa distancia en una instalación de datos.</p>
+    <div class="caja arte"><b>Pregunta orientadora:</b> ¿qué tan lejos está mi propia basura de la meta de reciclaje de mi ciudad?</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">1</span>Observo, la cifra que no cuadra</h2>
+    <table>
+      <tr><th>Cifra de Montería</th><th>Valor</th></tr>
+      <tr><td>Basura que se entierra al día</td><td>453,2 toneladas</td></tr>
+      <tr><td>Residuos aprovechados al día</td><td>32,6 toneladas</td></tr>
+      <tr><td>Total al día (enterrada + reciclada)</td><td>485,8 toneladas</td></tr>
+      <tr><td>Porcentaje aprovechado en 2022</td><td>6,71%</td></tr>
+      <tr><td>Meta municipal de reciclaje</td><td>20%, sin cumplir</td></tr>
+      <tr><td>Recicladores registrados</td><td>636</td></tr>
+    </table>
+    <p class="fuente">Fuente: tasa de recuperación de residuos 2022, Supercívicos (vía La Razón.co y El Notición); meta del 20%, Plan de Sostenibilidad Urbana, Alcaldía de Montería. Son cifras de 2022: en 2025 la prensa habló de un 18%, sin confirmar por la Alcaldía.</p>
+    <div class="campo"><label>La cifra oficial de este año, y quién me la dio: <input type="text"></label></div>
+    <div class="campo"><label>Comprueba el porcentaje: 32,6 ÷ 485,8 × 100 = <input type="text"></label></div>
+    <div class="caja arte"><b>En la plaza 3D:</b> la montaña tiene 100 bloques, la basura de un día repartida en partes iguales. Los verdes se aprovecharon en 2022; los dorados son lo que falta para la meta.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">2</span>Investigo, mi auditoría de residuos</h2>
+    <p>Elige una bolsa de basura (de tu casa o del salón) o un tiempo fijo de observación. Clasifica cada objeto, uno por uno, en su caneca del punto ecológico.</p>
+    <table>
+      <tr><th>Categoría</th><th>¿Aprovechable?</th><th>Cantidad</th></tr>
+      <tr><td>Papel y cartón</td><td>Sí, caneca blanca</td><td><input type="text" aria-label="Papel"></td></tr>
+      <tr><td>Vidrio</td><td>Sí, caneca blanca</td><td><input type="text" aria-label="Vidrio"></td></tr>
+      <tr><td>Metal</td><td>Sí, caneca blanca</td><td><input type="text" aria-label="Metal"></td></tr>
+      <tr><td>Orgánico: cáscaras, restos de fruta y verdura</td><td>Sí, caneca verde</td><td><input type="text" aria-label="Orgánico"></td></tr>
+      <tr><td>Plástico y envases</td><td>Sí, caneca blanca</td><td><input type="text" aria-label="Plástico y envases"></td></tr>
+      <tr><td>No aprovechable: servilletas, papel sucio, icopor</td><td>No, caneca negra</td><td><input type="text" aria-label="No aprovechable"></td></tr>
+    </table>
+    <div class="campo"><label>Objetos de un solo uso que la ley ya prohíbe y encontré: <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">3</span>Descubro la matemática, de conteo a estadística</h2>
+    <p>La frecuencia relativa de cada categoría es su cantidad sobre el total. La moda es la categoría que más se repite.</p>
+    <p class="formula">% aprovechable = (papel + vidrio + plástico + metal + orgánico) ÷ total × 100</p>
+    <p class="formula">brecha = % aprovechable − 20</p>
+    <div class="campo"><label>Mi total: <input type="text"></label><label>Mi moda: <input type="text"></label></div>
+    <div class="campo"><label>Mi % aprovechable: <input type="text"></label><label>Mi brecha: <input type="text"></label></div>
+    <div class="campo"><label>Si mi muestra es más aprovechable que el 6,71% de la ciudad, ¿qué le falta a ese material para no terminar enterrado? Aprovechable no es lo mismo que aprovechado. <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2>Promedio y mediana</h2>
+    <p>Una cuadra pesó su reciclaje siete días: 3, 4, 3, 5, 4, 3 y 20 kg.</p>
+    <p><b>Promedio:</b> suma todo y repártelo entre los días. 42 ÷ 7 = 6 kg. Un solo día raro, el de 20, lo subió: ningún otro día llegó a 6.</p>
+    <p><b>Mediana:</b> ordena los datos y busca el del centro: 3, 3, 3, <b>4</b>, 4, 5, 20. Son 4 kg, y eso sí se parece a un día común.</p>
+    <p><b>Mi turno:</b> 2, 5, 4, 6, 3, 5 y 17 kg.</p>
+    <div class="campo"><label>Promedio: <input type="text"> kg</label><label>Mediana: <input type="text"> kg</label></div>
+    <div class="campo"><label>¿Cuál de las dos describe mejor esa semana? ¿Por qué? <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2>Aumento y toneladas</h2>
+    <p><b>Aumento porcentual:</b> compara el cambio con el valor de donde partiste.</p>
+    <p class="formula">aumento = (final − inicial) ÷ inicial × 100</p>
+    <p>De 40 a 50 kg: 10 ÷ 40 × 100 = 25%.</p>
+    <div class="campo"><label>De 30 a 36 kg: <input type="text"> %</label></div>
+    <p><b>Lo que falta para la meta:</b> el 20% de 485,8 toneladas es 485,8 × 20 ÷ 100 = 97,2 toneladas. En 2022 se aprovecharon 32,6.</p>
+    <div class="campo"><label>Toneladas diarias que faltaron: <input type="text"></label></div>
+    <div class="caja arte"><b>Para practicar:</b> estas cuentas son los niveles 4 a 8 de La ruta de las canecas.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">4</span>Creo, mi instalación de datos</h2>
+    <ol class="pasos">
+      <li><b>Cada categoría es una columna:</b> entre más objetos encontraste, más alta. La más alta lleva la corona de la moda.</li>
+      <li><b>Mira tu instalación a escala real</b> en la plaza 3D y compárala con la montaña de la ciudad en el modo "Mi muestra".</li>
+      <li><b>Ponle título</b> a tu instalación: aparece en su cartel con tu % aprovechable y tu brecha.</li>
+      <li><b>Constrúyela con material reciclado</b> para ExpoLIVIMA: una columna por categoría, con alturas proporcionales a tus conteos.</li>
+    </ol>
+  </article>
+
+  <article class="pagina">
+    <h2>Boceto de mi instalación</h2>
+    <p class="etiqueta">Ensáyala primero en la plaza 3D.</p>
+    <div class="boceto">Dibuja aquí en la hoja impresa</div>
+    <div class="cartela">
+      <label>Título de la instalación: <input type="text"></label>
+      <label>Escala (cuántos cm por objeto): <input type="text"></label>
+    </div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">5</span>Socializo, antes de presentar tu instalación</h2>
+    <div class="campo"><label>¿Qué descubrí que no sabía? <input type="text"></label></div>
+    <div class="campo"><label>¿Dónde más veo esta misma brecha entre una meta y la realidad en mi entorno? <input type="text"></label></div>
+    <div class="campo"><label>¿Qué le diría mi instalación a alguien que la ve en ExpoLIVIMA? <input type="text"></label></div>
+    <p><b>Para practicar:</b> en el portal de La ruta de las canecas clasificas residuos en una banda y calculas porcentajes, brechas, promedios y medianas. Son 10 niveles.</p>
+    <p><b>Reto final, insignia Estadístico del Territorio:</b> clasifica al menos 10 objetos y revisa tu instalación de datos.</p>
+    <div class="caja mati"><b>Fibo, el que no se detiene:</b> repite la auditoría en casa durante una semana. ¿Tu % aprovechable cambia de un día a otro? ¿Qué día se parece más a la ciudad?</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Cómo reviso mi trabajo</h2>
+    <table>
+      <tr><th>Criterio</th><th>Aún no</th><th>En proceso</th><th>Logrado</th></tr>
+      <tr><td><b>Auditoría</b></td><td>Cuento sin clasificar</td><td>Clasifico con errores</td><td>Clasifico cada objeto en su categoría</td></tr>
+      <tr><td><b>Frecuencias</b></td><td>Solo cuento</td><td>Calculo porcentajes con ayuda</td><td>Calculo porcentajes y encuentro la moda</td></tr>
+      <tr><td><b>Brecha</b></td><td>No la calculo</td><td>La calculo sin interpretarla</td><td>La calculo y la comparo con la ciudad</td></tr>
+      <tr><td><b>Instalación</b></td><td>Columnas sin escala</td><td>Escala con errores</td><td>Alturas proporcionales y título claro</td></tr>
+      <tr><td><b>Mirada crítica</b></td><td>No conecto con mi ciudad</td><td>Idea suelta</td><td>Propongo una acción con base en mis datos</td></tr>
+    </table>
+  </article>
+</template>
+
+<script type="module">
+import { abrirLibro } from "./3d/libro.js";
+window.__guia = abrirLibro({ clave: "livima_cifras_guia", slot: 5, piso: { color: "#B79BE0", tinta: "#4F2D7A" } });   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

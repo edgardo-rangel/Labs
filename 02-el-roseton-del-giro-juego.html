@@ -1,0 +1,1185 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El giro exacto, LIVIMA</title>
+<meta name="theme-color" content="#0B1A33">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/sala.css">
+<script src="3d/pista.js"></script>
+<link rel="stylesheet" href="3d/panel-juego.css">
+<style>
+  /* ---------- el juego, con los mismos estilos de la pestaña Juego de El Rosetón del Giro ---------- */
+  /* ---------- Juego: Yine a escala (modo arcade neón, colores de la paleta LIVIMA encendidos) ---------- */
+  :root{ --night:#0B1A33; --neon-green:#7CFF4F; --neon-teal:#33E0D6; --neon-orange:#FFA24A;
+         --neon-purple:#C38BFF; --neon-red:#FF5A4A; --neon-blue:#6FA8FF; --soft:#DDE8F7; --muted:#9FB3D1; --red:#C0392B; }
+  .game{display:grid;grid-template-columns:1fr 240px;gap:16px;align-items:start}
+  .game>div{min-width:0}
+  @media(max-width:860px){.game{grid-template-columns:1fr}.kbdbox{display:none}}
+  .stage{position:relative;border-radius:12px;overflow:hidden;border:1.5px solid rgba(124,255,79,.55);
+    box-shadow:0 0 20px rgba(124,255,79,.3),inset 0 0 30px rgba(0,0,0,.5);background:var(--night)}
+  #ycv{display:block;width:100%;height:auto;touch-action:manipulation;cursor:crosshair}
+  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;
+    background:rgba(8,18,38,.84);backdrop-filter:blur(3px);text-align:center;color:var(--soft);overflow:auto}
+  .overlay.hide{display:none}
+  .ovbox{max-width:460px;margin:auto}
+  .ovbox h3{font-family:var(--serif);font-size:32px;margin:0 0 10px;line-height:1.1;
+    background:linear-gradient(90deg,var(--neon-green),var(--neon-teal),var(--neon-blue),var(--neon-orange),var(--neon-purple));
+    -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px rgba(124,255,79,.55))}
+  .ovbox p{margin:6px 0;font-size:15px;color:var(--soft)}
+  .ovbox b{color:#fff}
+  .ovbox ul{text-align:left;font-size:14.5px;color:var(--soft);padding-left:20px;margin:10px 0 18px}
+  .ovbox li{margin-bottom:7px}
+  .ovbox li::marker{color:var(--neon-green)}
+  .ovbox .big{font-family:var(--serif);font-size:50px;color:var(--neon-orange);font-weight:700;line-height:1;text-shadow:0 0 18px rgba(255,162,74,.85)}
+  .ovbox input{border:1.5px solid rgba(124,255,79,.6);background:#fff;border-radius:9px;padding:9px 12px;font-size:14.5px;width:100%;margin:12px 0 4px;font-family:var(--sans)}
+  .ovrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .mcard{margin:10px auto 4px;padding:12px 16px;border:1.5px solid rgba(124,255,79,.65);border-radius:12px;
+    background:rgba(124,255,79,.08);box-shadow:0 0 18px rgba(124,255,79,.25)}
+  .mcard .k{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--neon-green)}
+  .mcard .m{font-family:var(--serif);font-size:22px;color:#fff;margin:4px 0 2px;line-height:1.2}
+  .mcard .hn{font-size:14px;color:var(--soft)}
+  .res{font-size:14.5px;color:var(--soft);margin:4px 0 8px}
+  .res b{color:var(--neon-green)}
+  .rank{display:inline-block;margin:6px 0 4px;padding:4px 14px;border-radius:999px;font-weight:700;font-size:14px;
+    color:#0B1A33;background:linear-gradient(90deg,var(--neon-green),var(--neon-teal));box-shadow:0 0 16px rgba(124,255,79,.5)}
+  .pctbars{text-align:left;margin:12px 0 4px}
+  .pctbars .r{display:grid;grid-template-columns:120px 1fr 44px;gap:8px;align-items:center;font-size:13px;margin:5px 0;color:var(--soft)}
+  .pctbars .bar{height:12px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+  .pctbars .bar i{display:block;height:100%;border-radius:999px}
+  .pctbars .v{text-align:right;font-weight:700;color:#fff}
+
+  .side{display:flex;flex-direction:column;gap:12px}
+  .box{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid rgba(111,168,255,.30);
+    border-radius:12px;padding:12px 14px;color:var(--soft);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 8px 18px -12px rgba(0,0,0,.7)}
+  .box h4{margin:0 0 6px;font-family:var(--serif);color:#fff;font-size:14px}
+  .box p{color:var(--muted);font-size:12.5px;margin:6px 0 0}
+  .box p b{color:#fff}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat{text-align:center}
+  .stat .v{font-family:var(--serif);font-weight:700;font-size:26px;line-height:1.1;color:#fff}
+  #yScore{color:var(--neon-green);text-shadow:0 0 12px rgba(124,255,79,.8)}
+  #yCombo{color:var(--neon-orange);text-shadow:0 0 12px rgba(255,162,74,.8)}
+  #yLevel{color:var(--neon-teal);text-shadow:0 0 12px rgba(51,224,214,.8)}
+  #yPrec{color:var(--neon-purple);text-shadow:0 0 12px rgba(195,139,255,.8)}
+  .stat .l{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .stat .v.bump{animation:bump .35s ease}
+  @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+  .missbox .m{font-family:var(--serif);color:#fff;font-size:16px;line-height:1.25}
+  .missbox .hn{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .keys{font-size:13px;color:#C9D6EA;margin:0;padding:0;list-style:none}
+  .keys li{margin:4px 0}
+  kbd{display:inline-block;min-width:24px;text-align:center;font-family:var(--sans);font-size:12px;font-weight:700;color:#fff;
+    background:rgba(255,255,255,.08);border:1px solid rgba(124,255,79,.6);border-bottom-width:3px;border-radius:6px;padding:1px 6px;
+    box-shadow:0 0 8px rgba(124,255,79,.25)}
+  .toggles label{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--soft);margin:4px 0;cursor:pointer}
+  .toggles input{accent-color:var(--green);width:16px;height:16px}
+  .btn{--nc:124,255,79;background:rgba(255,255,255,.06);color:#EEF4FF;border:1.5px solid rgba(var(--nc),.65);
+    border-radius:10px;font-size:14px;padding:10px 14px;
+    box-shadow:0 0 10px rgba(var(--nc),.25),inset 0 1px 0 rgba(255,255,255,.08)}
+  .btn:hover{border-color:rgb(var(--nc));box-shadow:0 0 18px rgba(var(--nc),.6),inset 0 1px 0 rgba(255,255,255,.08)}
+  .btn:active{background:rgba(var(--nc),.22)}
+  .btn-main{box-shadow:0 3px 0 rgba(150,70,10,0.45),0 0 18px rgba(255,162,74,.55),inset 0 1px 0 rgba(255,255,255,0.3)}
+  .btnrow{display:flex;gap:8px}
+  .btnrow button{flex:1;padding:10px 8px}
+  .tip{display:flex;gap:12px;align-items:center;margin-top:12px;background:rgba(255,255,255,.06);border:1.5px solid rgba(124,255,79,.5);
+    border-radius:12px;padding:10px 14px;min-height:62px;font-size:14.5px;color:#E6EEF9;
+    box-shadow:0 0 14px rgba(124,255,79,.15);transition:border-color .2s,background .2s,box-shadow .2s}
+  .tip img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 2px var(--neon-green),0 0 12px rgba(124,255,79,.6)}
+  .tip b{color:#fff}
+  .tip.good{border-color:var(--neon-green);background:rgba(124,255,79,.10);box-shadow:0 0 20px rgba(124,255,79,.35)}
+  .tip.bad{border-color:var(--neon-red);background:rgba(255,90,74,.12);box-shadow:0 0 20px rgba(255,90,74,.4)}
+  .tip.warn{border-color:var(--neon-orange);background:rgba(255,162,74,.12);box-shadow:0 0 20px rgba(255,162,74,.35)}
+
+  .ovbox.wide{max-width:600px}
+  .lvgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0 10px}
+  @media(max-width:700px){.lvgrid{grid-template-columns:repeat(2,1fr)}}
+  .lv{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:12px;cursor:pointer;
+    background:rgba(124,255,79,.07);border:1.5px solid rgba(124,255,79,.6);color:#EEF4FF;font-family:var(--sans);
+    box-shadow:0 0 12px rgba(124,255,79,.2);transition:box-shadow .15s,transform .1s}
+  .lv:hover{box-shadow:0 0 22px rgba(124,255,79,.55);transform:translateY(-2px)}
+  .lv .n{font-family:var(--serif);font-weight:700;font-size:24px;line-height:1;color:#7CFF4F;text-shadow:0 0 10px rgba(124,255,79,.8)}
+  .lv .nm{font-size:11.5px;font-weight:600;line-height:1.2;min-height:28px;display:flex;align-items:center;text-align:center}
+  .lv .st{font-size:15px;color:#FFA24A;text-shadow:0 0 8px rgba(255,162,74,.8);letter-spacing:1px}
+  .lv .st i{font-style:normal;color:rgba(159,179,209,.35);text-shadow:none}
+  .lv.boss{border-color:#FFA24A;background:rgba(255,162,74,.08);box-shadow:0 0 14px rgba(255,162,74,.3)}
+  .lv.boss .n{color:#FFA24A;text-shadow:0 0 10px rgba(255,162,74,.8)}
+  .lv.locked{cursor:not-allowed;opacity:.45;border-color:rgba(159,179,209,.35);background:rgba(255,255,255,.03);box-shadow:none;transform:none}
+  .lv.locked .n{color:#9FB3D1;text-shadow:none}
+  .lv.locked .st{font-size:11px;color:#9FB3D1;text-shadow:none;letter-spacing:0}
+  .mapfoot{font-size:13px;color:#9FB3D1 !important}
+  .linkbtn{background:none;border:none;padding:0;color:#9FB3D1;text-decoration:underline;font-size:13px;cursor:pointer;font-weight:400}
+  .linkbtn:hover{color:#fff}
+  .stars{font-size:46px;letter-spacing:6px;line-height:1;margin:4px 0 8px}
+  .stars span{color:rgba(159,179,209,.3)}
+  .stars span.on{color:#FFA24A;text-shadow:0 0 16px rgba(255,162,74,.9);animation:pop .5s ease both}
+  .stars span.on:nth-child(2){animation-delay:.25s}
+  .stars span.on:nth-child(3){animation-delay:.5s}
+  /* resultado del nivel, compacto para que quepa en el tablero */
+  #yOvOver .ovbox{max-width:520px}
+  #yOvOver h3{font-size:26px;margin-bottom:4px}
+  #yOvOver .stars{font-size:34px;margin:0 0 4px}
+  #yOvOver .big{font-size:38px}
+  #yOvOver p{font-size:14px;margin:4px 0}
+  #yOvOver .pctbars{margin:6px 0 2px}
+  #yOvOver .pctbars .r{margin:3px 0;font-size:12.5px}
+  #yOvOver input{margin:8px 0 2px;padding:7px 10px}
+  #yOvOver .ovrow{gap:8px;margin-top:8px}
+  #yOvOver .ovrow button{padding:8px 12px;font-size:13.5px}
+  #yOvReg input{display:block;margin:8px auto;max-width:340px}
+  .regerr{color:#FF8A7A !important;font-weight:700;min-height:20px;font-size:13.5px}
+  .cardnote{color:#9FB3D1 !important;font-size:13px}
+  .box.who{font-size:13.5px;color:#EEF4FF}
+  .box.who b{color:#7CFF4F}
+  .keyrow{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:6px 0 0;font-size:13px;color:#9FB3D1}
+  .ovbox .keyrow input{width:170px;margin:0;padding:5px 9px;font-size:13px}
+  .keyrow[hidden]{display:none}
+  #yKeyMsg{color:#FF8A7A}
+
+
+  /* ---------- Detective de proporciones: ajustes propios ---------- */
+  .stage{background:var(--night);border-color:rgba(51,224,214,.6);box-shadow:0 0 20px rgba(51,224,214,.3),inset 0 0 30px rgba(0,0,0,.5)}
+  /* el lienzo se arrastra con el dedo: sin esto, el celular desplazaría la página */
+  #ycv{cursor:default;touch-action:none;-webkit-user-select:none;user-select:none}
+  #ycv.grab{cursor:grab}
+  button{font-family:var(--sans);cursor:pointer;font-weight:700}
+  .btn-main{background:linear-gradient(180deg,#E68B3A,var(--orange));color:#fff;border:none;border-radius:10px;
+    padding:11px 18px;font-size:15px;font-weight:700;min-height:44px;
+    box-shadow:0 3px 0 rgba(150,70,10,0.45),0 0 18px rgba(255,162,74,.55),inset 0 1px 0 rgba(255,255,255,0.3)}
+  .btn-main:disabled{opacity:.5;cursor:not-allowed}
+  .btn-main:hover{filter:brightness(1.06)}
+  .btn{flex:none;min-height:44px}
+  .btnrow .btn{flex:1}
+  :focus-visible{outline:2px solid #33E0D6;outline-offset:2px}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  #yOvOver .pctbars .r{grid-template-columns:150px 1fr 60px}
+  .mcard .hn{font-size:14.5px;color:var(--soft)}
+  .res b{color:#33E0D6}
+
+  /* reglas del nivel en la misión */
+  .rulelist{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 4px}
+  .rulelist span{border:1.5px solid rgba(51,224,214,.6);border-radius:999px;padding:5px 12px;font-size:13.5px;color:#E8FFFD;background:rgba(51,224,214,.08)}
+
+  /* panel bajo el tablero: reglas o pistas, ajuste fino y revisión */
+  .fpanel{margin-top:10px;padding:12px;border:1.5px solid rgba(51,224,214,.45);border-radius:12px;background:rgba(8,19,41,.6);color:var(--soft)}
+  .fpanel[hidden]{display:none}
+  .fhead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;color:#fff;font-size:14.5px;margin-bottom:8px}
+  .ftimer{color:var(--neon-orange);text-shadow:0 0 10px rgba(255,162,74,.7);font-variant-numeric:tabular-nums}
+  .ftimer.low{color:var(--neon-red);text-shadow:0 0 10px rgba(255,90,74,.8)}
+  .fitems{display:flex;flex-wrap:wrap;gap:8px}
+  .fitem{display:flex;align-items:center;gap:8px;border:1.5px solid rgba(111,168,255,.45);border-radius:10px;padding:8px 12px;
+    background:rgba(255,255,255,.04);font-size:14px;color:#EEF4FF;min-height:44px;text-align:left}
+  .fitem .ok{font-weight:800;min-width:1.2em;text-align:center}
+  .fitem.si{border-color:var(--neon-green);box-shadow:0 0 10px rgba(124,255,79,.3)}
+  .fitem.si .ok{color:var(--neon-green)}
+  .fitem.no .ok{color:var(--neon-orange)}
+  button.fitem{cursor:pointer;font-weight:600}
+  button.fitem small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+  button.fitem.off{opacity:.55;text-decoration:line-through;border-style:dashed;border-color:rgba(255,90,74,.7)}
+  button.fitem.off small{text-decoration:none}
+  .fsusp{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .fsusp:empty{display:none}
+  .fsusp .lbl{width:100%;font-size:13.5px;color:var(--muted)}
+  .fsusp button{flex:1 1 110px;border:1.5px solid rgba(195,139,255,.6);border-radius:10px;background:rgba(195,139,255,.08);color:#fff;
+    padding:8px 10px;min-height:44px;font-size:14px}
+  .fsusp button.on{background:rgba(195,139,255,.35);box-shadow:0 0 14px rgba(195,139,255,.6);border-color:#C38BFF}
+  .fine{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+  .fsel{display:flex;flex-wrap:wrap;gap:6px}
+  .fsel button{border:1.5px solid rgba(255,255,255,.3);background:rgba(255,255,255,.05);color:#EEF4FF;border-radius:999px;
+    padding:6px 12px;font-size:13px;min-height:40px}
+  .fsel button.on{border-color:var(--pc,#33E0D6);background:rgba(255,255,255,.14);box-shadow:0 0 12px var(--pc,#33E0D6)}
+  .fadj{display:flex;align-items:center;gap:6px}
+  .fadj .btn{padding:6px 10px !important;min-width:44px}
+  .fadj output{min-width:104px;text-align:center;font-weight:700;color:#fff;font-size:15px;font-variant-numeric:tabular-nums}
+  .ffeed{margin-top:10px;font-size:14px;line-height:1.5}
+  .ffeed:empty{display:none}
+  .ffeed b{color:#fff}
+  .ffeed .g{color:var(--neon-green)} .ffeed .o{color:var(--neon-orange)}
+
+  @media(max-width:560px){
+    .ywrap .stage:has(.overlay:not(.hide)) #ycv{display:none}
+    .ywrap .stage .overlay{position:static;min-height:300px;padding:16px 12px}
+    .ywrap .stage .overlay.hide{display:none}
+    .ovbox h3{font-size:26px}
+    .ovbox p{font-size:14px}
+    .lvgrid{grid-template-columns:repeat(2,1fr)}
+    .fpanel{padding:10px}
+    .fadj{gap:4px;width:100%;justify-content:center}
+    .fadj .btn{min-width:40px;padding:6px 6px !important}
+    .fadj output{min-width:64px}
+    .fine{justify-content:center}
+    .fadj output{min-width:92px;font-size:14px}
+    #yOvOver .pctbars .r{grid-template-columns:96px 1fr 44px}
+  }
+
+  /* cuaderno del detective */
+  .albumhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .yalbumcount{font-weight:700;color:var(--navy);font-size:14px;margin:0;text-align:left}
+  .meter{flex:1;min-width:180px;max-width:360px;height:12px;background:#ece6d6;border-radius:999px;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.15)}
+  .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4A9B2E,#1F8A8A,#1B3A6B,#D9701A,#6B3FA0);background-size:360px 100%;border-radius:999px;transition:width .5s}
+  .yalbum{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+  .ycard{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:12px 10px;text-align:center;box-shadow:0 3px 0 rgba(0,0,0,0.04),0 8px 16px -10px rgba(0,0,0,0.2)}
+  .ycard .fx{font-family:var(--serif);font-weight:700;font-size:20px;line-height:1.2;color:var(--navy)}
+  .ycard .t{font-weight:700;color:var(--teal);font-size:13.5px;margin-top:6px}
+  .ycard .n{font-size:13px;color:var(--grey);margin-top:3px;line-height:1.4}
+  .ycard:not(.locked){border-top:4px solid var(--teal);background:linear-gradient(180deg,#ffffff,#EEF7F6)}
+  .ycard.locked{background:rgba(255,255,255,.55);border-style:dashed}
+  .ycard.locked .fx,.ycard.locked .t{color:#8b8676}
+  .ycard.fresh{animation:ypop .6s ease both;border-color:var(--teal);box-shadow:0 0 0 3px rgba(31,138,138,.3),0 0 26px rgba(51,224,214,.6)}
+  @keyframes ypop{0%{transform:scale(.8)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+  .yreflect{margin-top:16px;background:var(--teal-lt);border-left:4px solid var(--teal);border-radius:10px;padding:12px 14px;font-size:14.5px;color:#23414a}
+  .ybadge{display:none;margin-top:16px;text-align:center;border:2px solid var(--orange);border-radius:14px;padding:16px;background:linear-gradient(180deg,#fff,#FFF3E6)}
+  .ybadge.on{display:block;animation:ypop .6s ease both}
+  .ybadge .ic{font-size:44px}
+  .ybadge h3{font-family:var(--serif);color:var(--orange);margin:4px 0}
+  .ybadge p{margin:0;color:var(--grey);font-size:14px}
+  @media(prefers-reduced-motion:reduce){ .ycard.fresh,.ybadge.on,.stars span.on,.stat .v.bump{animation:none} }
+  .toggles label{min-height:36px}
+  #reset{min-height:40px}
+  /* celulares de 320 px: el número va arriba y los cuatro botones debajo */
+  @media(max-width:340px){ .fadj{flex-wrap:wrap} .fadj output{order:-1;width:100%} }
+
+  /* en la sala: el tablero cabe en el alto de la pantalla y el cuaderno se lee sobre fondo oscuro */
+  /* el panel del caso va debajo del tablero: los dos caben en el alto de la pantalla; con menos de 600 px de ancho el juego cambia a su tablero de celular */
+  .tablero{max-width:max(640px, calc((var(--alto, 600px) - 290px) * 1.71));margin:0 auto}
+  @media(max-width:860px){.tablero{max-width:100%}}
+  @media(min-width:861px){.side{max-height:calc(var(--alto, 600px) - 24px);overflow:auto;padding-right:2px}}
+  .yalbumcount{color:#DDE8F7}
+  .meter{background:rgba(255,255,255,.1);box-shadow:none}
+  .ybadge .ic{display:none}
+  .ycard.locked{background:rgba(255,255,255,.12);border:1.5px dashed rgba(159,179,209,.5)}
+  .ycard.locked .fx,.ycard.locked .t{color:#C9D6EA}
+  .ycard.locked .n{color:#9FB3D1}
+
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Sala del juego a la orilla del río Sinú, de noche"></canvas>
+<a class="volver" id="volver" href="02-el-roseton-del-giro-3d.html?desde=juego">Volver a la plaza</a>
+<div class="aviso" id="aviso" role="alert" hidden></div>
+
+<main id="pantalla" aria-label="Pantalla de la máquina: El giro exacto">
+        <div class="game">
+          <div class="tablero">
+            <div class="ywrap" id="yWrap">
+              <div class="stage" id="yStage">
+                <canvas id="ycv" width="960" height="560" aria-label="El telar del rosetón: el aro, el centro y la cuña del encargo"></canvas>
+                <div class="overlay" id="yOvReg">
+                  <div class="ovbox">
+                    <h3>¿Quién teje hoy?</h3>
+                    <p>Tu nombre queda en tu tarjeta del taller y en tu progreso. La tarjeta es personal: no se puede pasar a otra persona.</p>
+                    <label class="sr" for="yRegName">Nombre y apellido</label>
+                    <input id="yRegName" type="text" maxlength="40" placeholder="Nombre y apellido" autocomplete="off">
+                    <label class="sr" for="yRegGroup">Grado y grupo</label>
+                    <input id="yRegGroup" type="text" maxlength="8" placeholder="Grado y grupo (ej: 10°B)" autocomplete="off">
+                    <p class="regerr" id="yRegErr"></p>
+                    <div class="ovrow"><button class="btn-main" id="yBtnReg">Abrir el taller</button></div>
+                  </div>
+                </div>
+                <div class="overlay hide" id="yOvMap">
+                  <div class="ovbox wide">
+                    <h3>Encargos del taller</h3>
+                    <p>Con 70 % de precisión pasas al siguiente nivel; con 85 % y 95 % ganas más estrellas.</p>
+                    <div class="lvgrid" id="yLevels"></div>
+                    <p class="mapfoot"><span id="yMapStars">0 de 30 estrellas</span>. <button class="linkbtn" id="yBtnKey">Docente</button></p>
+                    <p class="keyrow" id="yKeyRow" hidden><input id="yKeyIn" type="password" placeholder="Clave del docente" autocomplete="off" aria-label="Clave del docente"><button class="linkbtn" id="yBtnUnlock">Abrir todos los niveles</button><span id="yKeyMsg"></span></p>
+                  </div>
+                </div>
+                <div class="overlay hide" id="yOvBrief">
+                  <div class="ovbox wide">
+                    <div id="yBriefRes"></div>
+                    <div class="rulelist" id="yBriefRules"></div>
+                    <div class="mcard"><div class="k" id="yBriefK">Nivel 1</div><div class="hn" id="yBriefH"></div></div>
+                    <div class="ovrow"><button class="btn" id="yBtnQuit">Mapa de niveles</button><button class="btn-main" id="yBtnGo">Recibir los encargos</button></div>
+                  </div>
+                </div>
+                <div class="overlay hide" id="yOvPause">
+                  <div class="ovbox"><h3>Pausa</h3><p>El reloj del taller está detenido.</p>
+                    <div class="ovrow"><button class="btn-main" id="yBtnResume">Seguir tejiendo</button></div></div>
+                </div>
+                <div class="overlay hide" id="yOvOver">
+                  <div class="ovbox">
+                    <h3 id="yResTitle">Nivel superado</h3>
+                    <div class="stars" id="yStars"></div>
+                    <div class="big" id="yOvScore">0</div>
+                    <p id="yOvStats"></p>
+                    <div class="pctbars" id="yOvBars"></div>
+                    <p id="yOvRecord" style="font-weight:700;color:#7CFF4F"></p>
+                    <p class="cardnote" id="yCardNote"></p>
+                    <div class="ovrow">
+                      <button class="btn-main" id="yBtnNext">Siguiente nivel</button>
+                      <button class="btn" id="yBtnRetry">Repetir</button>
+                      <button class="btn" id="yBtnMap">Mapa</button>
+                      <button class="btn" id="yBtnCard">Descargar mi tarjeta</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="fpanel" id="fPanel" hidden>
+                <div class="fhead"><span id="fRound">Encargo 1 de 3</span><span id="fTimer" class="ftimer"></span></div>
+                <div class="fitems" id="fItems"></div>
+                <div class="fsusp" id="fSusp"></div>
+                <div class="fine" id="fFine">
+                  <div class="fsel" id="fSel" role="group" aria-label="Lo que ajustas"></div>
+                  <div class="fadj" id="fAdj"></div>
+                </div>
+                <div class="ffeed" id="fFeed" aria-live="polite"></div>
+                <div class="ovrow" style="margin-top:10px"><button class="btn-main" id="fCheck">Tejer el rosetón</button></div>
+              </div>
+            </div>
+            <div class="tip" id="yTip"><img src="data:image/webp;base64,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" alt="Arte"><div id="yTipText">Escribe tu nombre y tu grupo para abrir el taller. Luego elige un nivel en el mapa.</div></div>
+          </div>
+
+          <div class="side">
+            <div class="box">
+              <div class="stats">
+                <div class="stat"><div class="v" id="yScore">0</div><div class="l">Puntos</div></div>
+                <div class="stat"><div class="v" id="yCombo">x1</div><div class="l">Racha</div></div>
+                <div class="stat"><div class="v" id="yLevel">-</div><div class="l">Nivel</div></div>
+                <div class="stat"><div class="v" id="yPrec">-</div><div class="l">Precisión</div></div>
+              </div>
+            </div>
+            <div class="box who">
+              <div id="yWho">Nadie registrado</div>
+              <button class="linkbtn" id="yBtnPlayer">Cambiar de jugador</button>
+            </div>
+            <div class="box missbox">
+              <h4>Encargo actual</h4>
+              <div class="m" id="yMissText">Taller cerrado</div>
+              <div class="hn" id="yMissHint">Elige un nivel en el mapa.</div>
+            </div>
+            <div class="box kbdbox">
+              <h4>Cómo se juega</h4>
+              <ul class="keys">
+                <li>Mira qué datos trae el encargo: n (cuántas cuñas), θ (el ángulo de cada una), r (el radio) o s (el hilo del borde).</li>
+                <li>Calcula el que falta con θ = 360° ÷ n, grados × π ÷ 180 y s = r × θ.</li>
+                <li>Gira la cuña naranja con el dedo hasta tu resultado, o escríbelo en la casilla. No hay medidor: el tejido solo aparece al entregar.</li>
+                <li>Toca <b>Tejer el rosetón</b>. El aro verde es la vuelta exacta; en rojo ves un hueco y en morado lo que se monta.</li>
+              </ul>
+            </div>
+            <div class="box toggles">
+              <label><input type="checkbox" id="yOptSound" checked> Sonido</label>
+              <label><input type="checkbox" id="yOptHelp"> Mostrar cuánto suman las cuñas mientras ajusto (modo práctica)</label>
+              <div class="btnrow" style="margin-top:8px">
+                <button class="btn" id="yBtnPause">Pausa</button>
+                <button class="btn" id="yBtnMapSide">Niveles</button>
+                <button class="btn" id="btnColeccion">Cuaderno</button>
+              </div>
+            </div>
+          </div>
+        </div>
+  <section class="coleccion" id="coleccion" hidden aria-labelledby="colTitulo">
+    <div class="cabeza">
+      <h2 id="colTitulo">Cuaderno del tejedor</h2>
+      <button class="btn" id="cerrarColeccion">Volver al juego</button>
+    </div>
+    <p>Cada regla que usas bien en un encargo queda anotada aquí, con un ejemplo. Son 7 reglas.</p>
+      <div>
+        <div class="albumhead">
+          <div class="yalbumcount" id="yAlbumCount">0 de 8 reglas</div>
+          <div class="meter"><i id="yAlbumBar"></i></div>
+        </div>
+        <div class="yalbum" id="yAlbum"></div>
+        <div class="yreflect">
+          <b>Para pensar:</b> todas las reglas del cuaderno salen de dos ideas: la vuelta completa mide 360° (o 2π radianes) y el arco es el radio por el ángulo. ¿Por qué un error de una décima de grado en cada cuña se nota más en un rosetón de 16 cuñas que en uno de 4?</div>
+        <div class="ybadge" id="yBadge">
+          <h3>¡Insignia Maestro del Giro!</h3>
+          <p>Tejiste el gran rosetón de la ExpoLIVIMA: grados, radianes, radios y arcos cerraron la vuelta exacta.</p>
+        </div>
+  </section>
+</main>
+
+<script>
+
+</script>
+<script>
+(function(){
+"use strict";
+// ===== Juego: El giro exacto (Expedición La Geometría del Giro, 10°) =====
+// Al taller llegan encargos de rosetones: con los datos que traen (n, θ, r o s) el jugador calcula el que falta.
+// Al entregar, el telar teje las cuñas con ese valor y se ve si la vuelta cierra, si queda un hueco o si se montan.
+const $ = id => document.getElementById(id);
+
+// ---------------- Jugador, tarjeta y progreso ----------------
+function normTxt(s){ return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/\s+/g," ").trim(); }
+function normGrp(s){ return normTxt(s).replace(/[°º\s.\-]/g,""); }
+function cleanName(s){ return String(s||"").replace(/\s+/g," ").trim(); }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+function stampNow(){
+  const d = new Date(), p = n => String(n).padStart(2,"0");
+  return p(d.getDate()) + "/" + p(d.getMonth()+1) + "/" + d.getFullYear() + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+function makeCode(game, name, grupo, pts, stamp){
+  const s = [game, normTxt(name), normGrp(grupo), String(pts).trim(), String(stamp).replace(/\s+/g," ").trim(), "LIVIMA-JXXIII"].join("|");
+  let h = 0x811c9dc5;
+  for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  const c = h.toString(36).toUpperCase().padStart(7,"0").slice(-6);
+  return c.slice(0,3) + "-" + c.slice(3);
+}
+function validPlayer(name, grupo){
+  const n = cleanName(name), gr = String(grupo||"").trim();
+  if(n.split(" ").filter(w=>w.length>=2).length < 2) return "Escribe tu nombre y tu apellido.";
+  if(gr.length < 2) return "Escribe tu grado y grupo, por ejemplo 10°B.";
+  return "";
+}
+const GAME_ID = "giro";
+const PKEY = "livima_giro_progreso_";
+let PLAYER = null;
+let P = {unlocked:1, stars:{}, best:{}, cuaderno:{}};
+let guardadoFalla = false;
+function pkey(){ return PKEY + normTxt(PLAYER.name).replace(/ /g,"_") + "_" + normGrp(PLAYER.grupo); }
+function loadP(){
+  P = {unlocked:1, stars:{}, best:{}, cuaderno:{}};
+  try{ const v = JSON.parse(localStorage.getItem(pkey()) || "null"); if(v && v.unlocked) P = Object.assign(P, v); }
+  catch(e){ avisarSinGuardar(); }
+}
+function saveP(){
+  if(!PLAYER) return;
+  try{ localStorage.setItem(pkey(), JSON.stringify(P)); }
+  catch(e){ avisarSinGuardar(); }
+}
+// En modo privado el navegador puede negar el guardado: se sigue jugando, pero el estudiante lo sabe.
+function avisarSinGuardar(){
+  if(guardadoFalla) return; guardadoFalla = true;
+  setTip("Este navegador no deja guardar tu progreso (quizás está en modo privado). Puedes jugar, pero al cerrar la página se pierde.", "warn");
+}
+function totalStars(){ return Object.values(P.stars).reduce((a,b)=>a+b,0); }
+
+// ---------------- Números ----------------
+function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+function rnd(a, b){ return a + Math.floor(Math.random()*(b - a + 1)); }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function fmt(v, d){ let s = (Math.round(v*Math.pow(10, d))/Math.pow(10, d)).toFixed(d); return s.replace(".", ","); }
+function cm(v){ return fmt(v, 1) + " cm"; }
+const UMBRAL_PASA = 70, UMBRAL_DOS = 85, UMBRAL_TRES = 95;
+const TOLERANCIA_LIBRE = 0.005;   // medio por ciento de error no descuenta: ni el transportador ni la cinta son perfectos
+const DESCUENTO = 400;            // cada 1 % de error adicional resta 4 puntos de precisión
+function precOf(err){ return Math.round(clamp(100 - Math.max(0, err - TOLERANCIA_LIBRE)*DESCUENTO, 0, 100)); }
+const relErr = (v, ideal) => Math.abs(v - ideal)/ideal;
+
+// ---------------- Encargos ----------------
+// Cada encargo da unos datos del rosetón (n, θ, r o s) y pide uno que falta. Al entregar, el telar teje las cuñas con
+// el valor del jugador: si el cálculo está bien, la última cuña cierra exacto; si no, queda un hueco o se montan.
+const VUELTA = Math.PI*2, A_GRADOS = 180/Math.PI;
+const PRENDAS = ["el rosetón de una mochila", "el bordado de un sombrero", "el centro de una manta", "la tapa de un canasto", "un cojín de la sala", "el plato de totumo de la abuela"];
+const CLIENTES = ["doña Ana, tejedora de Tuchín", "el profe de Artística", "Sofía, de 10°B", "la Casa de la Cultura", "el grupo de danza", "la tienda artesanal del parque", "el comité de ExpoLIVIMA", "una familia de San Andrés de Sotavento"];
+function param(nom, val, min, max, paso, dec, unidad){ return {nom, val, min, max, paso, dec, unidad}; }
+// "de el profe" se dice "del profe"
+function deQuien(q){ return /^el /.test(q) ? "del " + q.slice(3) : "de " + q; }
+function base(o){ return Object.assign({quien: pick(CLIENTES), prenda: pick(PRENDAS)}, o); }
+const grad = v => fmt(v, 1).replace(/,0$/, "");
+
+function genGrados(nLista){
+  const n = pick(nLista);
+  return base({tipo:"grados", n, album:["grados"],
+    pregunta:"¿Cuántos grados mide cada cuña?", pista:"θ = 360° ÷ " + n,
+    pide:"El rosetón lleva " + n + " cuñas iguales alrededor del centro.",
+    datos:["n = " + n], incog:"θ = ? °",
+    p: param("Cada cuña (θ)", 90, 1, 180, 0.1, 1, "°"), ideal: 360/n,
+    tejido: v => ({veces: n, ang: v/A_GRADOS})});
+}
+function genCuantas(){
+  const th = pick([15, 18, 20, 24, 30, 36, 40, 45, 60, 72]), n = 360/th;
+  return base({tipo:"cuantas", th, album:["cuantas"],
+    pregunta:"¿Cuántas cuñas caben en la vuelta?", pista:"n = 360° ÷ " + th + "°",
+    pide:"La cuña del encargo mide " + th + "°. Hay que repetirla hasta cerrar la vuelta.",
+    datos:["θ = " + th + "°"], incog:"n = ?",
+    p: param("Número de cuñas (n)", 6, 2, 40, 1, 0, ""), ideal: n,
+    tejido: v => ({veces: Math.round(v), ang: th/A_GRADOS})});
+}
+function genRadianes(){
+  const n = rnd(3, 12);
+  return base({tipo:"radianes", n, album:["radianes"],
+    pregunta:"¿Cuánto mide cada cuña, en radianes?", pista:"θ = 360° ÷ " + n + ", y luego × π ÷ 180 (o directo: 2π ÷ " + n + ")",
+    pide:"El rosetón lleva " + n + " cuñas. El telar de este taller solo entiende radianes.",
+    datos:["n = " + n], incog:"θ = ? rad",
+    p: param("Cada cuña (θ)", 1, 0.1, 3.2, 0.01, 2, " rad"), ideal: VUELTA/n,
+    tejido: v => ({veces: n, ang: v})});
+}
+function radioAl(){ return rnd(8, 30)/2; }
+function genArco(){
+  const n = rnd(4, 12), r = radioAl(), th = VUELTA/n;
+  return base({tipo:"arco", n, r, album:["arco"],
+    pregunta:"¿Cuánto hilo va de una cuña a la siguiente?", pista:"θ = 2π ÷ " + n + " rad; s = " + fmt(r, 1) + " × θ",
+    pide:"El rosetón mide " + fmt(r, 1) + " cm de radio y lleva " + n + " cuñas. Corta el hilo del borde de cada cuña.",
+    datos:["n = " + n, "r = " + fmt(r, 1) + " cm"], incog:"s = ? cm",
+    p: param("Arco de cada cuña (s)", 5, 0.5, 40, 0.1, 1, " cm"), ideal: r*th,
+    tejido: v => ({veces: n, ang: v/r})});
+}
+function genDelArco(){
+  const n = rnd(4, 12), r = radioAl(), s = Math.round(r*VUELTA/n*100)/100, th = s/r*A_GRADOS;
+  return base({tipo:"delarco", n, r, s, album:["delarco"],
+    pregunta:"¿Qué ángulo central abre ese hilo?", pista:"θ = " + fmt(s, 2) + " ÷ " + fmt(r, 1) + " rad; luego × 180 ÷ π para pasarlo a grados",
+    pide:"Cada cuña lleva " + fmt(s, 2) + " cm de hilo en el borde, en un rosetón de " + fmt(r, 1) + " cm de radio.",
+    datos:["s = " + fmt(s, 2) + " cm", "r = " + fmt(r, 1) + " cm"], incog:"θ = ? °",
+    p: param("Cada cuña (θ)", 90, 1, 180, 0.1, 1, "°"), ideal: th,
+    tejido: v => ({veces: n, ang: v/A_GRADOS})});
+}
+function genPuntadas(){
+  const n = rnd(5, 16), r = radioAl(), s = Math.round(r*VUELTA/n*100)/100;
+  return base({tipo:"puntadas", r, s, album:["puntadas"],
+    pregunta:"¿Cuántos tramos de hilo dan la vuelta?", pista:"todo el borde mide 2π × " + fmt(r, 1) + "; divídelo entre " + fmt(s, 2),
+    pide:"El borde de " + fmt(r, 1) + " cm de radio se teje en tramos de " + fmt(s, 2) + " cm, uno por cuña.",
+    datos:["r = " + fmt(r, 1) + " cm", "s = " + fmt(s, 2) + " cm"], incog:"n = ?",
+    p: param("Número de cuñas (n)", 6, 2, 40, 1, 0, ""), ideal: n,
+    tejido: v => ({veces: Math.round(v), ang: s/r})});
+}
+function genRadio(){
+  const n = rnd(4, 12), r = radioAl(), s = Math.round(r*VUELTA/n*100)/100, rIdeal = s/(VUELTA/n);
+  return base({tipo:"radio", n, s, album:["radio"],
+    pregunta:"¿Qué radio debe tener el rosetón?", pista:"θ = 2π ÷ " + n + " rad; r = " + fmt(s, 2) + " ÷ θ",
+    pide:"Lleva " + n + " cuñas y cada una debe tener " + fmt(s, 2) + " cm de hilo en el borde.",
+    datos:["n = " + n, "s = " + fmt(s, 2) + " cm"], incog:"r = ? cm",
+    p: param("Radio (r)", 10, 2, 30, 0.1, 1, " cm"), ideal: rIdeal,
+    tejido: v => ({veces: n, ang: v > 0 ? s/v : 0})});
+}
+
+// ---------------- Los encargos tradicionales: el botón y la trenza del sombrero vueltiao ----------------
+// El botón son ocho quiebres de la misma trenza; cada vuelta queda un ancho de trenza más afuera (Puche Villadiego, 1996)
+const QUIEBRES = 8, CENTRO_BOTON = 0.5;   // cm
+function genBoton(){
+  const a = pick([41, 42, 43, 44]), falta = 360 - QUIEBRES*a;
+  return base({tipo:"boton", a, prenda:"el botón de un sombrero vueltiao", album:["grados"],
+    pregunta:"¿Cuántos grados le faltan al botón para cerrar?", pista:"8 × " + a + "° = " + QUIEBRES*a + "°, y la vuelta son 360°",
+    pide:"Un aprendiz dobló la trenza 8 veces, con quiebres de " + a + "°. Mide el hueco que quedó.",
+    datos:["8 quiebres", "de " + a + "°"], incog:"falta = ? °",
+    p: param("Grados que faltan", 5, 0, 90, 1, 0, "°"), ideal: falta,
+    tejido: v => ({veces: QUIEBRES, ang: (a + v/QUIEBRES)/A_GRADOS})});
+}
+function genVuelta(){
+  const w = pick([1, 1.2, 1.3, 1.5]), k = rnd(2, 5), s = Math.round(VUELTA*(CENTRO_BOTON + w*(k - 0.5))*10)/10, sig = s + VUELTA*w;
+  return base({tipo:"vuelta", w, k, s, prenda:"la plantilla de un sombrero vueltiao", album:["vuelta"],
+    pregunta:"¿Cuánta trenza pide la vuelta " + (k + 1) + "?", pista:fmt(s, 1) + " + 2π × " + fmt(w, 1),
+    pide:"La trenza mide " + fmt(w, 1) + " cm de ancho y la vuelta " + k + " pidió " + fmt(s, 1) + " cm. La siguiente queda un ancho de trenza más afuera.",
+    datos:["antes: " + fmt(s, 1), "ancho: " + fmt(w, 1)], incog:"ahora = ?",
+    p: param("Largo de la vuelta " + (k + 1), Math.round(s), 1, 90, 0.1, 1, " cm"), ideal: sig,
+    tejido: v => ({veces: 1, ang: VUELTA*v/sig})});
+}
+
+// Precisión del encargo y la cuenta que ve el estudiante al entregarlo
+function evaluar(C){
+  const v = C.p.val, prec = precOf(relErr(v, C.ideal)), u = C.p.unidad;
+  const tuyo = fmt(v, C.p.dec) + u, bien = "<b>" + fmt(C.ideal, C.tipo === "radianes" ? 3 : 2).replace(/,00$/, "") + u + "</b>";
+  const cuentas = {
+    boton: "8 × " + C.a + "° = " + QUIEBRES*C.a + "°; 360° − " + QUIEBRES*C.a + "° = " + bien + ". Con quiebres de 45° habría cerrado.",
+    vuelta: fmt(C.s, 1) + " + 2π × " + fmt(C.w, 1) + " = " + bien + ". Cada vuelta pide " + fmt(VUELTA*C.w, 1) + " cm más que la anterior, siempre lo mismo.",
+    grados: "360° ÷ " + C.n + " = " + bien + ".",
+    cuantas: "360° ÷ " + C.th + "° = " + bien + " cuñas.",
+    radianes: "2π ÷ " + C.n + " = " + bien + " (son " + grad(360/C.n) + "°).",
+    arco: "θ = 2π ÷ " + C.n + " = " + fmt(VUELTA/C.n, 3) + " rad; s = " + fmt(C.r, 1) + " × " + fmt(VUELTA/C.n, 3) + " = " + bien + ".",
+    delarco: "θ = " + fmt(C.s, 2) + " ÷ " + fmt(C.r, 1) + " = " + fmt(C.s/C.r, 3) + " rad; × 180 ÷ π = " + bien + ".",
+    puntadas: "2π × " + fmt(C.r, 1) + " = " + fmt(VUELTA*C.r, 2) + " cm de borde; ÷ " + fmt(C.s, 2) + " = " + bien + " tramos.",
+    radio: "θ = 2π ÷ " + C.n + " = " + fmt(VUELTA/C.n, 3) + " rad; r = " + fmt(C.s, 2) + " ÷ " + fmt(VUELTA/C.n, 3) + " = " + bien + "."
+  };
+  return {prec, lineas:["Pusiste " + tuyo + ". " + cuentas[C.tipo]]};
+}
+// Lo que suman las cuñas tejidas con el valor del jugador (solo se ve en vivo en modo práctica)
+function sumaTejida(C){ const t = C.tejido(C.p.val); return t.veces*t.ang*A_GRADOS; }
+
+const LEVELS = [
+  {name:"La primera vuelta", gen:() => genGrados([3, 4, 5, 6, 8, 9, 10, 12]), rondas:3, dial:true, ejemplo:"con 6 cuñas, cada una mide 360 ÷ 6 = 60°.", mech:"Te dicen cuántas cuñas lleva el rosetón. Calcula cuánto mide cada una y gira la cuña hasta ese ángulo, o escríbelo.", hint:"una vuelta completa son 360°: repártela en partes iguales."},
+  {name:"Cuñas con decimales", gen:() => genGrados([7, 11, 13, 14, 16]), rondas:3, dial:true, ejemplo:"con 7 cuñas, 360 ÷ 7 = 51,4°.", mech:"Ahora la división no da exacta. Con una décima de grado de error, la última cuña ya no cierra igual.", hint:"divide 360 entre n y redondea a la décima."},
+  {name:"¿Cuántas caben?", gen:genCuantas, rondas:3, ejemplo:"una cuña de 40° cabe 360 ÷ 40 = 9 veces.", mech:"Ahora te dan el tamaño de la cuña. ¿Cuántas veces se repite hasta cerrar la vuelta?", hint:"si θ = 360 ÷ n, entonces n = 360 ÷ θ."},
+  {name:"En radianes", gen:genRadianes, rondas:3, dial:true, ejemplo:"con 6 cuñas, 60° × π ÷ 180 = 1,05 rad.", mech:"El telar del taller mide en radianes. Una vuelta completa son 2π rad, unos 6,28.", hint:"θ = 2π ÷ n, o pasa los grados: × π ÷ 180."},
+  {name:"El hilo del borde", gen:genArco, rondas:3, ejemplo:"n = 6 y r = 10 cm: θ = 1,047 rad, s = 10 × 1,047 = 10,5 cm.", mech:"Ahora cortas el hilo del borde de cada cuña: el arco s.", hint:"s = r × θ, con θ en radianes."},
+  {name:"Del hilo al ángulo", gen:genDelArco, rondas:3, dial:true, ejemplo:"s = 5,24 cm y r = 5 cm: θ = 1,047 rad = 60°.", mech:"Te dan el hilo y el radio. Despeja el ángulo y pásalo a grados.", hint:"θ = s ÷ r da radianes; × 180 ÷ π los vuelve grados."},
+  {name:"El botón y la trenza", gen:() => pick([genBoton, genVuelta])(), rondas:3, ejemplo:"si una vuelta pidió 20 cm y la trenza mide 1 cm de ancho, la siguiente pide 20 + 6,28 = 26,3 cm.", mech:"Como en Tuchín: el botón cierra con ocho quiebres, y cada vuelta de trenza pide más largo que la anterior.", hint:"el botón cierra en 360°; cuando el radio crece un ancho de trenza, la vuelta crece 2π por ese ancho."},
+  {name:"El aro y los tramos", gen:() => pick([genRadio, genPuntadas])(), rondas:3, ejemplo:"n = 6 y s = 10,47 cm: θ = 1,047 rad, r = 10,47 ÷ 1,047 = 10 cm.", mech:"Conoces el hilo de cada cuña. A veces falta el radio del aro y a veces, cuántos tramos dan la vuelta.", hint:"de s = r × θ sale r = s ÷ θ; y todo el borde mide 2π × r."},
+  {name:"Encargos con reloj", gen:() => pick([() => genGrados([5, 7, 8, 9, 10, 12, 15]), genCuantas, genRadianes, genArco, genBoton])(), rondas:3, limite:75, sinPista:true, mech:"Encargos mezclados y con reloj: 75 segundos por encargo.", hint:"primero mira qué te dan y qué falta: n, θ, r o s."},
+  {name:"El gran rosetón", gen:() => pick([() => genGrados([7, 11, 13, 16]), genRadianes, genArco, genDelArco, genPuntadas, genRadio, genVuelta])(), rondas:3, limite:60, jefe:true, sinPista:true, mech:"<b>Jefe final:</b> el gran rosetón de la ExpoLIVIMA. Llegan encargos de todos los tipos y tienes 60 segundos para cada uno.", hint:"θ = 360 ÷ n, radianes = grados × π ÷ 180, s = r × θ. Con eso se despeja todo."}
+];
+
+// ---------------- Canvas ----------------
+const cv = $("ycv"), g = cv.getContext("2d");
+const stageEl = $("yStage");
+let LW = 960, LH = 560, RS = 1;
+const DPR = Math.min(2, window.devicePixelRatio || 1);
+let GEO = null;
+function resize(){
+  const ancho = stageEl.clientWidth || 720;
+  if(ancho < 600){ LW = 560; LH = 640; } else { LW = 960; LH = 560; }
+  // en celular el dibujo no pasa del 42 % del alto de la pantalla: la pregunta tiene que verse al mismo tiempo
+  const cw = ancho < 600 ? Math.min(ancho, innerHeight*0.42*LW/LH) : ancho;
+  cv.style.margin = "0 auto";
+  const ch = cw*LH/LW;
+  cv.style.width = cw + "px"; cv.style.height = ch + "px";
+  cv.width = Math.round(cw*DPR); cv.height = Math.round(ch*DPR);
+  RS = cv.width/LW;
+  const movil = LW < 900;
+  GEO = {movil, font: movil ? 26 : 22, area: movil ? {x:100, y:96, w:440, h:500} : {x:150, y:80, w:740, h:430}};
+}
+window.addEventListener("resize", ()=>{ resize(); });
+
+// ---------------- Sonido ----------------
+let AC = null;
+function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC = null; } } if(AC && AC.state === "suspended") AC.resume(); return AC; }
+function tone(f, dur, type, vol, when, f2){
+  if(!$("yOptSound").checked) return;
+  const ac = audio(); if(!ac) return;
+  const t0 = ac.currentTime + (when||0), o = ac.createOscillator(), gn = ac.createGain();
+  o.type = type||"sine"; o.frequency.setValueAtTime(f, t0);
+  if(f2) o.frequency.exponentialRampToValueAtTime(f2, t0+dur);
+  gn.gain.setValueAtTime(vol||0.1, t0); gn.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+  o.connect(gn); gn.connect(ac.destination); o.start(t0); o.stop(t0+dur+0.02);
+}
+const SFX = {
+  tick:()=>tone(1200,.03,"square",.025),
+  grab:()=>tone(660,.07,"triangle",.06),
+  ok:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.15,"triangle",.11,i*.07)),
+  meh:()=>{ tone(440,.14,"triangle",.08); tone(392,.2,"triangle",.07,.12); },
+  wrong:()=>{ tone(220,.16,"square",.08); tone(170,.22,"square",.07,.1); },
+  beep:()=>tone(880,.1,"sine",.1),
+  end:()=>[523,659,784].forEach((f,i)=>tone(f,.18,"triangle",.12,i*.1)),
+  star:(i)=>tone(880+i*220,.2,"triangle",.12,i*.25)
+};
+
+// ---------------- Estado ----------------
+let G = null;      // partida del nivel
+let C = null;      // encargo en curso
+function level(){ return LEVELS[G.lv-1]; }
+
+function openMap(){
+  G = null; C = null; hideAll(); $("fPanel").hidden = true;
+  if(!PLAYER){ $("yOvReg").classList.remove("hide"); return; }
+  renderMap(); $("yOvMap").classList.remove("hide");
+  $("yMissText").textContent = "Taller abierto"; $("yMissHint").textContent = "Elige un nivel en el mapa.";
+  ["yScore","yCombo","yLevel","yPrec"].forEach((id,i)=>$(id).textContent = ["0","x1","-","-"][i]);
+}
+function renderMap(){
+  const box = $("yLevels"); box.innerHTML = "";
+  LEVELS.forEach((L,i)=>{
+    const n = i+1, open = n <= P.unlocked, st = P.stars[n] || 0;
+    const b = document.createElement("button");
+    b.className = "lv" + (open ? "" : " locked") + (L.jefe ? " boss" : "");
+    b.innerHTML = '<span class="n">' + n + '</span><span class="nm">' + L.name + '</span><span class="st">' +
+      (open ? "★".repeat(st) + '<i>' + "★".repeat(3-st) + '</i>' : "bloqueado") + '</span>';
+    b.setAttribute("aria-label", "Nivel " + n + ": " + L.name + (open ? ", " + st + " estrellas" : ", bloqueado"));
+    if(open) b.onclick = ()=>{ audio(); startLevel(n); }; else b.disabled = true;
+    box.appendChild(b);
+  });
+  $("yMapStars").textContent = totalStars() + " de 30 estrellas";
+}
+function startLevel(n){
+  G = {state:"brief", lv:n, ronda:0, score:0, racha:0, precs:[], rondas:[], practice:$("yOptHelp").checked, stamp:null};
+  C = null; hideAll(); showBrief(); updateSide();
+  const L = level();
+  $("yMissText").textContent = "Nivel " + n + ": " + L.name;
+  $("yMissHint").textContent = L.limite ? L.limite + " s por encargo" : "Sin reloj";
+  setTip("Nivel " + n + ": " + L.name + ". " + L.mech.replace(/<[^>]+>/g,""), "");
+}
+function showBrief(){
+  const L = level();
+  $("yBriefRes").innerHTML = '<h3 style="font-size:26px">Nivel ' + G.lv + ': ' + L.name + '</h3><div class="res">' + L.mech + '</div>';
+  $("yBriefRules").innerHTML = ["1. Lee qué datos trae el encargo y qué falta", "2. Calcula: θ = 360° ÷ n, radianes y s = r × θ", "3. Gira la cuña o escribe tu resultado", "4. Toca Tejer el rosetón y mira si cierra"].map(t => "<span>" + t + "</span>").join("");
+  $("yBriefK").textContent = "Nivel " + G.lv + ", " + L.rondas + " encargos" + (L.limite ? ", " + L.limite + " s por encargo" : "");
+  $("yBriefH").textContent = "Pista de Arte: " + L.hint + (L.ejemplo ? " Ejemplo: " + L.ejemplo : "");
+  $("yOvBrief").classList.remove("hide"); G.state = "brief";
+}
+function beginPlay(){ audio(); $("yOvBrief").classList.add("hide"); nextCase(); }
+
+function nextCase(){
+  const L = level();
+  G.ronda++;
+  C = L.gen(); C.t = 0; C.checked = false; C.prec = null; C.tocado = false; C.tejer = null;
+  G.state = "play"; SFX.beep();
+  $("fPanel").hidden = false; $("fFeed").innerHTML = "";
+  $("fCheck").textContent = C.tipo === "vuelta" ? "Coser la vuelta" : C.tipo === "boton" ? "Cerrar el botón" : "Tejer el rosetón";
+  $("fRound").textContent = "Encargo " + G.ronda + " de " + L.rondas;
+  $("yMissText").textContent = C.prenda.charAt(0).toUpperCase() + C.prenda.slice(1);
+  $("yMissHint").textContent = "Para " + C.quien;
+  renderPanel(); updateSide(); resize();
+}
+
+// ---------------- Panel del encargo ----------------
+function renderPanel(){
+  const L = level(), items = $("fItems"); items.innerHTML = "";
+  const m = document.createElement("div"); m.className = "fmision";
+  m.innerHTML = '<div class="fq">' + C.pregunta + '</div><div class="fp">' + C.pide + ' <span class="fquien">Es para ' + C.prenda + ', encargo ' + deQuien(C.quien) + '.</span></div>' +
+    (L.sinPista ? '' : Pista.html(C, L.hint, C.pista));
+  items.appendChild(m);
+  const viva = document.createElement("div"); viva.className = "fmedidor"; viva.id = "fViva"; items.appendChild(viva);
+  $("fSusp").innerHTML = ""; $("fSel").innerHTML = ""; $("fSel").style.display = "none";
+  const adj = $("fAdj"); adj.innerHTML = ""; adj.className = "fadj prows";
+  const p = C.p;
+  const row = document.createElement("div"); row.className = "prow";
+  row.innerHTML = '<label for="pin_val">' + p.nom + '</label><div class="pctl">' +
+    '<button type="button" class="btn" data-d="-1" aria-label="Restar ' + fmt(p.paso, p.dec) + '">−</button>' +
+    '<input id="pin_val" type="text" inputmode="decimal" autocomplete="off" placeholder="?">' +
+    '<button type="button" class="btn" data-d="1" aria-label="Sumar ' + fmt(p.paso, p.dec) + '">+</button>' +
+    '<span class="pu">' + p.unidad.trim() + '</span></div>';
+  const inp = row.querySelector("input");
+  inp.addEventListener("input", ()=>{
+    const v = parseFloat(inp.value.replace(",", "."));
+    if(isFinite(v) && !C.checked){ p.val = clamp(v, p.min, p.max); C.tocado = true; updateLive(); }
+  });
+  inp.addEventListener("keydown", e => { e.stopPropagation(); if(e.key === "Enter") revisar(); });
+  row.querySelectorAll("button").forEach(b => b.onclick = ()=>{ audio(); ajustar(p.paso*(+b.dataset.d)); });
+  adj.appendChild(row);
+  updateLive();
+}
+function updateLive(){
+  if(!C) return;
+  const inp = $("pin_val");
+  if(inp && document.activeElement !== inp) inp.value = C.tocado ? fmt(C.p.val, C.p.dec) : "";
+  const viva = $("fViva");
+  if(C.checked){ viva.innerHTML = ""; return; }
+  if(G.practice && C.tocado){
+    viva.innerHTML = '<div class="mtxt">Modo práctica: con tu valor, las cuñas sumarían <b>' + fmt(sumaTejida(C), 1) + '°</b> (meta: 360°).</div>';
+    return;
+  }
+  const como = usaDial() && C.tipo !== "radianes" ? "Calcula y gira la cuña naranja hasta tu resultado, o escríbelo" :
+               usaDial() ? "Calcula y gira la cuña naranja, o escribe los radianes" : "Calcula y escribe tu resultado";
+  viva.innerHTML = '<div class="mtxt">' + como + '. El telar solo teje cuando entregas: ahí ves si cierra.</div>';
+}
+function ajustar(delta){
+  if(!C || C.checked || G.state !== "play") return;
+  const p = C.p, factor = Math.pow(10, p.dec);
+  const nuevo = clamp(Math.round((p.val + delta)*factor)/factor, p.min, p.max);
+  C.tocado = true;
+  if(nuevo !== p.val){ p.val = nuevo; SFX.tick(); }
+  updateLive();
+}
+
+// ---------------- Entregar un encargo: el telar teje ----------------
+const PASO_TEJIDO = 0.11, TEJIDO_MAX = 1.6;   // segundos entre cuña y cuña; un rosetón de muchas cuñas no tarda más de 1,6 s
+function revisar(){
+  if(!C || G.state !== "play") return;
+  if(C.checked){ if(G.ronda < level().rondas) nextCase(); else finishLevel(); return; }
+  C.checked = true;
+  const secs = C.t, ev = evaluar(C), prec = ev.prec;
+  C.prec = prec;
+  const t = C.tejido(C.p.val);
+  const veces = clamp(t.veces, 0, 60);
+  C.tejer = {t0: performance.now(), veces, ang: t.ang, total: t.veces*t.ang*A_GRADOS, paso: Math.min(PASO_TEJIDO, TEJIDO_MAX/Math.max(1, veces))};
+  if(prec >= UMBRAL_DOS) C.album.forEach(anotar);
+  const mult = 1 + Math.min(2, G.racha);
+  const bonoTiempo = Math.max(0, Math.round((45 - secs)*2));
+  const pts = Pista.puntos(C, Math.round(prec*10*mult) + (prec >= UMBRAL_PASA ? bonoTiempo : 0));
+  G.score += pts; G.precs.push(prec);
+  G.racha = prec >= UMBRAL_TRES ? G.racha + 1 : 0;
+  G.rondas.push({name:"Encargo " + G.ronda, prec});
+  prec >= UMBRAL_TRES ? SFX.ok() : prec >= UMBRAL_PASA ? SFX.meh() : SFX.wrong();
+  const dif = C.tejer.total - 360;
+  // en los encargos de la trenza no hay cuñas: se habla de quiebres o de la vuelta
+  const cierre = C.tipo === "vuelta" ? (Math.abs(dif) < 1 ? "La trenza da la vuelta completa." : dif < 0 ? "La trenza no alcanza a dar la vuelta." : "Sobra trenza: se monta sobre sí misma.") :
+    C.tipo === "boton" && Math.abs(dif) < 1 ? "Con eso el botón da los 360° y cierra." : Math.abs(dif) < 1 ? "Las cuñas suman " + fmt(C.tejer.total, 1) + "°: el rosetón cierra." :
+    dif < 0 ? "Las cuñas suman " + fmt(C.tejer.total, 1) + "°: queda un hueco de " + fmt(-dif, 1) + "°." :
+              "Las cuñas suman " + fmt(C.tejer.total, 1) + "°: se montan " + fmt(dif, 1) + "° de más.";
+  $("fFeed").innerHTML = "<b>Precisión del encargo: " + prec + " %</b> (+" + pts + " puntos" + Pista.nota(C) + ")<br>" + ev.lineas.join("<br>") + "<br>" + cierre;
+  $("fCheck").textContent = G.ronda < level().rondas ? "Siguiente encargo" : "Ver el resultado del nivel";
+  setTip(prec >= UMBRAL_TRES ? "¡Cierra exacto! La última cuña llegó justo a la primera." :
+         "Mira el rosetón: el aro verde es la vuelta exacta de 360°, y en rojo o morado ves lo que faltó o sobró.", prec >= UMBRAL_TRES ? "good" : "warn");
+  updateLive(); updateSide();
+}
+
+function finishLevel(){
+  G.state = "result"; SFX.end(); $("fPanel").hidden = true;
+  const n = G.lv;
+  const p = Math.round(G.precs.reduce((a,b)=>a+b,0)/G.precs.length);
+  const passed = p >= UMBRAL_PASA;
+  G.passed = passed; G.prec = p; G.stamp = stampNow();
+  let stars = !passed ? 0 : p >= UMBRAL_TRES ? 3 : p >= UMBRAL_DOS ? 2 : 1;
+  if(G.practice && stars > 1) stars = 1;
+  let note = "";
+  if(passed){
+    if(n < 10 && P.unlocked < n+1){ P.unlocked = n+1; note = "Desbloqueaste el nivel " + (n+1) + ". "; }
+    P.stars[n] = Math.max(P.stars[n]||0, stars);
+    if(!G.practice && G.score > (P.best[n]||0)){ P.best[n] = G.score; note += "¡Nuevo récord del nivel!"; }
+  }
+  saveP();
+  if(G.practice) note += (note ? " " : "") + "Modo práctica: el nivel cuenta, pero con 1 estrella como máximo.";
+  $("yResTitle").textContent = passed ? "¡Nivel " + n + " superado!" : "Nivel " + n + ": casi lo logras";
+  $("yStars").innerHTML = [0,1,2].map(i=>'<span class="' + (i < stars ? "on" : "") + '">★</span>').join("");
+  [0,1,2].slice(0,stars).forEach(i=>SFX.star(i));
+  $("yOvScore").textContent = G.score;
+  $("yOvStats").innerHTML = "Precisión del nivel: <b>" + p + " %</b>." + (passed ? "" : " Necesitas " + UMBRAL_PASA + " % para pasar.");
+  $("yOvBars").innerHTML = G.rondas.map(x=>{
+    const col = x.prec >= UMBRAL_TRES ? "#7CFF4F" : x.prec >= UMBRAL_PASA ? "#FFA24A" : "#FF5A4A";
+    return '<div class="r"><span>' + x.name + '</span><div class="bar"><i style="width:' + x.prec + '%;background:' + col + ';box-shadow:0 0 8px ' + col + '"></i></div><span class="v">' + x.prec + ' %</span></div>';
+  }).join("");
+  $("yOvRecord").textContent = note;
+  $("yBtnNext").style.display = (passed && n < 10) ? "" : "none";
+  $("yBtnRetry").textContent = passed ? "Repetir" : "Intentar de nuevo";
+  if(n === 10 && passed){ $("yBadge").classList.add("on"); P.insignia = true; saveP(); }
+  $("yBtnCard").style.display = passed ? "" : "none";
+  $("yCardNote").textContent = passed ? "Tu tarjeta personal de este nivel ya está lista." : "Supera el nivel para ganar tu tarjeta personal.";
+  hideAll(); $("yOvOver").classList.remove("hide");
+  setTip(passed ? "Mira tu cuaderno del tejedor abajo: ahí quedan las reglas que ya dominas." : "Repasa la pista de Arte y vuelve a intentarlo: los encargos cambian en cada partida.", passed ? "good" : "warn");
+  updateSide();
+}
+function togglePause(){
+  if(!G) return;
+  if(G.state === "play"){ G.state = "paused"; $("yOvPause").classList.remove("hide"); }
+  else if(G.state === "paused"){ G.state = "play"; $("yOvPause").classList.add("hide"); }
+}
+function hideAll(){ ["yOvReg","yOvMap","yOvBrief","yOvPause","yOvOver"].forEach(id=>$(id).classList.add("hide")); }
+
+// ---------------- Dibujo ----------------
+function rr(ctx, x, y, w, h, r){ ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
+function text(t, x, y, color, size, align, bold){
+  g.fillStyle = color; g.font = (bold === false ? "600 " : "700 ") + (size || GEO.font) + "px Segoe UI, Arial, sans-serif";
+  g.textAlign = align || "left"; g.textBaseline = "middle"; g.fillText(t, x, y);
+}
+function glow(color, blur){ g.shadowColor = color; g.shadowBlur = blur; }
+function dashed(x, y, w, h, color){ g.save(); g.setLineDash([10, 7]); g.strokeStyle = color; g.lineWidth = 3; glow(color, 8); g.strokeRect(x, y, w, h); g.restore(); }
+function drawBg(){
+  const gr = g.createLinearGradient(0, 0, 0, LH); gr.addColorStop(0, "#0E2141"); gr.addColorStop(1, "#081329");
+  g.fillStyle = gr; g.fillRect(0, 0, LW, LH);
+  // papel milimetrado del taller, en neón muy tenue
+  g.strokeStyle = "rgba(111,168,255,.07)"; g.lineWidth = 1;
+  for(let x=0; x<LW; x+=24){ g.beginPath(); g.moveTo(x, 0); g.lineTo(x, LH); g.stroke(); }
+  for(let y=0; y<LH; y+=24){ g.beginPath(); g.moveTo(0, y); g.lineTo(LW, y); g.stroke(); }
+}
+// escala para que el dibujo (en cm) quepa en el área
+function encajar(w, h){ const A = GEO.area, s = Math.min(A.w/w, A.h/h); return {s, x0: A.x + (A.w - w*s)/2, y0: A.y + (A.h - h*s)/2}; }
+const COLOR = {obj:"#33E0D6", fill:"rgba(51,224,214,.14)", ideal:"#7CFF4F", txt:"#E8FFFD", muted:"#9FB3D1", acc:"#FFA24A", mor:"#C38BFF", err:"#FF5A4A"};
+// colores de las cuñas tejidas: cian, naranja y morado neón, alternados como hilos
+const HILOS_NEON = ["rgba(51,224,214,.55)", "rgba(255,162,74,.55)", "rgba(195,139,255,.55)"];
+function usaDial(){ return C && (C.tipo === "grados" || C.tipo === "radianes" || C.tipo === "delarco"); }
+function telar(){
+  return GEO.movil ? {cx: 280, cy: 372, R: 196, dx: 28, dy: 88, paso: 38} : {cx: 360, cy: 300, R: 210, dx: 640, dy: 150, paso: 44};
+}
+// ángulos del telar: 0 es arriba (las 12) y crecen en el sentido del reloj
+function polar(T, a, r){ return [T.cx + Math.sin(a)*r, T.cy - Math.cos(a)*r]; }
+function cunaNeon(T, a0, a1, r, fill, stroke, ancho){
+  g.beginPath(); g.moveTo(T.cx, T.cy); g.arc(T.cx, T.cy, r, a0 - Math.PI/2, a1 - Math.PI/2); g.closePath();
+  if(fill){ g.fillStyle = fill; g.fill(); }
+  if(stroke){ g.strokeStyle = stroke; g.lineWidth = ancho || 3; g.stroke(); }
+}
+function arcoNeon(T, a0, a1, r, color, ancho, dash){
+  g.save(); if(dash) g.setLineDash(dash); glow(color, 10); g.strokeStyle = color; g.lineWidth = ancho; g.lineCap = "round";
+  g.beginPath(); g.arc(T.cx, T.cy, r, a0 - Math.PI/2, a1 - Math.PI/2); g.stroke(); g.restore();
+}
+function rayo(T, a, r, color, ancho){ const [x, y] = polar(T, a, r); g.strokeStyle = color; g.lineWidth = ancho; g.beginPath(); g.moveTo(T.cx, T.cy); g.lineTo(x, y); g.stroke(); }
+
+// valor del jugador convertido a ángulo de la cuña (solo para los encargos que se giran con el dial)
+function anguloDelValor(){ return C.p.unidad.trim() === "rad" ? C.p.val : C.p.val/A_GRADOS; }
+function etiquetaIncognita(){
+  const [nom] = C.incog.split(" = ");
+  return C.tocado || C.checked ? nom + " = " + fmt(C.p.val, C.p.dec) + C.p.unidad : C.incog;
+}
+function drawDatos(T){
+  let y = T.dy;
+  const lista = C.datos.concat([etiquetaIncognita()]);
+  if(GEO.movil){
+    // en celular los datos van en una fila arriba del telar
+    const ancho = (LW - 2*T.dx)/lista.length;
+    lista.forEach((d, i) => text(d, T.dx + ancho*(i + 0.5), y, i === lista.length - 1 ? COLOR.acc : COLOR.txt, GEO.font - 2, "center"));
+    return;
+  }
+  text("Datos del encargo", T.dx, y - 44, COLOR.muted, GEO.font - 4, "left", false);
+  lista.forEach((d, i) => { text(d, T.dx, y + i*T.paso, i === lista.length - 1 ? COLOR.acc : COLOR.txt, GEO.font + 4, "left"); });
+}
+function drawEsperando(T){
+  if(usaDial()){
+    const a = anguloDelValor();
+    rayo(T, 0, T.R, COLOR.obj, 3);
+    if(C.tocado || a > 0){
+      cunaNeon(T, 0, a, T.R, "rgba(255,162,74,.22)", null);
+      g.save(); glow(COLOR.acc, 12); rayo(T, a, T.R, COLOR.acc, 5); g.restore();
+      arcoNeon(T, 0, a, T.R*0.24, COLOR.acc, 4);
+      const [hx, hy] = polar(T, a, T.R);
+      g.save(); g.fillStyle = "#0B1A33"; g.strokeStyle = COLOR.acc; g.lineWidth = 4; glow(COLOR.acc, 14);
+      g.beginPath(); g.arc(hx, hy, 18, 0, Math.PI*2); g.fill(); g.stroke(); g.restore();
+      text("↻", hx, hy + 1, COLOR.acc, 22, "center");
+      if(!C.tocado){ const [tx, ty] = polar(T, a + 0.32, T.R + 40); text("gira", tx, ty, COLOR.acc, GEO.font - 6, "center", false); }
+    }
+  } else if(C.tipo === "cuantas"){
+    const a = C.th/A_GRADOS;
+    cunaNeon(T, 0, a, T.R, COLOR.fill, COLOR.obj, 3);
+    const [tx, ty] = polar(T, a/2, T.R*0.62); text(C.th + "°", tx, ty, COLOR.txt, GEO.font, "center");
+  } else if(C.tipo === "arco" || C.tipo === "radio"){
+    const a = VUELTA/C.n;
+    cunaNeon(T, 0, a, T.R, COLOR.fill, COLOR.obj, 3);
+    if(C.tipo === "arco"){ arcoNeon(T, 0, a, T.R, COLOR.acc, 6, [10, 8]); const [tx, ty] = polar(T, a/2, T.R + 34); text("s", tx, ty, COLOR.acc, GEO.font + 2, "center"); }
+    else { g.save(); glow(COLOR.acc, 10); rayo(T, 0, T.R, COLOR.acc, 6); g.restore(); const [tx, ty] = polar(T, 0, T.R*0.5); text("r", tx - 18, ty, COLOR.acc, GEO.font + 2, "center"); }
+  } else if(C.tipo === "boton"){
+    // los ocho quiebres del aprendiz, uno tras otro: el hueco queda a la vista
+    const a = C.a/A_GRADOS;
+    for(let k = 0; k < QUIEBRES; k++) cunaNeon(T, k*a, (k + 1)*a, T.R, HILOS_NEON[k % 2 ? 1 : 0], "rgba(232,255,253,.7)", 2);
+    arcoNeon(T, QUIEBRES*a, VUELTA, T.R + 2, COLOR.err, 8);
+    const [tx, ty] = polar(T, (QUIEBRES*a + VUELTA)/2, T.R + 40); text("?", tx, ty, COLOR.err, GEO.font + 6, "center");
+  } else if(C.tipo === "vuelta"){
+    // la vuelta ya cosida y, por fuera, la que sigue
+    const paso = T.R/(C.k + 1);
+    for(let k = 1; k <= C.k; k++){ g.strokeStyle = k % 2 ? "rgba(232,255,253,.75)" : "rgba(255,162,74,.55)"; g.lineWidth = paso*0.72; g.beginPath(); g.arc(T.cx, T.cy, paso*(k - 0.45), 0, Math.PI*2); g.stroke(); }
+    arcoNeon(T, 0, VUELTA, paso*(C.k + 0.55), COLOR.acc, 5, [12, 9]);
+    text("vuelta " + (C.k + 1), T.cx, T.cy - T.R - 22, COLOR.acc, GEO.font - 2, "center");
+  } else if(C.tipo === "puntadas"){
+    // un tramo de hilo dibujado sin escala: no delata cuántos caben
+    arcoNeon(T, -0.35, 0.35, T.R, COLOR.obj, 7);
+    const [tx, ty] = polar(T, 0, T.R + 34); text("s", tx, ty, COLOR.obj, GEO.font + 2, "center");
+    g.save(); g.setLineDash([6, 6]); g.strokeStyle = "rgba(51,224,214,.6)"; g.lineWidth = 2; g.beginPath(); g.moveTo(T.cx, T.cy); g.lineTo(T.cx + T.R, T.cy); g.stroke(); g.restore();
+    text("r", T.cx + T.R/2, T.cy - 18, COLOR.obj, GEO.font + 2, "center");
+  }
+}
+function drawTejido(T){
+  const tj = C.tejer, pasado = (performance.now() - tj.t0)/1000;
+  const listas = Math.min(tj.veces, Math.floor(pasado/tj.paso) + 1);
+  for(let k = 0; k < listas; k++){
+    const a0 = k*tj.ang, a1 = a0 + tj.ang;
+    cunaNeon(T, a0, a1, T.R, HILOS_NEON[k % 3], "rgba(232,255,253,.7)", 2);
+  }
+  if(listas < tj.veces){ if(listas !== C.ultimaCuna){ C.ultimaCuna = listas; SFX.tick(); } return; }
+  // el tejido terminó: el aro verde es la vuelta exacta; lo que falta va en rojo y lo que sobra en morado
+  const total = tj.veces*tj.ang, fin = Math.min(total, VUELTA*1.5);
+  arcoNeon(T, 0, VUELTA, T.R + 16, COLOR.ideal, 3, [10, 8]);
+  const dif = total*A_GRADOS - 360;
+  if(Math.abs(dif) < 1){ text("¡Cierra exacto!", T.cx, T.cy, COLOR.ideal, GEO.font + 4, "center"); }
+  else if(dif < 0){ arcoNeon(T, total, VUELTA, T.R + 2, COLOR.err, 9); const [tx, ty] = polar(T, (total + VUELTA)/2, T.R + 44); text("hueco " + fmt(-dif, 1) + "°", tx, ty, COLOR.err, GEO.font - 2, "center"); }
+  else { arcoNeon(T, VUELTA, fin, T.R + 2, COLOR.mor, 9); const [tx, ty] = polar(T, Math.min(fin, VUELTA + 0.6), T.R + 46); text("sobran " + fmt(dif, 1) + "°", tx, ty, COLOR.mor, GEO.font - 2, "center"); }
+}
+function drawHUD(){
+  const L = level();
+  text(C.prenda.charAt(0).toUpperCase() + C.prenda.slice(1), 16, 28, "#E8FFFD", GEO.font, "left");
+  if(L.limite && !C.checked){
+    const rest = Math.max(0, L.limite - C.t);
+    text(Math.ceil(rest) + " s", LW - 16, 28, rest < 10 ? "#FF5A4A" : "#FFA24A", GEO.font + 4, "right");
+  }
+}
+function drawIdle(){
+  const T = telar();
+  for(let k = 0; k < 8; k++) cunaNeon(T, k*VUELTA/8, (k + 1)*VUELTA/8, T.R*0.7, HILOS_NEON[k % 3], "rgba(232,255,253,.5)", 2);
+  text("El giro exacto", LW/2, 48, "#E8FFFD", GEO.font + 10, "center");
+  text("Elige un nivel en el mapa", LW/2, LH - 30, "#9FB3D1", GEO.font, "center", false);
+}
+function draw(){
+  if(!GEO) resize();
+  g.setTransform(RS, 0, 0, RS, 0, 0);
+  drawBg();
+  if(!G || !C){ drawIdle(); return; }
+  const T = telar();
+  // el aro del telar y su centro
+  g.strokeStyle = "rgba(51,224,214,.35)"; g.lineWidth = 2; g.beginPath(); g.arc(T.cx, T.cy, T.R, 0, Math.PI*2); g.stroke();
+  if(C.checked && C.tejer) drawTejido(T); else drawEsperando(T);
+  g.fillStyle = COLOR.txt; g.beginPath(); g.arc(T.cx, T.cy, 6, 0, Math.PI*2); g.fill();
+  drawDatos(T);
+  drawHUD();
+}
+
+// ---------------- Girar la cuña con el dedo o el ratón ----------------
+function toLogical(e){ const r = cv.getBoundingClientRect(); return [(e.clientX - r.left)*LW/r.width, (e.clientY - r.top)*LH/r.height]; }
+let girando = false;
+function girarHacia(e){
+  if(!C || C.checked || G.state !== "play" || !usaDial()) return;
+  const [x, y] = toLogical(e), T = telar();
+  let a = Math.atan2(x - T.cx, -(y - T.cy));
+  if(a < 0) a += VUELTA;
+  const p = C.p, enRad = p.unidad.trim() === "rad", factor = Math.pow(10, p.dec);
+  const v = clamp(Math.round((enRad ? a : a*A_GRADOS)*factor)/factor, p.min, p.max);
+  if(v !== p.val){ p.val = v; if(!C.tocado) C.tocado = true; }
+  updateLive();
+}
+cv.addEventListener("pointerdown", e=>{
+  if(!C || C.checked || !G || G.state !== "play") return;
+  if(!usaDial()){ e.preventDefault(); const inp = $("pin_val"); if(inp){ inp.focus(); inp.scrollIntoView({block:"nearest"}); } return; }
+  e.preventDefault(); audio(); girando = true;
+  try{ cv.setPointerCapture(e.pointerId); }catch(err){ /* sin captura, el giro sigue con pointermove */ }
+  SFX.grab(); C.tocado = true; girarHacia(e);
+});
+cv.addEventListener("pointermove", e=>{ if(girando) girarHacia(e); });
+["pointerup","pointercancel","lostpointercapture"].forEach(ev => cv.addEventListener(ev, ()=>{ girando = false; }));
+
+// ---------------- Lado: puntos y ayuda ----------------
+function bump(e){ e.classList.remove("bump"); void e.offsetWidth; e.classList.add("bump"); }
+function setVal(id, v){ const e = $(id); if(e.textContent !== String(v)){ e.textContent = v; bump(e); } }
+function updateSide(){
+  if(!G) return;
+  setVal("yScore", G.score); setVal("yCombo", "x" + (1 + Math.min(2, G.racha))); setVal("yLevel", G.lv + "/10");
+  const p = G.precs.length ? Math.round(G.precs.reduce((a,b)=>a+b,0)/G.precs.length) : null;
+  setVal("yPrec", p === null ? "-" : p + "%");
+}
+function setTip(html, kind){ $("yTip").className = "tip" + (kind ? " " + kind : ""); $("yTipText").innerHTML = html; }
+
+// ---------------- Cuaderno del tejedor ----------------
+const CUADERNO = [
+  {k:"grados", fx:"θ = 360° ÷ n", t:"El ángulo central", n:"8 cuñas: 360 ÷ 8 = 45°"},
+  {k:"cuantas", fx:"n = 360° ÷ θ", t:"Cuántas cuñas caben", n:"cuña de 40°: caben 9"},
+  {k:"radianes", fx:"θ = 2π ÷ n", t:"El ángulo en radianes", n:"6 cuñas: 1,047 rad"},
+  {k:"arco", fx:"s = r × θ", t:"El hilo del borde", n:"r = 10 cm, θ = 1,047: s = 10,47 cm"},
+  {k:"delarco", fx:"θ = s ÷ r", t:"Del hilo al ángulo", n:"s = 5,24, r = 5: 1,047 rad = 60°"},
+  {k:"puntadas", fx:"n = 2πr ÷ s", t:"Tramos que dan la vuelta", n:"borde de 62,8 cm en tramos de 10,47: 6"},
+  {k:"radio", fx:"r = s ÷ θ", t:"El aro justo", n:"s = 10,47, θ = 1,047: r = 10 cm"},
+  {k:"vuelta", fx:"+ 2π × ancho", t:"La trenza que crece", n:"trenza de 1 cm: 6,28 cm más por vuelta"}
+];
+function anotar(k){ if(!P.cuaderno[k]){ P.cuaderno[k] = 1; saveP(); renderAlbum(k); } }
+function renderAlbum(fresh){
+  const box = $("yAlbum"); box.innerHTML = "";
+  let got = 0;
+  CUADERNO.forEach(a=>{
+    const has = !!P.cuaderno[a.k]; if(has) got++;
+    const c = document.createElement("div");
+    c.className = "ycard" + (has ? "" : " locked") + (fresh === a.k ? " fresh" : "");
+    c.innerHTML = '<div class="fx">' + (has ? a.fx : "?") + '</div><div class="t">' + (has ? a.t : "Regla por descubrir") + '</div><div class="n">' + (has ? a.n : "Úsala bien en un encargo") + '</div>';
+    box.appendChild(c);
+  });
+  $("yAlbumCount").textContent = got + " de " + CUADERNO.length + " reglas";
+  $("yAlbumBar").style.width = (100*got/CUADERNO.length) + "%";
+  $("yBadge").classList.toggle("on", !!P.insignia);
+}
+
+// ---------------- Tarjeta descargable ----------------
+function downloadCard(){
+  if(!G || !G.passed || !PLAYER) return;
+  const name = PLAYER.name, grupo = PLAYER.grupo, pts = G.score, stamp = G.stamp;
+  const code = makeCode(GAME_ID, name, grupo, pts, stamp);
+  const out = document.createElement("canvas"); out.width = 1000; out.height = 1200;
+  const x = out.getContext("2d");
+  const bg = x.createLinearGradient(0,0,0,1200); bg.addColorStop(0,"#15305C"); bg.addColorStop(1,"#081329");
+  x.fillStyle = bg; x.fillRect(0,0,1000,1200);
+  ["#4A9B2E","#1F8A8A","#1B3A6B","#D9701A","#6B3FA0"].forEach((c,i)=>{ x.fillStyle = c; x.fillRect(i*200, 0, 200, 12); });
+  x.textAlign = "center";
+  x.fillStyle = "#9FB3D1"; x.font = "600 18px Segoe UI, sans-serif"; x.fillText("LIVIMA, Expedición La Geometría del Giro, 10°", 500, 56);
+  x.fillStyle = "#FFA24A"; x.font = "700 15px Segoe UI, sans-serif"; x.fillText("Tarjeta personal e intransferible", 500, 86);
+  x.shadowColor = "#33E0D6"; x.shadowBlur = 16; x.fillStyle = "#E8FFFD"; x.font = "700 46px Georgia, serif"; x.fillText("El giro exacto", 500, 138);
+  x.shadowBlur = 0; x.fillStyle = "#fff"; x.font = "700 36px Georgia, serif"; x.fillText(name, 500, 190);
+  x.fillStyle = "#DDE8F7"; x.font = "600 22px Segoe UI, sans-serif"; x.fillText("Grado y grupo: " + grupo, 500, 226);
+  const st = "★".repeat(P.stars[G.lv]||0) + "☆".repeat(3-(P.stars[G.lv]||0));
+  x.fillStyle = "#7CFF4F"; x.font = "700 24px Segoe UI, sans-serif";
+  x.fillText("Superó el nivel " + G.lv + " (" + LEVELS[G.lv-1].name + ")  " + st, 500, 272);
+  x.fillStyle = "#DDE8F7"; x.font = "600 20px Segoe UI, sans-serif";
+  x.fillText("Puntos: " + pts + "   Precisión: " + G.prec + " %   Estrellas totales: " + totalStars() + " de 30", 500, 306);
+  LEVELS.forEach((L,i)=>{
+    const n = i+1, cx = 100 + (i%5)*200, cy = 372 + Math.floor(i/5)*92, s2 = P.stars[n]||0, open = n <= P.unlocked;
+    x.save(); x.fillStyle = "rgba(255,255,255,0.06)"; x.strokeStyle = open ? "rgba(51,224,214,0.6)" : "rgba(159,179,209,0.3)"; x.lineWidth = 2;
+    rr(x, cx-88, cy-34, 176, 76, 12); x.fill(); x.stroke();
+    x.fillStyle = "#fff"; x.font = "700 16px Segoe UI, sans-serif"; x.fillText("Nivel " + n, cx, cy-10);
+    x.font = "700 24px Segoe UI, sans-serif";
+    for(let k=0;k<3;k++){ x.fillStyle = k < s2 ? "#FFA24A" : "rgba(159,179,209,0.35)"; x.fillText("★", cx - 30 + k*30, cy + 24); }
+    x.restore();
+  });
+  x.fillStyle = "#33E0D6"; x.font = "700 18px Segoe UI, sans-serif"; x.fillText("Cuaderno del tejedor", 500, 560);
+  CUADERNO.forEach((a,i)=>{
+    // ocho reglas: cuatro arriba y cuatro abajo
+    const fila = i < 4 ? 0 : 1, enFila = 4, col = fila ? i - 4 : i;
+    const cx = 500 + (col - (enFila - 1)/2)*240, cy = 590 + fila*230, has = P.cuaderno[a.k];
+    x.save(); x.lineWidth = 2;
+    if(has){
+      x.fillStyle = "rgba(255,255,255,.07)"; x.strokeStyle = "rgba(124,255,79,.8)";
+      rr(x, cx - 112, cy, 224, 200, 14); x.fill(); x.stroke();
+      x.fillStyle = "#fff"; x.font = "800 25px Segoe UI, sans-serif"; x.fillText(a.fx, cx, cy + 80);
+      x.fillStyle = "#9FB3D1"; x.font = "600 16px Segoe UI, sans-serif"; x.fillText(a.t, cx, cy + 126);
+    } else {
+      x.strokeStyle = "rgba(159,179,209,.5)"; x.setLineDash([8,6]); rr(x, cx - 106, cy + 6, 212, 188, 12); x.stroke();
+      x.fillStyle = "rgba(159,179,209,.6)"; x.font = "700 40px Georgia, serif"; x.fillText("?", cx, cy + 112);
+    }
+    x.restore();
+  });
+  x.save(); x.strokeStyle = "rgba(255,162,74,0.7)"; x.lineWidth = 2; x.setLineDash([8,6]);
+  rr(x, 160, 1068, 680, 56, 12); x.stroke(); x.restore();
+  x.fillStyle = "#fff"; x.font = "600 19px Segoe UI, sans-serif";
+  x.fillText("Expedida el " + stamp + ".   Código de verificación: " + code, 500, 1103);
+  x.fillStyle = "#9FB3D1"; x.font = "italic 18px Georgia, serif"; x.fillText("\"Matemáticas que se ven, arte que se piensa\"", 500, 1170);
+  const a = document.createElement("a");
+  a.download = "tarjeta-giro-exacto-nivel" + G.lv + "-" + normTxt(name).replace(/[^a-z0-9 ]/g,"").replace(/ /g,"-") + ".png";
+  a.href = out.toDataURL("image/png"); a.click();
+}
+
+// ---------------- Teclado y botones ----------------
+// en la sala, el juego está activo siempre que la página se vea
+const activo = () => !document.hidden;
+window.addEventListener("keydown", e=>{
+  if(!activo() || !G) return;
+  if(e.target && e.target.tagName === "INPUT" && (e.target.type === "text" || e.target.type === "password")) return;
+  if(e.key === "p" || e.key === "P" || e.key === "Escape"){ if(G.state === "play" || G.state === "paused"){ e.preventDefault(); togglePause(); } return; }
+  if(G.state !== "play" || !C || C.checked) return;
+  const paso = e.shiftKey ? C.p.paso*10 : C.p.paso;
+  if(e.key === "ArrowRight" || e.key === "ArrowUp"){ e.preventDefault(); ajustar(paso); }
+  else if(e.key === "ArrowLeft" || e.key === "ArrowDown"){ e.preventDefault(); ajustar(-paso); }
+  else if(e.key === "Enter" && e.target === document.body){ revisar(); }
+});
+$("fCheck").onclick = ()=>{ audio(); revisar(); };
+$("yBtnGo").onclick = beginPlay;
+$("yBtnResume").onclick = togglePause;
+$("yBtnPause").onclick = togglePause;
+$("yBtnMapSide").onclick = ()=>{ openMap(); };
+$("yBtnQuit").onclick = ()=>{ openMap(); };
+$("yBtnMap").onclick = ()=>{ openMap(); };
+$("yBtnRetry").onclick = ()=>{ startLevel(G.lv); };
+$("yBtnNext").onclick = ()=>{ startLevel(Math.min(10, G.lv+1)); };
+$("yBtnCard").onclick = downloadCard;
+const KEY_HASH = "4ZM-QPW";
+function keyHash(k){ return makeCode("clave", k, "livima", 0, "docente"); }
+$("yBtnKey").onclick = ()=>{ const r = $("yKeyRow"); r.hidden = !r.hidden; $("yKeyMsg").textContent = ""; if(!r.hidden) $("yKeyIn").focus(); };
+function tryUnlock(){
+  if(keyHash($("yKeyIn").value) !== KEY_HASH){ $("yKeyMsg").textContent = "Clave incorrecta."; $("yKeyIn").value = ""; return; }
+  P.unlocked = 10; saveP(); $("yKeyIn").value = ""; $("yKeyRow").hidden = true; renderMap();
+}
+$("yBtnUnlock").onclick = tryUnlock;
+$("yKeyIn").addEventListener("keydown", e=>{ e.stopPropagation(); if(e.key === "Enter") tryUnlock(); });
+function register(){
+  const name = cleanName($("yRegName").value), grupo = String($("yRegGroup").value||"").trim();
+  const err = validPlayer(name, grupo);
+  $("yRegErr").textContent = err; if(err) return;
+  audio();
+  PLAYER = {name, grupo}; loadP(); renderAlbum();
+  $("yWho").innerHTML = "Jugando: <b>" + esc(name) + "</b>, " + esc(grupo);
+  setTip("¡Hola, " + esc(name.split(" ")[0]) + "! Soy Arte. Al taller llegan rosetones por encargo, y ninguno cierra a ojo: hay que calcular el giro. Elige un nivel.", "");
+  openMap();
+}
+$("yBtnReg").onclick = register;
+["yRegName","yRegGroup"].forEach(id=>$(id).addEventListener("keydown", e=>{ if(e.key === "Enter") register(); }));
+$("yBtnPlayer").onclick = ()=>{
+  G = null; C = null; PLAYER = null; P = {unlocked:1, stars:{}, best:{}, cuaderno:{}}; renderAlbum();
+  $("yRegName").value = ""; $("yRegGroup").value = ""; $("yRegErr").textContent = "";
+  $("yWho").textContent = "Nadie registrado"; openMap();
+};
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden && G && G.state === "play" && level().limite) togglePause(); });
+
+// ---------------- Ciclo ----------------
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(0.1, (now - last)/1000); last = now;
+  if(activo()){
+    if(G && C && G.state === "play" && !C.checked){
+      C.t += dt;
+      const L = level();
+      if(L.limite){
+        const rest = L.limite - C.t;
+        $("fTimer").textContent = Math.max(0, Math.ceil(rest)) + " s"; $("fTimer").classList.toggle("low", rest < 10);
+        if(rest <= 0){ revisar(); setTip("¡Se acabó el tiempo! Tejí el rosetón con lo que había. Abajo está la cuenta.", "warn"); }
+      } else $("fTimer").textContent = "";
+    }
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+renderAlbum(); renderMap(); resize();
+requestAnimationFrame(loop);
+// llegada por el portal de la estación 3D: el estudiante ya escribió allá su nombre y su grupo.
+// Si llega por otro camino, se le ofrece el último nombre usado en este equipo.
+(function(){
+  let entrada = null, recordado = null;
+  try{ entrada = JSON.parse(sessionStorage.getItem("livima_entrada") || "null"); }
+  catch(e){ console.warn("LIVIMA: no se pudo leer la llegada desde la estación 3D", e); }
+  try{ recordado = JSON.parse(localStorage.getItem("livima_jugador") || "null"); }
+  catch(e){ console.warn("LIVIMA: no se pudo leer el último jugador", e); }
+  const quien = entrada && entrada.destino === "juego" ? entrada : recordado;
+  if(entrada && entrada.destino === "juego") sessionStorage.removeItem("livima_entrada");
+  if(!quien) return;
+  $("yRegName").value = quien.nombre || ""; $("yRegGroup").value = quien.grupo || "";
+  if(quien === entrada && !validPlayer(quien.nombre, quien.grupo)) register();
+})();
+
+window.GIRO = {
+  pauseIfPlaying(){ if(G && G.state === "play" && level().limite) togglePause(); },
+  onShow(){ resize(); },
+  get state(){ return G; }, get caso(){ return C; }, get progress(){ return P; },
+  startLevel, beginPlay, revisar, ajustar, LEVELS, renderPanel, evaluar, sumaTejida
+};
+
+})();
+</script>
+<script type="module">
+import { abrirSala, conectarColeccion } from "./3d/sala-arcade.js";
+// la sala, la máquina y la cámara: 3d/sala-arcade.js. El juego de arriba es el del simulador clásico
+const pausar = () => window.GIRO.pauseIfPlaying();
+conectarColeccion({ pausar });
+window.__sala = abrirSala({ titulo: "El giro exacto", slot: 1, pausar });   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

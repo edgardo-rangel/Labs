@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guía del Bosque Infinito, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/libro.css">
+<style>
+  /* el texto que presenta el recuadro del boceto no se separa de él al imprimir */
+  @media print{ .todas .pagina:has(.boceto){break-inside:avoid} }
+  /* color del grado: el libro y sus estilos están en 3d/libro.css */
+  :root{ --acento:#4A9B2E; --acento-hondo:#2F6E1C; --acento-suave:#EEF6E7; --acento-campo:rgba(74,155,46,.05); --acento-foco:rgba(74,155,46,.12); }
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Atril de la guía junto al claro del árbol fractal"></canvas>
+<a class="volver" id="volver" href="06-bosque-infinito-3d.html?desde=guia">Volver al claro</a>
+
+<div id="libro" aria-label="Guía de la expedición El Bosque Infinito">
+  <div class="cara izq" id="caraIzq"></div>
+  <div class="cara der" id="caraDer"></div>
+  <div class="todas" id="todas"></div>
+</div>
+
+<nav class="mandos" aria-label="Pasar páginas">
+  <button class="btn" id="atras">Página anterior</button>
+  <span class="folio" id="folio" aria-live="polite"></span>
+  <button class="btn" id="adelante">Página siguiente</button>
+  <button class="btn principal" id="pdf">Guardar en PDF</button>
+</nav>
+
+<!-- las páginas de la guía: el mismo contenido del taller, una idea por página -->
+<template id="paginas">
+  <article class="pagina"><div class="portada">
+    <span class="grado">6° - Parada 6 de la expedición</span>
+    <div><h1>El Bosque Infinito</h1><div class="lema">Guía de la expedición: una sola regla, repetida, hace crecer un bosque entero</div></div>
+    <img src="3d/mati.webp" alt="Mati, el que observa, con su lupa">
+    <div class="pie">LIVIMA - Laboratorios Vivos de Matemática y Arte<br>Institución Educativa Juan XXIII, Montería</div>
+  </div></article>
+
+  <article class="pagina">
+    <h2>Ficha de la pareja exploradora</h2>
+    <p class="sub">El bosque que cabe en una rama: una misión de patrones que se repiten al infinito.</p>
+    <div class="campo"><label>Nombre del árbol: <input type="text"></label></div>
+    <div class="campo"><label>Explorador 1: <input type="text"></label><label>Explorador 2: <input type="text"></label></div>
+    <p>Mira un árbol: el tronco se divide en ramas, cada rama en ramas más pequeñas, y una ramita diminuta se parece a un árbol entero. La naturaleza adora repetir una misma regla, cada vez más pequeña. A eso se le llama <b>fractal</b>.</p>
+    <div class="caja mati"><b>Pregunta orientadora:</b> ¿cómo una regla repetida hace que una sola rama contenga al árbol entero?</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">1</span>Observo, patrones que se repiten</h2>
+    <p>Busquen en la naturaleza cosas donde una parte se parezca al todo: un árbol, un helecho, un brócoli, un rayo, un río con sus afluentes, la concha de un caracol. A eso se le llama <b>autosemejanza</b>.</p>
+    <table>
+      <tr><th>Algo donde una parte se parece al todo</th></tr>
+      <tr><td><i>El helecho: cada hojita es un helecho pequeño</i></td></tr>
+      <tr><td><input type="text" aria-label="Ejemplo 1"></td></tr>
+      <tr><td><input type="text" aria-label="Ejemplo 2"></td></tr>
+      <tr><td><input type="text" aria-label="Ejemplo 3"></td></tr>
+    </table>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">2</span>Investigo, una regla que se repite</h2>
+    <p>Dibujen un tronco. En la punta, ábranlo en 2 ramas en forma de V. En cada punta nueva, repitan la misma regla: 2 ramas más cortas. Háganlo varias veces y observen cómo crece.</p>
+    <p>Cuenten las ramas nuevas en cada nivel. ¿Notan el patrón?</p>
+    <div class="campo"><label>Nivel 1: <input type="text"></label><label>Nivel 2: <input type="text"></label><label>Nivel 3: <input type="text"></label><label>Nivel 4: <input type="text"></label></div>
+    <div class="caja mati"><b>En el claro 3D:</b> en la mesa del vivero cambias los niveles, el ángulo, la proporción y las ramas, y el árbol gigante del centro crece contigo. Camina debajo de él y mira cómo cada rama repite al árbol.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">3</span>Descubro la matemática, autosemejanza y fractales</h2>
+    <p>Un fractal es una figura que se construye repitiendo una regla a una escala cada vez menor. Por eso tiene autosemejanza: cualquier parte es una copia más pequeña del todo. En su árbol, cada rama es un arbolito.</p>
+    <table>
+      <tr><th>Nivel del árbol</th><th>Cómo se cuenta</th><th>Ramas nuevas</th></tr>
+      <tr><td>1</td><td>2</td><td>2</td></tr>
+      <tr><td>2</td><td>2 × 2</td><td>4</td></tr>
+      <tr><td>3</td><td><input type="text" aria-label="Cuenta del nivel 3"></td><td><input type="text" aria-label="Ramas del nivel 3"></td></tr>
+      <tr><td>4</td><td><input type="text" aria-label="Cuenta del nivel 4"></td><td><input type="text" aria-label="Ramas del nivel 4"></td></tr>
+      <tr><td>10</td><td><input type="text" aria-label="Cuenta del nivel 10"></td><td><input type="text" aria-label="Ramas del nivel 10"></td></tr>
+    </table>
+    <p>El número de ramas se duplica en cada nivel: son las potencias de 2. Si siguiéramos para siempre, el árbol no se acabaría nunca.</p>
+  </article>
+
+  <article class="pagina">
+    <h2>Fibo y su espiral</h2>
+    <div class="caja mati"><b>Fibo, el colibrí explorador:</b> la cola que llevo es una espiral. También hay espirales en un caracol, en un girasol y en una piña, aunque no todas siguen la misma regla. Mi nombre viene de Fibonacci, el que hizo famosa esta sucesión: 1, 1, 2, 3, 5, 8, 13... En 8° vas a medir para saber dónde aparece de verdad.</div>
+    <p><b>Pongan a prueba su ojo fractal:</b> en el portal de El bosque sin fin buscan el arbolito intruso que no es copia del árbol completo y clonan árboles misteriosos ajustando niveles, ángulo y proporción, en 10 niveles con árboles de Córdoba.</p>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">4</span>Creo, mi árbol fractal</h2>
+    <p>Esta es la misión principal: sobre el pliego, hagan crecer su árbol repitiendo la regla. Primero planéenlo en el boceto pequeño.</p>
+    <ol class="pasos">
+      <li>Dibujen un tronco y, en la punta, ábranlo en 2 ramas que formen una V.</li>
+      <li>En cada punta nueva, repitan: 2 ramas más cortas que la anterior.</li>
+      <li>Repitan 3 o 4 veces. Cada nivel, ramas más pequeñas.</li>
+      <li>Decórenlo con hojas, flores o una espiral de Fibo en las puntas. Conviértanlo en un árbol de su tierra.</li>
+    </ol>
+  </article>
+
+  <article class="pagina">
+    <h2>Boceto de mi árbol</h2>
+    <p class="etiqueta">Materiales: lápiz, regla y colores.</p>
+    <div class="boceto">Dibuja aquí en la hoja impresa</div>
+    <div class="cartela">
+      <label>Nombre del árbol: <input type="text"></label>
+      <label>Niveles que dibujé: <input type="text"></label>
+      <label>Ángulo de las ramas: <input type="text"></label>
+      <label>Autores: <input type="text"></label>
+    </div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">5</span>Socializo, el bosque infinito</h2>
+    <p>Junten todos los árboles uno al lado del otro. El salón se vuelve un bosque, y cada árbol guarda la misma regla repetida.</p>
+    <p><b>La pregunta del guardián:</b> ¿un árbol de verdad es un fractal perfecto, o solo se acerca? Sus ramas no son idénticas: unas se quiebran, otras se tuercen. La naturaleza repite la regla, pero le añade variedad.</p>
+    <div class="campo"><label>La regla que repetimos y dónde más vive ese patrón: <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2>Cómo revisamos nuestro trabajo</h2>
+    <table>
+      <tr><th>Criterio</th><th>Aún no</th><th>En proceso</th><th>Logrado</th></tr>
+      <tr><td><b>Observo autosemejanza</b></td><td>No la reconozco</td><td>Reconozco una con ayuda</td><td>Hallo varios casos y los explico</td></tr>
+      <tr><td><b>La regla que se repite</b></td><td>No la veo</td><td>La sigo con ayuda</td><td>Explico el patrón 2, 4, 8, 16</td></tr>
+      <tr><td><b>Mi árbol fractal</b></td><td>No repite la regla</td><td>Repite 1 o 2 niveles</td><td>Repite 3 o más, y es autosemejante</td></tr>
+      <tr><td><b>Mirada crítica</b></td><td>Creo que es perfecto</td><td>Dudo sin explicar</td><td>Distingo fractal ideal de árbol real</td></tr>
+    </table>
+  </article>
+</template>
+
+<script type="module">
+import { abrirLibro } from "./3d/libro.js";
+window.__guia = abrirLibro({ clave: "livima_bosque_guia", slot: 5, piso: { color: "#8BD46A", tinta: "#2F6E1C" } });   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guía de El Rosetón del Giro, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/libro.css">
+<style>
+  /* el texto que presenta el recuadro del boceto no se separa de él al imprimir */
+  @media print{ .todas .pagina:has(.boceto){break-inside:avoid} }
+  /* color del grado: el libro y sus estilos están en 3d/libro.css */
+  :root{ --acento:#6B3FA0; --acento-hondo:#4F2D7A; --acento-suave:#EFE8F7; --acento-campo:rgba(107,63,160,.05); --acento-foco:rgba(107,63,160,.12); }
+  .caja.arte{border:1.5px solid var(--acento);background:var(--acento-suave);color:#3a2458}
+  .caja.arte b{color:var(--acento-hondo)}
+  .formula{text-align:center;font-size:1.05em;padding:.6em;border:1.5px solid var(--acento);border-radius:.5em;background:var(--acento-suave)}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Atril de la guía junto a la plaza del sombrero vueltiao gigante"></canvas>
+<a class="volver" id="volver" href="02-el-roseton-del-giro-3d.html?desde=guia">Volver a la plaza</a>
+
+<div id="libro" aria-label="Guía de la expedición El Rosetón del Giro">
+  <div class="cara izq" id="caraIzq"></div>
+  <div class="cara der" id="caraDer"></div>
+  <div class="todas" id="todas"></div>
+</div>
+
+<nav class="mandos" aria-label="Pasar páginas">
+  <button class="btn" id="atras">Página anterior</button>
+  <span class="folio" id="folio" aria-live="polite"></span>
+  <button class="btn" id="adelante">Página siguiente</button>
+  <button class="btn principal" id="pdf">Guardar en PDF</button>
+</nav>
+
+<!-- las páginas de la guía: el mismo contenido del taller, una idea por página -->
+<template id="paginas">
+  <article class="pagina"><div class="portada">
+    <span class="grado">10° - Parada 2 de la expedición</span>
+    <div><h1>El Rosetón del Giro</h1><div class="lema">Guía de la expedición: cuando el patrón se cierra sobre sí mismo</div></div>
+    <img src="3d/arte.webp" alt="Arte, el que crea">
+    <div class="pie">LIVIMA - Laboratorios Vivos de Matemática y Arte<br>Institución Educativa Juan XXIII, Montería</div>
+  </div></article>
+
+  <article class="pagina">
+    <h2>Ficha del taller</h2>
+    <div class="campo"><label>Nombre: <input type="text"></label><label>Grado y grupo: <input type="text"></label></div>
+    <div class="campo"><label>Mi pareja de taller: <input type="text"></label><label>Fecha: <input type="text"></label></div>
+    <p>En 8° hiciste una manilla: un módulo que se repite en línea recta hasta que la manilla se cierra en tu muñeca. Hoy el patrón no camina en línea: gira. Vas a dibujar un solo pedazo de diseño, la cuña, y a repetirlo alrededor de un centro hasta completar la vuelta, como en la base de una mochila. Y vas a descubrir cómo nace un sombrero vueltiao, que también cierra una vuelta exacta, pero de otra manera.</p>
+    <div class="caja arte"><b>Pregunta orientadora:</b> ¿cómo diseño un rosetón que cierre exacto alrededor de su centro?</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">1</span>Observo, el vocabulario del taller</h2>
+    <table>
+      <tr><th>Palabra</th><th>Qué es</th></tr>
+      <tr><td><b>La cuña</b></td><td>Una porción de círculo, como una tajada de naranja. Su ángulo, visto desde el centro, es θ.</td></tr>
+      <tr><td><b>La trenza</b></td><td>La tira de caña flecha con la que se hace todo el sombrero vueltiao, cosida vuelta tras vuelta.</td></tr>
+      <tr><td><b>El botón</b></td><td>El comienzo del sombrero, en todo el centro: la trenza se dobla ocho veces hasta dar la vuelta. Cada doblez es un quiebre.</td></tr>
+      <tr><td><b>La plantilla</b></td><td>La tapa de la copa: el botón y las vueltas de trenza que lo rodean, entre 5 y 7.</td></tr>
+      <tr><td><b>El rosetón de la mochila</b></td><td>El diseño circular tejido en la base de la mochila, el que ves si la miras desde abajo.</td></tr>
+      <tr><td><b>El centro de la manta</b></td><td>El medallón circular que va en la mitad de la manta, tejido por giro desde el centro.</td></tr>
+    </table>
+    <p><b>Tarea de campo:</b> busca en tu casa algo con un diseño que se repite alrededor de un centro: un plato decorado, una tapa de alcantarilla, la rueda de una bicicleta, un ventilador. Cuenta cuántas veces se repite.</p>
+    <div class="campo"><label>Mi objeto: <input type="text"></label><label>Se repite (n): <input type="text"> veces</label></div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">2</span>Investigo, el botón y la trenza</h2>
+    <p>El vueltiao no se arma con cuñas. Es una trenza que se dobla ocho veces en el centro y sigue dando vueltas. En la plaza 3D elige <b>Como en Tuchín</b>.</p>
+    <div class="campo"><label>Para que el botón cierre, cada quiebre mide <input type="text"> °</label></div>
+    <div class="campo"><label>Con quiebres de 44°, ¿cuántos grados faltan? <input type="text"> °</label></div>
+    <p>Cose las seis vueltas y anota cuánta trenza pide cada una:</p>
+    <table>
+      <tr><th>Vuelta</th><th>Trenza (cm)</th><th>Vuelta</th><th>Trenza (cm)</th></tr>
+      <tr><td>1</td><td><input type="text" aria-label="Centímetros de la vuelta 1"></td><td>4</td><td><input type="text" aria-label="Centímetros de la vuelta 4"></td></tr>
+      <tr><td>2</td><td><input type="text" aria-label="Centímetros de la vuelta 2"></td><td>5</td><td><input type="text" aria-label="Centímetros de la vuelta 5"></td></tr>
+      <tr><td>3</td><td><input type="text" aria-label="Centímetros de la vuelta 3"></td><td>6</td><td><input type="text" aria-label="Centímetros de la vuelta 6"></td></tr>
+    </table>
+    <div class="campo"><label>¿Cuánto crece de una vuelta a la siguiente? ¿Por qué siempre lo mismo? <input type="text"></label></div>
+    <p class="etiqueta">Botón y plantilla según Benjamín Puche Villadiego, El sombrero vueltiao zenú (1996). Orden de las vueltas según la Secretaría de Cultura de Córdoba. El ancho de la trenza, 1,3 cm, es una medida de ejemplo.</p>
+  </article>
+
+  <article class="pagina">
+    <h2>Mi creación, una cuña que se repite</h2>
+    <p>Ahora inventa tu propia versión: elige <b>Mi creación</b>. Pinta una sola cuña (arriba está el centro, abajo el borde) y cambia n, el número de veces que se repite. Observa qué le pasa a cada cuña cuando n crece.</p>
+    <table>
+      <tr><th>n (repeticiones)</th><th>¿Cuántos grados mide cada cuña?</th><th>¿La más grande, la del medio o la más pequeña?</th></tr>
+      <tr><td>4</td><td><input type="text" aria-label="Grados con n 4"></td><td><input type="text" aria-label="Tamaño con n 4"></td></tr>
+      <tr><td>6</td><td><input type="text" aria-label="Grados con n 6"></td><td><input type="text" aria-label="Tamaño con n 6"></td></tr>
+      <tr><td>8</td><td><input type="text" aria-label="Grados con n 8"></td><td><input type="text" aria-label="Tamaño con n 8"></td></tr>
+    </table>
+    <p><b>Predice antes de probar:</b> si un rosetón tuviera 360 cuñas, ¿cuánto mediría cada una? ¿Y si tuviera una sola?</p>
+    <div class="campo"><label>Con 360 cuñas: <input type="text"> °</label><label>Con 1 cuña: <input type="text"> °</label></div>
+    <div class="caja arte"><b>En la plaza 3D:</b> tu cuña florece en la copa del sombrero vueltiao gigante, tu pinta viste la pared de la copa y tu figura da la vuelta al ala.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">3</span>Descubro la matemática</h2>
+    <p>Una vuelta completa mide 360°. Si repites tu cuña n veces, cada una debe medir exactamente:</p>
+    <p class="formula">θ = 360° ÷ n</p>
+    <p>A θ se le llama <b>ángulo central</b>. Por eso n × θ siempre da 360°: las n cuñas juntas son la vuelta entera.</p>
+    <p><b>¿Qué es un radián?</b> Otra forma de medir ángulos. Un radián es el ángulo que abre un arco tan largo como el radio. La vuelta completa mide 2π radianes, unos 6,28.</p>
+    <p class="formula">radianes = grados × π ÷ 180<br>s = r × θ (θ en radianes)</p>
+  </article>
+
+  <article class="pagina">
+    <h2>El arco entre cuñas</h2>
+    <p>El arco s es el hilo que va, por el borde, de una cuña a la siguiente.</p>
+    <p><b>Ejemplo resuelto:</b> con n = 6, cada cuña mide 360 ÷ 6 = 60°. En radianes: 60 × π ÷ 180 = 1,047 rad. Con r = 10 cm, s = 10 × 1,047 = 10,47 cm. Compruébalo: 6 × 10,47 = 62,8 cm, y el borde mide 2 × π × 10 = 62,8 cm.</p>
+    <p><b>Mi turno:</b> un rosetón de n = 8 cuñas y radio r = 12 cm.</p>
+    <div class="campo"><label>θ = <input type="text"> °</label><label>θ = <input type="text"> rad</label><label>s = <input type="text"> cm</label></div>
+    <div class="campo"><label>Si n aumenta, ¿el ángulo central crece o se achica? ¿Y el arco, si el radio no cambia? ¿Por qué? <input type="text"></label></div>
+    <div class="caja arte"><b>En la plaza 3D:</b> en el telar circular, el hilo naranja se tiende entre dos radios de madera. Si agrandas el radio, el bastidor crece y el hilo se alarga.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">4</span>Creo, los tres encargos</h2>
+    <ol class="pasos">
+      <li><b>Teje la plantilla tradicional</b> y después <b>pinta tu cuña</b> en el mismo sombrero.</li>
+      <li><b>Calcula el arco</b> en el telar circular con el radio que elijas.</li>
+      <li><b>Resuelve los tres encargos</b> del mercado artesanal: el rosetón de una mochila (n = 6), el botón de un sombrero (n = 8) y el centro de una manta (n = 5).</li>
+    </ol>
+    <table>
+      <tr><th>Encargo</th><th>n</th><th>θ en grados</th><th>θ en radianes</th><th>Arco s con r = 10 cm</th></tr>
+      <tr><td>Rosetón de mochila</td><td>6</td><td><input type="text" aria-label="Mochila grados"></td><td><input type="text" aria-label="Mochila radianes"></td><td><input type="text" aria-label="Mochila arco"></td></tr>
+      <tr><td>Botón de sombrero</td><td>8</td><td><input type="text" aria-label="Sombrero grados"></td><td><input type="text" aria-label="Sombrero radianes"></td><td><input type="text" aria-label="Sombrero arco"></td></tr>
+      <tr><td>Centro de manta</td><td>5</td><td><input type="text" aria-label="Manta grados"></td><td><input type="text" aria-label="Manta radianes"></td><td><input type="text" aria-label="Manta arco"></td></tr>
+    </table>
+    <div class="caja arte"><b>Para practicar más:</b> en la sala del juego, El giro exacto, llegan encargos con otros datos. A veces te dan el ángulo y piden n, o te dan el arco y piden el radio.</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Boceto de mi rosetón</h2>
+    <p class="etiqueta">Ensáyalo primero en la copa del sombrero de la plaza 3D.</p>
+    <div class="boceto">Dibuja aquí en la hoja impresa</div>
+    <div class="cartela">
+      <label>Título de mi rosetón: <input type="text"></label>
+      <label>n: <input type="text"></label>
+      <label>θ: <input type="text"></label>
+    </div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">5</span>Socializo, la galería de rosetones</h2>
+    <p>Los rosetones de todo el curso se cuelgan juntos en la galería de la ExpoLIVIMA. Completa la ficha de tu obra:</p>
+    <div class="campo"><label>El encargo que más trabajo me costó y por qué: <input type="text"></label></div>
+    <div class="campo"><label>El arco que calculé (n, r y s): <input type="text"></label></div>
+    <p><b>Reto final, insignia Geómetra del Rosetón:</b> responde en una sola frase: ¿por qué los n ángulos centrales siempre tienen que sumar 360°?</p>
+    <div class="campo"><label>Mi respuesta: <input type="text"></label></div>
+    <div class="caja mati"><b>Fibo, el que no se detiene:</b> cuenta las cuñas de un diseño circular real (una llanta, un ventilador, una flor) y calcula su ángulo central. En 6° viste el patrón en una franja, en 8° lo cerraste en tu muñeca y en 10° lo hiciste girar: es la misma idea, contada tres veces.</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Cómo reviso mi trabajo</h2>
+    <table>
+      <tr><th>Criterio</th><th>Aún no</th><th>En proceso</th><th>Logrado</th></tr>
+      <tr><td><b>Vocabulario</b></td><td>Confundo cuña, botón, plantilla y centro</td><td>Los distingo con ayuda</td><td>Uso cada palabra en su lugar</td></tr>
+      <tr><td><b>Ángulo central</b></td><td>No relaciono n con 360°</td><td>Calculo θ = 360 ÷ n con ayuda</td><td>Calculo θ para cualquier n y explico por qué</td></tr>
+      <tr><td><b>Radianes</b></td><td>No aplico la conversión</td><td>Convierto con ayuda</td><td>Convierto sin ayuda y explico para qué sirve</td></tr>
+      <tr><td><b>Arco</b></td><td>No relaciono r y θ</td><td>Calculo s = r × θ con ayuda</td><td>Calculo el arco y lo compruebo con 2πr</td></tr>
+      <tr><td><b>Socialización</b></td><td>No explico mi obra</td><td>Explico solo el diseño</td><td>Explico el diseño y la geometría que lo sostiene</td></tr>
+    </table>
+  </article>
+</template>
+
+<script type="module">
+import { abrirLibro } from "./3d/libro.js";
+window.__guia = abrirLibro({ clave: "livima_roseton_guia", slot: 1, piso: { color: "#B79BE0", tinta: "#4F2D7A" } });   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guía de Hacedor de Manillas, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/libro.css">
+<style>
+  /* el texto que presenta el recuadro del boceto no se separa de él al imprimir */
+  @media print{ .todas .pagina:has(.boceto){break-inside:avoid} }
+  /* color del grado: el libro y sus estilos están en 3d/libro.css */
+  :root{ --acento:#1F8A8A; --acento-hondo:#16696A; --acento-suave:#E2F1F0; --acento-campo:rgba(31,138,138,.05); --acento-foco:rgba(31,138,138,.12); }
+  .caja.yine{border:1.5px solid var(--acento);background:var(--acento-suave);color:#174a4a}
+  .caja.yine b{color:var(--acento-hondo)}
+  .formula{text-align:center;font-size:1.1em;padding:.6em;border:1.5px solid var(--acento);border-radius:.5em;background:var(--acento-suave)}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Atril de la guía junto a la plaza de la manilla gigante"></canvas>
+<a class="volver" id="volver" href="04-telar-de-la-trenza-exacta-3d.html?desde=guia">Volver a la plaza</a>
+
+<div id="libro" aria-label="Guía de la expedición Hacedor de Manillas">
+  <div class="cara izq" id="caraIzq"></div>
+  <div class="cara der" id="caraDer"></div>
+  <div class="todas" id="todas"></div>
+</div>
+
+<nav class="mandos" aria-label="Pasar páginas">
+  <button class="btn" id="atras">Página anterior</button>
+  <span class="folio" id="folio" aria-live="polite"></span>
+  <button class="btn" id="adelante">Página siguiente</button>
+  <button class="btn principal" id="pdf">Guardar en PDF</button>
+</nav>
+
+<!-- las páginas de la guía: el mismo contenido del taller, una idea por página -->
+<template id="paginas">
+  <article class="pagina"><div class="portada">
+    <span class="grado">8° - Parada 4 de la expedición</span>
+    <div><h1>Hacedor de Manillas</h1><div class="lema">Guía de la expedición: una manilla que cierra sin cortar la figura</div></div>
+    <img src="3d/yine.webp" alt="Yine, la que mide">
+    <div class="pie">LIVIMA - Laboratorios Vivos de Matemática y Arte<br>Institución Educativa Juan XXIII, Montería</div>
+  </div></article>
+
+  <article class="pagina">
+    <h2>Ficha de la pareja de tejedores</h2>
+    <div class="campo"><label>Nombre de nuestra manilla: <input type="text"></label><label>Grado y grupo: <input type="text"></label></div>
+    <div class="campo"><label>Explorador 1: <input type="text"></label><label>Explorador 2: <input type="text"></label></div>
+    <p>Río arriba del Sinú, en el sur de Córdoba, viven los Emberá Katío, en el territorio del Parque Nacional Natural Paramillo. Con chaquiras de colores tejen manillas llenas de figuras geométricas que se repiten con simetría. Si la figura no cabe exacta alrededor de la muñeca, en el broche queda cortada: detrás de cada manilla hay una cuenta.</p>
+    <div class="caja yine"><b>Pregunta orientadora:</b> ¿qué ecuación tiene que cumplir una manilla de chaquira para cerrar sin cortar la figura, y cómo la usamos para diseñar la nuestra?</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">1</span>Observo, la unidad que se repite</h2>
+    <p>Miren manillas o collares de chaquira. Cada chaquira es una casilla. Busquen la figura que se repite (el módulo) y si entre figura y figura hay columnas de fondo (el separador).</p>
+    <table>
+      <tr><th>Manilla</th><th>Módulo (a)</th><th>Separador (s)</th><th>Figuras (k)</th><th>¿Simetría?</th></tr>
+      <tr><td><input type="text" aria-label="Manilla 1"></td><td><input type="text" aria-label="a 1"></td><td><input type="text" aria-label="s 1"></td><td><input type="text" aria-label="k 1"></td><td><input type="text" aria-label="Simetría 1"></td></tr>
+      <tr><td><input type="text" aria-label="Manilla 2"></td><td><input type="text" aria-label="a 2"></td><td><input type="text" aria-label="s 2"></td><td><input type="text" aria-label="k 2"></td><td><input type="text" aria-label="Simetría 2"></td></tr>
+      <tr><td><input type="text" aria-label="Manilla 3"></td><td><input type="text" aria-label="a 3"></td><td><input type="text" aria-label="s 3"></td><td><input type="text" aria-label="k 3"></td><td><input type="text" aria-label="Simetría 3"></td></tr>
+    </table>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">2</span>Investigo, de centímetros a chaquiras</h2>
+    <p>Midan primero sus chaquiras: pongan varias en fila junto a la regla y cuenten cuántas caben en 1 cm. En esta guía se usan de 2 mm, o sea 5 por centímetro; si las de ustedes son otras, cambien el 5 por su número, también en el simulador. Si la muñeca mide <b>m</b> cm, la manilla tiene <b>N = 5m</b> chaquiras de largo. Midan la muñeca de cuatro compañeros:</p>
+    <table>
+      <tr><th>Compañero</th><th>m (cm)</th><th>N = 5m</th><th>¿Par o impar?</th><th>Unidades que cierran</th></tr>
+      <tr><td><input type="text" aria-label="Compañero 1"></td><td><input type="text" aria-label="m 1"></td><td><input type="text" aria-label="N 1"></td><td><input type="text" aria-label="Paridad 1"></td><td><input type="text" aria-label="Unidades 1"></td></tr>
+      <tr><td><input type="text" aria-label="Compañero 2"></td><td><input type="text" aria-label="m 2"></td><td><input type="text" aria-label="N 2"></td><td><input type="text" aria-label="Paridad 2"></td><td><input type="text" aria-label="Unidades 2"></td></tr>
+      <tr><td><input type="text" aria-label="Compañero 3"></td><td><input type="text" aria-label="m 3"></td><td><input type="text" aria-label="N 3"></td><td><input type="text" aria-label="Paridad 3"></td><td><input type="text" aria-label="Unidades 3"></td></tr>
+      <tr><td><input type="text" aria-label="Compañero 4"></td><td><input type="text" aria-label="m 4"></td><td><input type="text" aria-label="N 4"></td><td><input type="text" aria-label="Paridad 4"></td><td><input type="text" aria-label="Unidades 4"></td></tr>
+    </table>
+    <div class="caja yine"><b>En la plaza 3D:</b> la manilla gigante rodea un tronco del grosor de la muñeca que elijas. El broche queda al frente: se pone verde cuando la figura cierra y las columnas que sobran se ven en rojo.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">3</span>Descubro la matemática, la ecuación de la manilla</h2>
+    <p>La unidad mide <b>u = a + s</b> columnas. La manilla cierra cuando la unidad cabe un número entero <b>k</b> de veces:</p>
+    <p class="formula">5m = k(a + s)</p>
+    <p>Una tejedora despeja lo que le falta: <b>a = 5m ÷ k − s</b>, o bien <b>s = 5m ÷ k − a</b>.</p>
+    <table>
+      <tr><th>Encargo</th><th>Despejamos</th><th>Nuestra cuenta</th></tr>
+      <tr><td>Muñeca de 16 cm, 10 figuras, sin separador</td><td>a = ?</td><td><input type="text" aria-label="Cuenta 1"></td></tr>
+      <tr><td>Muñeca de 18 cm, módulo de 7</td><td>s = ? (y k)</td><td><input type="text" aria-label="Cuenta 2"></td></tr>
+      <tr><td>Muñeca de 20 cm, 10 figuras, separador de 2</td><td>a = ?</td><td><input type="text" aria-label="Cuenta 3"></td></tr>
+      <tr><td>Muñeca de 14 cm, módulo de 5, separador de 2</td><td>k = ?</td><td><input type="text" aria-label="Cuenta 4"></td></tr>
+    </table>
+  </article>
+
+  <article class="pagina">
+    <h2>La paridad y el porcentaje de color</h2>
+    <p><b>Una pista de detective:</b> con la regla de ida y vuelta las figuras van de a dos (una normal y una al espejo), así que k tiene que ser par. Si la muñeca mide un número impar de centímetros, 5m es impar, y todo número que divide a un impar también es impar.</p>
+    <div class="campo"><label>¿Qué módulo puede ir de ida y vuelta en una muñeca de 15 cm? <input type="text"></label></div>
+    <p><b>El porcentaje de color:</b> si cada unidad tiene c chaquiras de color, el porcentaje es c ÷ (7u) × 100.</p>
+    <div class="campo"><label>¿Por qué no cambia cuando la muñeca crece? <input type="text"></label></div>
+    <div class="caja yine"><b>En la plaza 3D:</b> fuera de la plaza está la vitrina con los brazos de madera de Sofía, Don Arcadio, Andrés y la profe Luz. Cada encargo bien entregado deja su manilla puesta en el brazo.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">4</span>Creo, nuestra manilla</h2>
+    <ol class="pasos">
+      <li><b>Midan la muñeca</b> y calculen N = 5m.</li>
+      <li><b>Decidan cuántas figuras quieren (k)</b> y si llevará separador. Despejen el ancho del módulo.</li>
+      <li><b>Diseñen el módulo</b> de 7 chaquiras de alto. Si va de ida y vuelta, revisen la paridad de k o háganlo simétrico.</li>
+      <li><b>Hagan la lista de compras:</b> chaquiras de cada color por unidad, en toda la manilla y en porcentaje.</li>
+      <li><b>Tejan la manilla</b> o dibújenla completa en papel cuadriculado, y pónganle nombre.</li>
+    </ol>
+    <div class="caja yine"><b>Con respeto por los Emberá Katío:</b> sus figuras guardan ideas de su tradición. Inspírense en su geometría y su precisión, pero diseñen su propio módulo y cuenten siempre de dónde viene esta forma de tejer.</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Boceto de nuestro módulo</h2>
+    <p class="etiqueta">Siete filas de alto: ensáyenlo primero en el telar de la plaza 3D.</p>
+    <div class="boceto">Dibuja aquí en la hoja impresa</div>
+    <div class="cartela">
+      <label>Nombre de la manilla: <input type="text"></label>
+      <label>Muñeca y largo (m, N): <input type="text"></label>
+      <label>Nuestra ecuación, 5m = k(a + s): <input type="text"></label>
+      <label>Porcentaje de color: <input type="text"></label>
+    </div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">5</span>Socializo, la vitrina de manillas</h2>
+    <p>Las manillas del curso se exponen juntas en la ExpoLIVIMA, cada una con su ficha: la muñeca, la ecuación que la hace cerrar y la lista de chaquiras.</p>
+    <div class="campo"><label>En una frase: ¿por qué una manilla cierra o no cierra? <input type="text"></label></div>
+    <div class="caja mati"><b>Fibo, el que no se detiene:</b> mide la muñeca de alguien de tu casa y diseña para esa persona una manilla que cierre exacta. ¿Qué módulos sirven para ella y cuáles no?</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Cómo revisamos nuestro trabajo</h2>
+    <table>
+      <tr><th>Criterio</th><th>Aún no</th><th>En proceso</th><th>Logrado</th></tr>
+      <tr><td><b>De cm a chaquiras</b></td><td>No convierto</td><td>Convierto con ayuda</td><td>Calculo N = 5m sin ayuda</td></tr>
+      <tr><td><b>La ecuación</b></td><td>Pruebo al azar</td><td>Uso 5m = k(a + s) con ayuda</td><td>Despejo a, s o k según el encargo</td></tr>
+      <tr><td><b>Paridad</b></td><td>No la tengo en cuenta</td><td>La reconozco con ayuda</td><td>Explico cuándo k debe ser par</td></tr>
+      <tr><td><b>Porcentaje de color</b></td><td>No lo calculo</td><td>Lo calculo con ayuda</td><td>Lo calculo y explico por qué no cambia</td></tr>
+      <tr><td><b>Nuestra manilla</b></td><td>No cierra</td><td>Cierra con ayuda</td><td>Cierra exacta, con nombre y lista de compras</td></tr>
+    </table>
+  </article>
+</template>
+
+<script type="module">
+import { abrirLibro } from "./3d/libro.js";
+window.__guia = abrirLibro({ clave: "livima_trenza_guia", slot: 3, piso: { color: "#5FD0CC", tinta: "#16696A" } });   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

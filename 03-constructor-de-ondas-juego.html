@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El afinador de la plaza, LIVIMA</title>
+<meta name="theme-color" content="#0B1A33">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/sala.css">
+<link rel="stylesheet" href="3d/panel-juego.css">
+<link rel="stylesheet" href="3d/juego10.css">
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Sala del juego a la orilla del río Sinú, de noche"></canvas>
+<a class="volver" id="volver" href="03-constructor-de-ondas-3d.html?desde=juego">Volver a la plaza</a>
+<div class="aviso" id="aviso" role="alert" hidden></div>
+<main id="pantalla" aria-label="Pantalla de la máquina: El afinador de la plaza"></main>
+<script type="module">
+// ===== El afinador de la plaza (La Onda del Sonido, 10°) =====
+// La banda del barrio está desafinada. Cada caso trae un sonido (visto, escuchado o descrito con números) y el jugador
+// ajusta amplitud, frecuencia o armónicos de su onda. Al entregar, las dos ondas se superponen y se oye si coinciden.
+import { crearJuego, casilla, entero, uno, num, corto, redondo } from "./3d/juego10.js";
+const NOTAS = [["Do", 262], ["Re", 294], ["Mi", 330], ["Fa", 349], ["Sol", 392], ["La", 440], ["Si", 494], ["Do agudo", 523]];
+const QUIENES = ["la gaita de don Paco", "el acordeón de la tarima", "la flauta de millo", "el bombardino de la banda", "la voz de Sofía", "la guitarra del coro", "el clarinete de 10°B"];
+const A_COLOR = "#FFA24A", F_COLOR = "#33E0D6", ARM = [1, 2, 3];
+const amplitud = (ideal, mas = {}) => casilla("Amplitud (A)", { ini: 0.3, min: 0.05, max: 1, paso: 0.05, dec: 2, unidad: "", ideal, rel: false, libre: 0.015, cero: 0.4, color: A_COLOR, ...mas });
+const frecuencia = (ideal, mas = {}) => casilla("Frecuencia (f)", { ini: 240, min: 100, max: 900, paso: 2, dec: 0, unidad: "Hz", ideal, libre: 0.006, cero: 0.13, color: F_COLOR, ...mas });
+const base = o => ({ quien: uno(QUIENES), arm: [1, 0, 0], ventana: 0.01, ...o });
+const unaA = () => entero(5, 19) / 20, nota = () => uno(NOTAS);
+const onda = (A, f, arm, t) => A * ARM.reduce((s, k, i) => s + (arm[i] || 0) * Math.sin(2 * Math.PI * f * k * t), 0);
+const botones = [{ texto: "Oír el sonido", accion: L => sonar(L, 0) }, { texto: "Oír el mío", accion: L => sonar(L, 1) }];
+let actual = null;
+function sonar(L, cual, espera = 0) {
+  const C = actual; if (!C || !L.sonido()) return; const ac = L.audio(); if (!ac) return; const q = cual ? C.mia() : C.meta; if (!q.f) return;
+  const t0 = ac.currentTime + 0.02 + espera; q.arm.forEach((v, i) => { if (!v) return; const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = q.f * ARM[i]; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.16 * q.A * v), t0 + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.8); o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + 0.85); });
+}
+// arma el caso: qué casillas hay, qué se ve antes de entregar y cuál es la onda pedida
+function armar(o, { A, f, arm = [1, 0, 0] }) {
+  const C = base(o); C.meta = { A, f, arm };
+  C.mia = () => ({ A: C.pA ? C.pA.val : A, f: C.pF ? C.pF.val : f, arm: C.pArm ? [1, C.pArm[0].val, C.pArm[1].val] : arm });
+  C.casillas = [C.pA, C.pF, ...(C.pArm || [])].filter(Boolean); C.casillas.forEach(p => { p.visible = C.verMeta; });
+  if (C.oir) C.botones = botones; C.alEmpezar = () => { actual = C; }; C.alEntregar = L => { sonar(L, 0); sonar(L, 1, 0.9); }; C.dibujar = dibujar; C.tocar = tocar; return C;
+}
+const verA = v => `<b>${num(v, 2)}</b>`, verF = v => `<b>${corto(v, 1)} Hz</b>`;
+
+function volumen() { const A = unaA(), n = nota(); return armar({ pA: amplitud(A), verMeta: true, oir: true, regla: "amplitud", pregunta: "Iguala el volumen", pide: "La onda punteada ya tiene la nota correcta. Sube o baja la altura de la tuya hasta taparla.", pista: "cada raya del tablero vale 0,25", cuenta: () => `La cresta llega hasta ${verA(A)}: esa es la amplitud. La nota no cambió, solo la fuerza.` }, { A, f: n[1] }); }
+function agudo() { const n = nota(); return armar({ pF: frecuencia(n[1], { ini: uno([180, 600]) }), verMeta: true, oir: true, regla: "frecuencia", pregunta: "Iguala la nota", pide: "Las dos ondas suenan igual de fuerte. Ajusta cuántas vueltas da la tuya por segundo.", pista: "si la punteada da más vueltas en la pantalla, sube la frecuencia", cuenta: () => `Era un ${n[0]}: ${verF(n[1])}. Más vueltas en el mismo tiempo, más agudo.` }, { A: 0.7, f: n[1] }); }
+function dosMandos() { const A = unaA(), n = nota(); return armar({ pA: amplitud(A), pF: frecuencia(n[1]), verMeta: true, oir: true, regla: "ambas", pregunta: "Copia la onda completa", pide: "Ahora mueves las dos perillas. La punteada es el sonido que quiere la banda.", pista: "cuadra primero la frecuencia (que las crestas caigan juntas) y después la amplitud", cuenta: () => `Era y = ${num(A, 2)} · sen(2π · ${n[1]} · t): amplitud ${verA(A)} y frecuencia ${verF(n[1])}.` }, { A, f: n[1] }); }
+function delPeriodo() { const T = entero(16, 50) / 10, f = 1000 / T; return armar({ pF: frecuencia(f), regla: "periodo", datos: `T = ${num(T, 1)} ms`, pregunta: "Del periodo a la frecuencia", pide: `Cada vuelta de la onda dura ${num(T, 1)} milésimas de segundo. ¿Cuál es su frecuencia?`, pista: `f = 1 ÷ T, con T en segundos: ${num(T, 1)} ms = ${num(T / 1000, 4)} s`, cuenta: () => `f = 1 ÷ ${num(T / 1000, 4)} s = ${verF(f)}.` }, { A: 0.7, f }); }
+function contarVueltas() { const v = entero(3, 9), ms = uno([10, 12, 15, 16, 20]), f = v / ms * 1000; if (f < 150 || f > 860) return contarVueltas(); return armar({ pF: frecuencia(f), ventana: ms / 1000, verMeta: true, ocultaMia: true, regla: "contar", pregunta: "Cuenta las vueltas", pide: `La pantalla muestra ${ms} milésimas de segundo. Cuenta las vueltas completas y calcula la frecuencia.`, pista: `f = vueltas ÷ tiempo, con el tiempo en segundos: ${ms} ms = ${num(ms / 1000, 3)} s`, cuenta: () => `Hay ${v} vueltas en ${num(ms / 1000, 3)} s: f = ${v} ÷ ${num(ms / 1000, 3)} = ${verF(f)}.` }, { A: 0.75, f }); }
+function ecuacion() {
+  const A = unaA(), f = entero(8, 34) * 20, w = 2 * f, forma = uno([0, 1]), ec = forma ? `y = ${num(A, 2)} · sen(${w}π · t)` : `y = ${num(A, 2)} · sen(2π · ${f} · t)`;
+  return armar({ pA: amplitud(A), pF: frecuencia(f), regla: "ecuacion", datos: ec, pregunta: "Lee la partitura matemática", pide: `El arreglista mandó la ecuación: <b>${ec}</b>. Saca de ahí la amplitud y la frecuencia.`, pista: forma ? `lo que multiplica a t es 2π · f: ${w}π = 2π · f` : "delante del seno va A; entre 2π y t va f", cuenta: () => `${forma ? `${w}π = 2π · f, entonces f = ${w} ÷ 2 = ` : "f = "}${verF(f)}, y la amplitud es ${verA(A)}.` }, { A, f });
+}
+function intervalo() {
+  const n = uno(NOTAS.slice(0, 6)), q = uno([["una octava más arriba", 2, 1], ["una octava más abajo", 1, 2], ["una quinta más arriba", 3, 2], ["una cuarta más arriba", 4, 3]]), f = n[1] * q[1] / q[2];
+  return armar({ pF: frecuencia(f), regla: "razones", datos: `${n[0]} = ${n[1]} Hz`, pregunta: "Sube o baja un intervalo", pide: `El instrumento toca ${n[0]} (${n[1]} Hz) y la banda lo necesita <b>${q[0]}</b>. La razón entre las frecuencias es ${q[1]} : ${q[2]}.`, pista: `f nueva = ${n[1]} × ${q[1]} ÷ ${q[2]}`, cuenta: () => `${n[1]} × ${q[1]} ÷ ${q[2]} = ${verF(f)}. En música, las distancias entre notas son razones.` }, { A: 0.7, f });
+}
+function timbre() {
+  const a2 = entero(2, 14) / 20, a3 = entero(0, 10) / 20, n = uno(NOTAS.slice(0, 5)), h = (nom, ideal, color) => casilla(nom, { ini: 0, min: 0, max: 0.8, paso: 0.05, dec: 2, ideal, rel: false, libre: 0.015, cero: 0.4, color });
+  return armar({ pArm: [h("Segundo armónico", a2, "#C38BFF"), h("Tercer armónico", a3, "#7CFF4F")], verMeta: true, oir: true, regla: "timbre", pregunta: "Esculpe el timbre", pide: "La nota es la misma, pero suena distinto. Suma armónicos hasta que tu onda tenga la misma forma.", pista: "el segundo armónico inclina la onda hacia un lado; el tercero le pone más jorobas", cuenta: () => `Eran ${verA(a2)} del segundo armónico (${2 * n[1]} Hz) y ${verA(a3)} del tercero (${3 * n[1]} Hz). La base sigue en ${n[1]} Hz: por eso la nota no cambia.` }, { A: 0.6, f: n[1], arm: [1, a2, a3] });
+}
+/* ---------- dibujo ---------- */
+function marco(L) { return L.movil ? { x: 46, y: 70, w: L.W - 66, h: L.H - 150 } : { x: 70, y: 66, w: L.W - 110, h: L.H - 136 }; }
+function trazar(L, R, q, color, ancho, op = {}) { const n = 420, p = []; for (let i = 0; i <= n; i++) { const t = i / n * R.v; p.push([R.x + i / n * R.w, R.y + R.h / 2 - Math.max(-1.35, Math.min(1.35, onda(q.A, q.f, q.arm, t + (op.corre || 0)))) * R.h / 2.7]); } L.linea(p, color, ancho, op); }
+function dibujar(L) {
+  const C = this, { COLOR } = L, R = marco(L); R.v = C.ventana;
+  L.caja(R.x, R.y, R.w, R.h, 10, "rgba(8,30,34,.75)", "rgba(51,224,214,.5)");
+  for (let k = -4; k <= 4; k++) { const y = R.y + R.h / 2 - k * 0.25 * R.h / 2.7; L.linea([[R.x, y], [R.x + R.w, y]], k ? "rgba(51,224,214,.16)" : "rgba(51,224,214,.5)", 1, { brillo: 0 }); if (k % 2 === 0) L.texto(corto(k * 0.25, 2), R.x - 6, y, COLOR.muted, L.movil ? 17 : 14, "right", 600); }
+  const paso = C.ventana > 0.012 ? 0.005 : 0.002; for (let t = 0; t <= C.ventana + 1e-6; t += paso) { const x = R.x + t / C.ventana * R.w; L.linea([[x, R.y], [x, R.y + R.h]], "rgba(51,224,214,.16)", 1, { brillo: 0 }); L.texto(corto(t * 1000, 1), x, R.y + R.h + 16, COLOR.muted, L.movil ? 17 : 14, "center", 600); }
+  L.texto("milésimas de segundo", R.x + R.w / 2, R.y + R.h + 38, COLOR.muted, L.movil ? 18 : 15, "center", 400);
+  L.texto((C.datos || C.quien.charAt(0).toUpperCase() + C.quien.slice(1)), L.W / 2, 34, COLOR.txt, L.letra, "center");
+  const mia = C.mia();
+  if (C.verMeta || C.revisado) trazar(L, R, C.meta, COLOR.ideal, 3, { guion: [10, 8] });
+  if ((!C.ocultaMia && C.casillas.some(p => p.tocada || p.visible)) || C.revisado) trazar(L, R, mia, COLOR.acc, 4);
+  if (C.revisado && L.desde > 0.4) L.texto(C.prec >= 95 ? "¡Afinado!" : "Todavía no coincide", L.W / 2, R.y + 26, C.prec >= 95 ? COLOR.ideal : COLOR.err, L.letra + 6, "center");
+}
+// arrastrar en la pantalla: arriba y abajo cambia la amplitud, a los lados la frecuencia
+let desde = null;
+function tocar(x, y, fase, L) {
+  const C = this; if (C.pArm || !C.verMeta || C.ocultaMia) return; if (fase === "baja") { desde = { x, y, A: C.pA && C.pA.val, f: C.pF && C.pF.val }; return; } if (fase !== "mueve" || !desde) return;
+  if (C.pA) L.mover(C.pA, desde.A + (desde.y - y) / (marco(L).h / 2.7)); if (C.pF) L.mover(C.pF, desde.f - (x - desde.x) * 0.9);
+}
+const N = (nombre, caso, que, pista, ejemplo, mas = {}) => ({ nombre, caso, que, pista, ejemplo, ...mas });
+crearJuego({
+  id: "onda", titulo: "El afinador de la plaza", slot: 2, expedicion: "La Onda del Sonido", altoMovil: 520,
+  textos: {
+    lienzo: "Osciloscopio con la onda pedida y la onda del jugador", quien: "¿Quién afina hoy?", entrar: "Encender el osciloscopio", mapa: "Ensayo de la banda", empezar: "Oír el primer sonido",
+    casos: "sonidos", caso: "Sonido", entregar: "Tocar mi onda", otro: "Siguiente sonido", practica: "Trabajar con calma", cuaderno: "Cuaderno del afinador",
+    saludo: "Hola, soy Arte. Escribe tu nombre para empezar el ensayo.", bienvenida: n => `¡Hola, ${n}! La banda ensaya esta noche y nada suena parejo. Ajusta cada onda hasta que coincida. Elige un nivel.`,
+    exacto: "¡Afinado! Las dos ondas suben y bajan juntas.", casi: "Compara las dos curvas: la punteada es la que pedían y la naranja es la tuya.",
+    reglas: ["La onda verde punteada es el sonido que pide la banda.", "Mueve la amplitud (alto) y la frecuencia (vueltas por segundo).", "En algunos niveles no la ves: te dan el periodo, la ecuación o un intervalo.", "Toca tu onda para compararlas."],
+    pensar: "si duplicas la frecuencia subes una octava, y si la vuelves a duplicar subes otra. ¿Cuántas octavas hay entre 110 Hz y 880 Hz?"
+  },
+  insignia: { titulo: "¡Insignia Oído de Oro!", texto: "Afinaste a la banda completa leyendo curvas, periodos, ecuaciones y razones." },
+  cuaderno: [
+    { k: "amplitud", fx: "A = altura de la cresta", t: "Qué tan fuerte", n: "más alta, más fuerte" }, { k: "frecuencia", fx: "f = vueltas por segundo", t: "Qué tan agudo", n: "La = 440 Hz" }, { k: "ambas", fx: "y = A · sen(2π f t)", t: "La onda completa", n: "dos números la describen" },
+    { k: "periodo", fx: "f = 1 ÷ T", t: "Del periodo a la nota", n: "T = 2 ms: f = 500 Hz" }, { k: "contar", fx: "f = vueltas ÷ tiempo", t: "Leer la pantalla", n: "4 vueltas en 0,01 s: 400 Hz" }, { k: "ecuacion", fx: "880π = 2π · 440", t: "Leer la ecuación", n: "lo que acompaña a t es 2πf" },
+    { k: "razones", fx: "octava 2:1, quinta 3:2", t: "Los intervalos", n: "Do 262, octava 524" }, { k: "timbre", fx: "f, 2f, 3f...", t: "Los armónicos", n: "cambian la forma, no la nota" }
+  ],
+  niveles: [
+    N("Más duro, más suave", volumen, "Tu onda y la punteada tienen la misma nota, pero no el mismo volumen. Ajusta la amplitud.", "la amplitud es la altura de la cresta. Puedes arrastrar la onda con el dedo."),
+    N("Agudo o grave", agudo, "Ahora falta la nota. Ajusta la frecuencia hasta que las crestas caigan juntas.", "más frecuencia, más vueltas en la misma pantalla."),
+    N("Las dos perillas", dosMandos, "Amplitud y frecuencia a la vez, como en el osciloscopio de la plaza.", "primero la frecuencia, después la amplitud."),
+    N("Lo que dura una vuelta", delPeriodo, "Ya no ves la onda. Te dan el periodo: lo que dura una sola vuelta.", "f = 1 ÷ T. Pasa las milésimas a segundos dividiendo entre 1000.", "T = 2 ms = 0,002 s: f = 500 Hz."),
+    N("Cuenta las vueltas", contarVueltas, "La pantalla congeló la onda. Cuenta las vueltas y divide entre el tiempo que muestra.", "una vuelta completa sube, baja y regresa al centro.", "4 vueltas en 10 ms: 4 ÷ 0,010 = 400 Hz."),
+    N("La ecuación", ecuacion, "La partitura llega como ecuación. Saca de ella la amplitud y la frecuencia.", "y = A · sen(2π · f · t).", "sen(880π · t): 880 ÷ 2 = 440 Hz."),
+    N("Octavas y quintas", intervalo, "Sube o baja la nota un intervalo. Cada intervalo es una razón entre frecuencias.", "octava 2:1, quinta 3:2, cuarta 4:3.", "una octava sobre 262 Hz es 524 Hz."),
+    N("El timbre", timbre, "Misma nota, distinto instrumento. Suma armónicos hasta copiar la forma de la onda.", "mueve uno a la vez y mira qué le hace a la curva."),
+    N("Ensayo con reloj", () => uno([dosMandos, delPeriodo, contarVueltas, ecuacion])(), "Sonidos mezclados y 75 segundos para cada uno.", "si ves la onda, cópiala; si no, calcula.", "", { limite: 75, sinPista: true }),
+    N("Noche de concierto", () => uno([contarVueltas, ecuacion, intervalo, timbre, delPeriodo, dosMandos])(), "<b>Reto final:</b> la banda completa. De todo un poco, con 75 segundos por sonido.", "f = 1 ÷ T, f = vueltas ÷ tiempo, y los intervalos son razones.", "", { limite: 75, jefe: true, sinPista: true })
+  ],
+  reposo(L) { const R = marco(L); R.v = 0.01; L.caja(R.x, R.y, R.w, R.h, 10, "rgba(8,30,34,.75)", "rgba(51,224,214,.5)"); trazar(L, R, { A: 0.8, f: 262, arm: [1, 0.35, 0.18] }, L.COLOR.obj, 3, { corre: L.t * 0.002 }); trazar(L, R, { A: 0.5, f: 392, arm: [1, 0, 0] }, L.COLOR.mor, 3, { corre: L.t * 0.0015 }); L.texto("El afinador de la plaza", L.W / 2, 36, L.COLOR.txt, L.letra + 8, "center"); }
+});
+</script>
+</body>
+</html>

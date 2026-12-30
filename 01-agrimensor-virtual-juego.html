@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cometas al rescate, LIVIMA</title>
+<meta name="theme-color" content="#0B1A33">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/sala.css">
+<link rel="stylesheet" href="3d/panel-juego.css">
+<link rel="stylesheet" href="3d/juego10.css">
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Sala del juego a la orilla del río Sinú, de noche"></canvas>
+<a class="volver" id="volver" href="01-agrimensor-virtual-3d.html?desde=juego">Volver al campo</a>
+<div class="aviso" id="aviso" role="alert" hidden></div>
+<main id="pantalla" aria-label="Pantalla de la máquina: Cometas al rescate"></main>
+<script type="module">
+// ===== Cometas al rescate (La Medida del Río, 10°) =====
+// Las cometas del festival quedaron enredadas donde nadie alcanza. Con una distancia y un ángulo el jugador calcula
+// a qué altura (o a qué distancia, o con qué ángulo) va el dron; el dron obedece ese número y se ve si llega.
+import { crearJuego, casilla, entero, uno, num, corto } from "./3d/juego10.js";
+const RAD = Math.PI / 180, tg = a => Math.tan(a * RAD);
+const SITIOS = ["la palma del malecón", "el poste de la cancha", "la torre del colegio", "la ceiba vieja", "la antena de la emisora", "el tanque del barrio", "el campanario", "el árbol de mango del patio"];
+const DUENOS = ["de Sofía, de 6°A", "de los gemelos de 7°", "del profe de Física", "de doña Ana", "del grupo de danza", "de la tienda de la esquina"];
+const COMETAS = [["#FF5A4A", "#FFA24A"], ["#33E0D6", "#6FA8FF"], ["#C38BFF", "#FF5A4A"], ["#7CFF4F", "#33E0D6"]];
+const TABLA = [20, 25, 30, 35, 40, 45, 50, 55, 60];
+const base = o => ({ sitio: uno(SITIOS), dueno: uno(DUENOS), cometa: uno(COMETAS), ...o });
+const metros = (nom, ideal, max = 90, color) => casilla(nom, { ini: 5, min: 0, max, paso: 0.1, dec: 1, unidad: "m", ideal, color, libre: 0.012 });
+const bien = (v, u = " m", d = 2) => `<b>${corto(v, d)}${u}</b>`;
+
+function alRas() {
+  const d = entero(8, 30), a = uno(TABLA), h = d * tg(a);
+  return base({ tipo: "alto", d, a, regla: "tangente", datos: [`d = ${d} m`, `θ = ${a}°`], incog: ["h", 0, " m"], casillas: [metros("Altura del dron (h)", h)],
+    pregunta: "¿A qué altura mando el dron?", pide: `Miras la cometa desde el suelo, a ${d} m del pie, con un ángulo de ${a}°.`, pista: `h = d × tan θ; tan ${a}° = ${num(tg(a), 3)}`,
+    cuenta: () => `h = ${d} × tan ${a}° = ${d} × ${num(tg(a), 3)} = ${bien(h)}.` });
+}
+function conOjo() {
+  const d = entero(8, 30), a = uno(TABLA), ojo = uno([1.4, 1.5, 1.6, 1.7]), h = d * tg(a) + ojo;
+  return base({ tipo: "alto", d, a, ojo, regla: "ojo", datos: [`d = ${d} m`, `θ = ${a}°`, `ojo = ${num(ojo, 1)} m`], incog: ["h", 0, " m"], casillas: [metros("Altura del dron (h)", h)],
+    pregunta: "¿A qué altura mando el dron?", pide: `Ahora miras de pie: tu ojo está a ${num(ojo, 1)} m del suelo. Estás a ${d} m y el ángulo es de ${a}°.`, pista: `h = d × tan θ + ojo; tan ${a}° = ${num(tg(a), 3)}`,
+    cuenta: () => `${d} × ${num(tg(a), 3)} = ${num(d * tg(a), 2)} m, y con tu ojo: ${num(d * tg(a), 2)} + ${num(ojo, 1)} = ${bien(h)}.` });
+}
+function conCuerda() {
+  const d = entero(8, 28), a = uno(TABLA.filter(x => x !== 45)), c = 90 - a, ojo = uno([1.5, 1.6]), h = d * tg(a) + ojo;
+  return base({ tipo: "alto", d, a, ojo, cuerda: c, regla: "cuerda", datos: [`d = ${d} m`, `cuerda = ${c}°`, `ojo = ${num(ojo, 1)} m`], incog: ["h", 0, " m"], casillas: [metros("Altura del dron (h)", h)],
+    pregunta: "La cuerda marca otra cosa. ¿A qué altura va el dron?", pide: `La plomada del clinómetro cae sobre ${c}°. Estás a ${d} m y tu ojo a ${num(ojo, 1)} m.`, pista: `primero θ = 90° − ${c}°; después h = d × tan θ + ojo`,
+    cuenta: () => `θ = 90° − ${c}° = ${a}°. Entonces h = ${d} × ${num(tg(a), 3)} + ${num(ojo, 1)} = ${bien(h)}.` });
+}
+function anchoRio() {
+  const b = entero(8, 24), a = uno([50, 55, 60, 65, 70, 75]), w = b * tg(a);
+  return base({ tipo: "rio", b, a, sitio: "un árbol de la otra orilla", regla: "ancho", datos: [`base = ${b} m`, `α = ${a}°`], incog: ["ancho", 0, " m"], casillas: [metros("Vuelo hasta la otra orilla", w, 120)],
+    pregunta: "¿Cuánto debe volar el dron para cruzar el Sinú?", pide: `Desde la estaca A la cometa queda justo al frente. Caminas ${b} m por la orilla hasta B, y desde ahí la ves a ${a}°.`, pista: `ancho = base × tan α; tan ${a}° = ${num(tg(a), 3)}`,
+    cuenta: () => `ancho = ${b} × tan ${a}° = ${b} × ${num(tg(a), 3)} = ${bien(w)}.` });
+}
+function queAngulo() {
+  const d = entero(10, 30), h = entero(6, 28), a = Math.atan(h / d) / RAD, p = casilla("Ángulo del láser (θ)", { ini: 10, min: 1, max: 85, paso: 0.5, dec: 1, unidad: "°", ideal: a, rel: false, libre: 0.5, cero: 14 });
+  return base({ tipo: "angulo", d, H: h, a, regla: "arcotangente", datos: [`d = ${d} m`, `h = ${h} m`], incog: ["θ", 0, "°"], casillas: [p],
+    pregunta: "¿Con qué ángulo apunto el láser guía?", pide: `La cometa está a ${h} m de alto y el láser, en el suelo, a ${d} m del pie.`, pista: `busca el ángulo cuya tangente sea ${h} ÷ ${d}`,
+    enVivo: () => p.tocada ? `tan ${corto(p.val, 1)}° = <b>${num(tg(p.val), 3)}</b>` : "Mueve el ángulo: aquí verás cuánto vale su tangente.",
+    cuenta: () => `tan θ = ${h} ÷ ${d} = ${num(h / d, 3)}. El ángulo que tiene esa tangente es ${bien(a, "°", 1)}.` });
+}
+function dondeMePongo() {
+  const a = uno([25, 30, 35, 40, 50, 55, 60]), h = entero(6, 26), d = h / tg(a);
+  return base({ tipo: "distancia", a, H: h, d, regla: "distancia", datos: [`h = ${h} m`, `θ = ${a}°`], incog: ["d", 0, " m"], casillas: [metros("Distancia al pie (d)", d)],
+    pregunta: "El láser está trabado en un ángulo. ¿A qué distancia lo pongo?", pide: `La cometa está a ${h} m de alto y el láser solo apunta a ${a}°.`, pista: `de h = d × tan θ sale d = h ÷ tan θ; tan ${a}° = ${num(tg(a), 3)}`,
+    cuenta: () => `d = ${h} ÷ tan ${a}° = ${h} ÷ ${num(tg(a), 3)} = ${bien(d)}.` });
+}
+function mirador() {
+  const H = entero(8, 26), a = uno([20, 25, 30, 35, 40, 50]), d = H / tg(a);
+  return base({ tipo: "mirador", H, a, d, sitio: "una canoa del Sinú", regla: "depresion", datos: [`altura = ${H} m`, `δ = ${a}°`], incog: ["d", 0, " m"], casillas: [metros("Distancia a la canoa (d)", d, 120)],
+    pregunta: "La cometa cayó en una canoa. ¿Qué tan lejos está?", pide: `Estás arriba, a ${H} m sobre el agua, y miras la canoa ${a}° por debajo de la horizontal.`, pista: `el ángulo de depresión vale lo mismo que el de elevación visto desde la canoa: d = altura ÷ tan δ`,
+    cuenta: () => `Desde la canoa, la torre se ve a ${a}°. d = ${H} ÷ ${num(tg(a), 3)} = ${bien(d)}.` });
+}
+function dosVisuales() {
+  const a = uno([25, 30, 35]), b = a + uno([15, 20, 25]), x = entero(6, 18), h = x * tg(a) * tg(b) / (tg(b) - tg(a)), d = h / tg(b);
+  return base({ tipo: "doble", a, b2: b, x, d, regla: "dos", datos: [`α = ${a}°`, `β = ${b}°`, `x = ${x} m`], incog: ["h", 0, " m"], casillas: [metros("Altura del dron (h)", h, 120)],
+    pregunta: "No puedes llegar al pie. ¿A qué altura está?", pide: `Desde lejos la ves a ${a}°. Te acercas ${x} m y ahora la ves a ${b}°.`, pista: `h = x ÷ (1/tan ${a}° − 1/tan ${b}°), con 1/tan ${a}° = ${num(1 / tg(a), 3)} y 1/tan ${b}° = ${num(1 / tg(b), 3)}`,
+    cuenta: () => `Las dos distancias al pie son h ÷ tan ${a}° y h ÷ tan ${b}°, y se llevan ${x} m. h = ${x} ÷ (${num(1 / tg(a), 3)} − ${num(1 / tg(b), 3)}) = ${bien(h)}.` });
+}
+
+/* ---------- dibujo ---------- */
+function cometa(L, x, y, s, col, t) {
+  const { g } = L; g.save(); g.translate(x, y); g.rotate(Math.sin(t * 2) * 0.12 + 0.2);
+  g.fillStyle = col[0]; g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.7, 0); g.lineTo(0, s * 1.2); g.closePath(); g.fill();
+  g.fillStyle = col[1]; g.beginPath(); g.moveTo(0, -s); g.lineTo(-s * 0.7, 0); g.lineTo(0, s * 1.2); g.closePath(); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.stroke();
+  g.strokeStyle = col[0]; g.lineWidth = 3; g.beginPath(); g.moveTo(0, s * 1.2); for (let k = 1; k <= 10; k++) g.lineTo(Math.sin(k * 0.9 + t * 4) * 5, s * 1.2 + k * 5); g.stroke(); g.restore();
+}
+function dron(L, x, y, t) {
+  const { g } = L; g.save(); g.translate(x, y); g.shadowColor = "#FFA24A"; g.shadowBlur = 14;
+  L.linea([[-24, -8], [24, -8]], "#FFA24A", 4); L.caja(-12, -8, 24, 14, 5, "#FFE3C2");
+  for (const s of [-1, 1]) { const w = 14 * Math.abs(Math.sin(t * 40 + s)) + 3; L.linea([[s * 24 - w, -14], [s * 24 + w, -14]], "#fff", 2.5); }
+  L.linea([[0, 6], [0, 16]], "#FFA24A", 2); g.restore();
+}
+function persona(L, x, y, s = 1) { L.disco(x, y - 40 * s, 8 * s, "#F2C9A0"); L.linea([[x, y - 31 * s], [x, y - 14 * s]], "#C38BFF", 9 * s, { brillo: 0 }); L.linea([[x - 5 * s, y], [x, y - 14 * s], [x + 5 * s, y]], "#6FA8FF", 5 * s, { brillo: 0 }); }
+function arco(L, x, y, r, a0, a1, color) { const { g } = L; g.save(); g.strokeStyle = color; g.lineWidth = 4; g.shadowColor = color; g.shadowBlur = 10; g.beginPath(); g.arc(x, y, r, a0, a1, a1 < a0); g.stroke(); g.restore(); }
+function arbol(L, x, piso, alto) {
+  L.linea([[x, piso], [x, piso - alto * 0.8]], "#8A5A34", 14, { brillo: 0 });
+  [[-34, 0.72, 30], [30, 0.76, 32], [0, 0.92, 38], [-16, 0.6, 22], [18, 0.58, 22]].forEach(([dx, f, r]) => L.disco(x + dx, piso - alto * f, r, "rgba(74,155,46,.62)", "rgba(124,255,79,.5)", 1.5));
+}
+const suave = u => u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u);
+function dibujar(L) {
+  const C = this, { W, H, movil, COLOR } = L, piso = H - 74, xM = movil ? 440 : 700, xO = movil ? 90 : 190, yMeta = movil ? 160 : 150, alto = piso - yMeta;
+  const p = C.casillas[0], r = Math.min(1.5, p.val / p.ideal), u = suave(L.desde / 1.5), listo = C.revisado && L.desde > 1.5;
+  // datos arriba
+  const lista = C.datos.concat([`${C.incog[0]} = ${p.tocada ? num(p.val, p.dec) : "?"}${p.tocada ? C.incog[2] : ""}`]), ancho = (W - 32) / lista.length;
+  lista.forEach((d, i) => L.texto(d, 16 + ancho * (i + 0.5), 34, i === lista.length - 1 ? COLOR.acc : COLOR.txt, movil ? (lista.length > 3 ? 19 : 24) : 23, "center"));
+  L.texto("El dibujo no está a escala: manda la cuenta.", W / 2, H - 15, COLOR.muted, movil ? 17 : 14, "center", 400);
+  if (C.tipo === "rio") {   // visto desde arriba
+    const yA = piso - 20, yB = yMeta + 10, xA = movil ? 170 : 330, xBp = xA + (movil ? 240 : 270); L.caja(0, yB + 26, W, yA - yB - 52, 0, "rgba(51,140,224,.28)");
+    for (let k = 0; k < 5; k++) L.linea([...Array(20)].map((_, i) => [i * W / 19, yB + 60 + k * (alto - 90) / 5 + Math.sin(i * 0.9 + L.t * 1.6 + k) * 5]), "rgba(120,200,255,.28)", 2, { brillo: 0 });
+    L.disco(xA, yB, 30, "rgba(74,155,46,.6)", COLOR.ideal); L.linea([[xA, yA], [xBp, yA]], COLOR.obj, 4); L.linea([[xBp, yA], [xA, yB]], COLOR.obj, 2, { guion: [8, 7] }); L.linea([[xA, yA], [xA, yB]], COLOR.acc, 2, { guion: [8, 7] });
+    arco(L, xBp, yA, 42, Math.PI, Math.PI + Math.atan2(yA - yB, xBp - xA), COLOR.mor); L.texto(C.a + "°", xBp - 66, yA - 22, COLOR.mor, 22, "center");
+    L.disco(xA, yA, 7, COLOR.txt); L.disco(xBp, yA, 7, COLOR.txt); L.texto("A", xA - 20, yA + 4, COLOR.txt, 22, "center"); L.texto("B", xBp + 20, yA + 4, COLOR.txt, 22, "center"); L.texto(C.b + " m", (xA + xBp) / 2, yA + 22, COLOR.obj, 20, "center");
+    cometa(L, xA, yB, 16, C.cometa, L.t); dron(L, xA, yA - (C.revisado ? u * r * (yA - yB) : 0), L.t); if (listo) letrero(L, C, r, W / 2, H / 2 - 40, "corto", "largo"); return;
+  }
+  if (C.tipo === "mirador") {
+    const x0 = movil ? 90 : 170, top = yMeta + 20, xC = movil ? 440 : 740; L.caja(0, piso, W, H - piso, 0, "rgba(51,140,224,.4)"); L.caja(x0 - 34, top, 68, piso - top, 4, "rgba(159,179,209,.25)", COLOR.muted); persona(L, x0 + 14, top);
+    L.linea([[x0 + 14, top - 40], [xC + 60, top - 40]], COLOR.muted, 1.5, { guion: [6, 6], brillo: 0 }); L.linea([[x0 + 14, top - 40], [xC, piso - 8]], COLOR.obj, 2, { guion: [8, 7] }); arco(L, x0 + 14, top - 40, 60, 0, Math.atan2(piso + 32 - top, xC - x0 - 14), COLOR.mor); L.texto(C.a + "°", x0 + 104, top - 16, COLOR.mor, 22, "center");
+    L.linea([[xC - 44, piso - 10], [xC - 30, piso + 8], [xC + 30, piso + 8], [xC + 44, piso - 10]], "#D9A05B", 6, { brillo: 0 }); cometa(L, xC, piso - 24, 14, C.cometa, L.t);
+    const xd = x0 + 34 + (C.revisado ? u * r : 0) * (xC - x0 - 34); dron(L, Math.min(W - 30, xd), piso - 70, L.t); if (listo) letrero(L, C, r, W / 2, movil ? 84 : 110, "corto", "largo"); return;
+  }
+  L.caja(0, piso, W, H - piso, 0, "rgba(74,155,46,.22)"); L.linea([[0, piso], [W, piso]], COLOR.ideal, 2, { brillo: 4 }); arbol(L, xM, piso, alto + 14);
+  const dist = C.tipo === "distancia" && C.revisado, xP = dist ? xM - (xM - xO) * (1 + (r - 1) * u) : xO, yOjo = C.ojo ? piso - 40 : piso - 6;
+  if (C.ojo) persona(L, xP, piso); else L.disco(xP, yOjo, 9, "#C38BFF", "#fff");
+  const angD = Math.atan2(yOjo - yMeta, xM - xP), angV = C.tipo === "angulo" && C.revisado ? Math.min(1.5, angD * (1 + (r - 1) * u)) : C.tipo === "distancia" ? Math.atan2(yOjo - yMeta, xM - xO) : angD, largo = C.tipo === "distancia" || C.tipo === "angulo" ? Math.hypot(xM - xP, yOjo - yMeta) : (xM - xP) / Math.cos(angD);
+  const quieto = C.tipo === "angulo" && !C.revisado;
+  if (quieto) L.linea([[xP, yOjo], [xP + 60, yOjo - 24]], "#FF5A4A", 4); else L.linea([[xP, yOjo], [xP + Math.cos(angV) * largo, yOjo - Math.sin(angV) * largo]], C.tipo === "alto" || C.tipo === "doble" ? COLOR.obj : "#FF5A4A", C.tipo === "alto" || C.tipo === "doble" ? 2 : 4, { guion: C.tipo === "alto" || C.tipo === "doble" ? [8, 7] : null });
+  if (C.ojo) L.linea([[xP, yOjo], [xM, yOjo]], COLOR.muted, 1.5, { guion: [6, 6], brillo: 0 });
+  arco(L, xP, yOjo, 54, 0, -angV, COLOR.mor); L.texto(C.tipo === "angulo" ? "θ" : C.cuerda ? "θ = ?" : C.a + "°", xP + 88, yOjo - 18, COLOR.mor, 22, "center");
+  if (C.cuerda && !(C.revisado && L.desde > 1.5)) { const xc = movil ? 240 : 420, yc = movil ? 86 : 110; const { g } = L; g.save(); g.fillStyle = "rgba(255,227,194,.92)"; g.beginPath(); g.arc(xc, yc, 74, 0, Math.PI); g.closePath(); g.fill(); g.restore(); for (let k = 0; k <= 18; k++) { const q = k * 10 * RAD, r1 = k % 3 ? 66 : 58; L.linea([[xc + Math.cos(q) * r1, yc + Math.sin(q) * r1], [xc + Math.cos(q) * 73, yc + Math.sin(q) * 73]], "#7a4a1a", 1.6, { brillo: 0 }); } const q = C.cuerda * RAD; L.linea([[xc, yc], [xc + Math.cos(q) * 100, yc + Math.sin(q) * 100]], "#D9533B", 3, { brillo: 0 }); L.disco(xc + Math.cos(q) * 100, yc + Math.sin(q) * 100, 8, "#8E979C"); L.texto(C.cuerda + "°", xc + Math.cos(q) * 128, yc + Math.sin(q) * 122, COLOR.txt, 20, "center"); }
+  if (C.tipo === "doble") { const x2 = xO + (xM - xO) * 0.42; L.disco(x2, yOjo, 9, "#FFA24A", "#fff"); L.linea([[x2, yOjo], [xM, yMeta]], COLOR.acc, 2, { guion: [8, 7] }); arco(L, x2, yOjo, 44, 0, -Math.atan2(yOjo - yMeta, xM - x2), COLOR.acc); L.texto(C.b2 + "°", x2 + 74, yOjo - 22, COLOR.acc, 22, "center"); L.linea([[xO, piso + 11], [x2, piso + 11]], COLOR.obj, 3); L.texto(C.x + " m", (xO + x2) / 2, piso + 28, COLOR.obj, 20, "center"); }
+  else if (C.tipo !== "distancia" || C.revisado) { L.linea([[xP, piso + 12], [xM, piso + 12]], COLOR.obj, 3); L.texto(C.tipo === "distancia" ? num(p.val, 1) + " m" : C.d + " m", (xP + xM) / 2, piso + 28, COLOR.obj, 20, "center"); }
+  if (C.H) { L.linea([[xM + 62, piso], [xM + 62, yMeta]], COLOR.obj, 3); L.texto(C.H + " m", xM + 70, (piso + yMeta) / 2, COLOR.obj, 20, "left"); }
+  cometa(L, xM, yMeta, 18, C.cometa, L.t);
+  if (C.tipo === "alto" || C.tipo === "doble") { const yd = piso - 16 - (C.revisado ? u * r : 0) * (alto - 10); dron(L, xM - 62, Math.max(74, yd), L.t); if (C.revisado) L.linea([[xM - 62, piso], [xM - 62, Math.max(80, yd + 16)]], COLOR.acc, 2, { guion: [4, 6] }); }
+  if (listo) letrero(L, C, r, movil ? W / 2 - 40 : W / 2 - 40, movil ? 86 : 110, C.tipo === "angulo" ? "bajo" : C.tipo === "distancia" ? "cerca" : "bajo", C.tipo === "angulo" ? "alto" : C.tipo === "distancia" ? "lejos" : "alto");
+}
+function letrero(L, C, r, x, y, poco, mucho) { const ok = C.prec >= 95; L.texto(ok ? "¡Cometa rescatada!" : `Quedó ${Math.abs(r - 1) > 0.2 ? "muy" : "un poco"} ${r < 1 ? poco : mucho}`, x, y, ok ? L.COLOR.ideal : L.COLOR.err, L.movil ? 28 : 30, "center"); }
+const caso = f => () => { const c = f(); c.dibujar = dibujar; return c; };
+const N = (nombre, f, que, pista, ejemplo, mas = {}) => ({ nombre, caso: caso(f), que, pista, ejemplo, ...mas });
+
+crearJuego({
+  id: "rio", titulo: "Cometas al rescate", slot: 0, expedicion: "La Medida del Río", altoMovil: 500,
+  textos: {
+    lienzo: "La ronda del Sinú con una cometa enredada y el dron de rescate", quien: "¿Quién pilota hoy?", entrar: "Encender el dron", mapa: "Rescates del festival", empezar: "Ir por la primera cometa",
+    casos: "rescates", caso: "Rescate", entregar: "Enviar el dron", otro: "Siguiente rescate", practica: "Trabajar con calma", cuaderno: "Cuaderno del agrimensor",
+    saludo: "Hola, soy Arte. Escribe tu nombre para encender el dron.", bienvenida: n => `¡Hola, ${n}! El viento dejó cometas enredadas por toda la ronda. El dron va exactamente a donde le digas: calcula bien. Elige un nivel.`,
+    exacto: "¡Justo ahí! El dron agarró la cometa a la primera.", casi: "Mira dónde quedó el dron: eso fue lo que faltó o sobró en la cuenta.",
+    reglas: ["Lee qué datos tienes: una distancia y un ángulo, o una altura.", "Calcula con la tangente. Puedes usar calculadora.", "Escribe el número o usa los botones, y envía el dron.", "El dron vuela a ese número: si está bien, trae la cometa."],
+    pensar: "con 45° la altura es igual a la distancia. ¿Por qué un error de 1° se nota mucho más cuando miras a 70° que cuando miras a 20°?"
+  },
+  insignia: { titulo: "¡Insignia Piloto del Sinú!", texto: "Rescataste las cometas del gran festival sin subirte a un solo árbol: solo distancias, ángulos y tangentes." },
+  cuaderno: [
+    { k: "tangente", fx: "h = d × tan θ", t: "La altura sin subir", n: "d = 10 m, 45°: h = 10 m" }, { k: "ojo", fx: "h = d × tan θ + ojo", t: "Tu ojo también cuenta", n: "10 + 1,5 = 11,5 m" },
+    { k: "cuerda", fx: "θ = 90° − cuerda", t: "La plomada da el complemento", n: "cuerda 57°: elevación 33°" }, { k: "ancho", fx: "ancho = base × tan α", t: "El río sin mojarse", n: "10 m y 65°: 21,4 m" },
+    { k: "arcotangente", fx: "tan θ = h ÷ d", t: "Del triángulo al ángulo", n: "10 ÷ 10 = 1: θ = 45°" }, { k: "distancia", fx: "d = h ÷ tan θ", t: "Dónde me paro", n: "17,3 m y 60°: 10 m" },
+    { k: "depresion", fx: "depresión = elevación", t: "Mirar hacia abajo", n: "ángulos alternos iguales" }, { k: "dos", fx: "h = x ÷ (1/tan α − 1/tan β)", t: "Dos visuales", n: "cuando no llegas al pie" }
+  ],
+  niveles: [
+    N("Desde el suelo", alRas, "Miras la cometa con el ojo a ras del suelo. Con la distancia y el ángulo, calcula a qué altura va el dron.", "la tangente compara lo que sube con lo que avanza: h = d × tan θ.", "a 10 m con 30°: 10 × 0,577 = 5,8 m."),
+    N("De pie", conOjo, "Ahora miras de pie. El triángulo empieza en tu ojo, no en el suelo.", "calcula d × tan θ y al final suma la altura de tu ojo.", "a 10 m con 45° y ojo a 1,5 m: 10 + 1,5 = 11,5 m."),
+    N("La cuerda engaña", conCuerda, "El clinómetro de cuerda no marca el ángulo de elevación, sino lo que le falta para 90°.", "convierte primero: θ = 90° − cuerda.", "si la cuerda marca 57°, θ = 33°."),
+    N("El otro lado del Sinú", anchoRio, "El mismo triángulo, acostado sobre el suelo. Calcula el ancho del río para que el dron cruce justo.", "ancho = base × tan α.", "base 10 m y 60°: 10 × 1,732 = 17,3 m."),
+    N("El láser guía", queAngulo, "Ya sabes la altura y la distancia. Falta el ángulo del láser que guía al dron.", "tan θ = h ÷ d. Mueve el ángulo hasta que su tangente dé ese número, o usa tan⁻¹ en la calculadora.", "h = 10 y d = 10: tan θ = 1, θ = 45°."),
+    N("¿Dónde me paro?", dondeMePongo, "El láser quedó trabado en un ángulo. Muévelo hasta la distancia donde apunte a la cometa.", "de h = d × tan θ sale d = h ÷ tan θ.", "h = 17,3 m y 60°: 17,3 ÷ 1,732 = 10 m."),
+    N("Desde el mirador", mirador, "Ahora miras desde arriba hacia una canoa. El ángulo se mide hacia abajo: es un ángulo de depresión.", "el ángulo de depresión es igual al de elevación visto desde la canoa.", "20 m de alto y 45°: la canoa está a 20 m."),
+    N("Dos visuales", dosVisuales, "No puedes llegar al pie del árbol, así que mides dos veces: desde lejos y más cerca.", "las distancias al pie son h ÷ tan α y h ÷ tan β, y su diferencia es lo que caminaste.", "con 30° y 60° y 10 m entre las dos: h = 8,7 m."),
+    N("Viento fuerte", () => uno([alRas, conOjo, conCuerda, anchoRio])(), "Rescates mezclados y con reloj: 90 segundos para cada uno.", "mira primero si hay ojo, cuerda o río.", "", { limite: 90, sinPista: true }),
+    N("El gran festival", () => uno([conCuerda, anchoRio, queAngulo, dondeMePongo, mirador, dosVisuales])(), "<b>Reto final:</b> el festival completo. Llegan rescates de todos los tipos y tienes 100 segundos para cada uno.", "dibuja el triángulo y pon en él lo que sabes: casi siempre sale de tan θ = opuesto ÷ adyacente.", "", { limite: 100, jefe: true, sinPista: true })
+  ],
+  reposo(L) { const { W, H } = L; L.caja(0, H - 58, W, 58, 0, "rgba(74,155,46,.22)"); arbol(L, W * 0.72, H - 58, 330); cometa(L, W * 0.72, 150, 24, COMETAS[1], L.t); dron(L, W * 0.45 + Math.sin(L.t) * 40, 240 + Math.cos(L.t * 1.3) * 14, L.t); L.texto("Cometas al rescate", W / 2, 60, L.COLOR.txt, L.letra + 12, "center"); }
+});
+</script>
+</body>
+</html>

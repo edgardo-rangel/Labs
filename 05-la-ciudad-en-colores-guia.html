@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guía de La Ciudad en Colores, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/libro.css">
+<style>
+  /* el texto que presenta el recuadro del boceto no se separa de él al imprimir */
+  @media print{ .todas .pagina:has(.boceto){break-inside:avoid} }
+  /* color del grado: el libro y sus estilos están en 3d/libro.css */
+  :root{ --acento:#6B3FA0; --acento-hondo:#4F2D7A; --acento-suave:#EFE8F7; --acento-campo:rgba(107,63,160,.05); --acento-foco:rgba(107,63,160,.12); }
+  .caja.arte{border:1.5px solid var(--acento);background:var(--acento-suave);color:#3a2458}
+  .caja.arte b{color:var(--acento-hondo)}
+  .formula{text-align:center;font-size:1.05em;padding:.6em;border:1.5px solid var(--acento);border-radius:.5em;background:var(--acento-suave)}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Atril de la guía junto a la plaza de la maqueta de Montería"></canvas>
+<a class="volver" id="volver" href="05-la-ciudad-en-colores-3d.html?desde=guia">Volver a la plaza</a>
+
+<div id="libro" aria-label="Guía de la expedición La Ciudad en Colores">
+  <div class="cara izq" id="caraIzq"></div>
+  <div class="cara der" id="caraDer"></div>
+  <div class="todas" id="todas"></div>
+</div>
+
+<nav class="mandos" aria-label="Pasar páginas">
+  <button class="btn" id="atras">Página anterior</button>
+  <span class="folio" id="folio" aria-live="polite"></span>
+  <button class="btn" id="adelante">Página siguiente</button>
+  <button class="btn principal" id="pdf">Guardar en PDF</button>
+</nav>
+
+<!-- las páginas de la guía: el mismo contenido del simulador, una idea por página -->
+<template id="paginas">
+  <article class="pagina"><div class="portada">
+    <span class="grado">10° - Parada 5 de la expedición</span>
+    <div><h1>La Ciudad en Colores</h1><div class="lema">Guía de la expedición: una tabla de doble entrada revela el color de tu ciudad</div></div>
+    <img src="3d/arte.webp" alt="Arte, el que crea">
+    <div class="pie">LIVIMA - Laboratorios Vivos de Matemática y Arte<br>Institución Educativa Juan XXIII, Montería</div>
+  </div></article>
+
+  <article class="pagina">
+    <h2>Ficha del cronista</h2>
+    <div class="campo"><label>Nombre: <input type="text"></label><label>Grado y grupo: <input type="text"></label></div>
+    <div class="campo"><label>Mi equipo: <input type="text"></label><label>Fecha: <input type="text"></label></div>
+    <p>Once sitios de Montería, repartidos en tres mundos: lo cultural, lo deportivo y lo comercial. Cada uno tiene un color que lo domina. Hoy vas a revelarlos, contarlos y ordenarlos en una tabla de doble entrada, y después vas a convertir esos conteos en probabilidades.</p>
+    <div class="caja arte"><b>Pregunta orientadora:</b> ¿el deporte, la cultura y el comercio de tu ciudad se visten de colores distintos?</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">1</span>Observo, el censo cromático</h2>
+    <p>En la maqueta de la plaza 3D los edificios empiezan en blanco. Toca cada uno, mira su foto y toca la zona que mejor muestre su color dominante.</p>
+    <table>
+      <tr><th>Categoría</th><th>Sitios</th></tr>
+      <tr><td><b>Cultural</b></td><td>Catedral de San Jerónimo, escultura María Varilla, Ronda del Sinú, Museo Zenú (MUZAC)</td></tr>
+      <tr><td><b>Deportivo</b></td><td>Estadio 18 de Junio, Villa Olímpica de Occidente, Coliseo Miguel “Happy” Lora</td></tr>
+      <tr><td><b>Comercial</b></td><td>C.C. Alamedas, Nuestro Montería, C.C. Buenavista, Mercado Cuatro Patios</td></tr>
+    </table>
+    <div class="campo"><label>Un sitio donde mi muestra quedó lejos del color oficial, y por qué: <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">2</span>Investigo, la tabla de doble entrada</h2>
+    <p>Cada sitio revelado suma una casilla: el color va en la fila y la categoría en la columna. El porcentaje se calcula dentro de cada categoría, por columnas.</p>
+    <table>
+      <tr><th>Color</th><th>Cultural</th><th>Deportivo</th><th>Comercial</th><th>Total</th></tr>
+      <tr><td>Blanco</td><td><input type="text" aria-label="Blanco cultural"></td><td><input type="text" aria-label="Blanco deportivo"></td><td><input type="text" aria-label="Blanco comercial"></td><td><input type="text" aria-label="Blanco total"></td></tr>
+      <tr><td>Gris</td><td><input type="text" aria-label="Gris cultural"></td><td><input type="text" aria-label="Gris deportivo"></td><td><input type="text" aria-label="Gris comercial"></td><td><input type="text" aria-label="Gris total"></td></tr>
+      <tr><td>Otros colores</td><td><input type="text" aria-label="Otros cultural"></td><td><input type="text" aria-label="Otros deportivo"></td><td><input type="text" aria-label="Otros comercial"></td><td><input type="text" aria-label="Otros total"></td></tr>
+      <tr><td><b>Total</b></td><td><input type="text" aria-label="Total cultural"></td><td><input type="text" aria-label="Total deportivo"></td><td><input type="text" aria-label="Total comercial"></td><td><input type="text" aria-label="Total general"></td></tr>
+    </table>
+    <div class="campo"><label>¿Algún color domina en alguna categoría? <input type="text"></label></div>
+    <div class="caja arte"><b>En la plaza 3D:</b> el tablero detrás de la maqueta se llena solo cada vez que revelas un sitio.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">3</span>Descubro la matemática, de la tabla al azar</h2>
+    <p>Si saco al azar uno de los 11 sitios, cada conteo se vuelve una probabilidad.</p>
+    <table>
+      <tr><th>Probabilidad</th><th>Se lee</th><th>Cómo se calcula</th></tr>
+      <tr><td><b>Marginal</b></td><td>P(Gris)</td><td>sitios grises ÷ total de sitios (11 al empezar)</td></tr>
+      <tr><td><b>Conjunta</b></td><td>P(Gris y Deportivo)</td><td>sitios grises y deportivos ÷ total de sitios</td></tr>
+      <tr><td><b>Condicional</b></td><td>P(Gris | Deportivo)</td><td>sitios grises y deportivos ÷ sitios deportivos</td></tr>
+    </table>
+    <p class="formula">P(A | B) = P(A y B) ÷ P(B)</p>
+    <div class="campo"><label>P(Gris) = <input type="text"></label><label>P(Gris | Deportivo) = <input type="text"></label></div>
+    <div class="campo"><label>¿Saber que el sitio es deportivo cambia la probabilidad de que sea gris? ¿Son independientes? <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2>Todo menos ese, y uno o el otro</h2>
+    <p><b>Todo menos ese</b> (complemento): si 3 de los 11 sitios son deportivos, los otros 8 no lo son.</p>
+    <p class="formula">P(no A) = 1 − P(A)</p>
+    <p>P(no Deportivo) = 1 − 3/11 = 8/11.</p>
+    <p><b>Uno o el otro</b> (unión): se suman los dos grupos y se resta el cruce, porque esos sitios quedaron contados dos veces.</p>
+    <p class="formula">P(A o B) = P(A) + P(B) − P(A y B)</p>
+    <p><b>Ejemplo resuelto:</b> en un barrio de 20 edificios hay 8 azules y 5 deportivos, y 2 son las dos cosas. P(azul o deportivo) = 8/20 + 5/20 − 2/20 = 11/20.</p>
+    <p><b>Mi turno,</b> con la tabla de la página anterior:</p>
+    <div class="campo"><label>P(no Cultural) = <input type="text"></label><label>P(Gris o Deportivo) = <input type="text"></label></div>
+    <div class="campo"><label>¿Qué pasaría si no restáramos el cruce? <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2>La tómbola, grandes números y expediciones</h2>
+    <p><b>Con reposición:</b> en la tómbola de feria saca un sitio, anótalo y devuélvelo. Sortea 10, 100 y 1000 veces y compara la frecuencia con la probabilidad teórica.</p>
+    <table>
+      <tr><th>Sorteos</th><th>Frecuencia observada</th><th>Probabilidad teórica</th></tr>
+      <tr><td>10</td><td><input type="text" aria-label="Frecuencia 10"></td><td rowspan="3"><input type="text" aria-label="Teórica"></td></tr>
+      <tr><td>100</td><td><input type="text" aria-label="Frecuencia 100"></td></tr>
+      <tr><td>1000</td><td><input type="text" aria-label="Frecuencia 1000"></td></tr>
+    </table>
+    <p><b>Dos sorteos seguidos:</b> si devuelves la ficha, sacar dos culturales es 4/11 × 4/11. Si no la devuelves, la segunda sale de una tómbola con una ficha menos: 4/11 × 3/10.</p>
+    <p><b>Sin repetir:</b> para una expedición de 3 sitios distintos se cuentan grupos: P(los 3 sean Deportivo) = C(3,3) ÷ C(11,3) = 1 ÷ 165.</p>
+    <div class="campo"><label>P(los 3 sean Cultural) = C(4,3) ÷ C(11,3) = <input type="text"></label></div>
+    <div class="campo"><label>¿Por qué no da lo mismo que (4/11)³? <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">4</span>Creo, mi Torre de Colores</h2>
+    <ol class="pasos">
+      <li><b>Toca un bloque</b> en el panel de las torres: cada uno tiene el color real de su sitio.</li>
+      <li><b>Llévalo a la torre de su categoría:</b> Cultural, Deportivo o Comercial.</li>
+      <li><b>Mira las torres terminadas:</b> Cultural y Comercial quedan con 4 bloques, Deportivo con 3, y dentro de ninguna torre se repite un color.</li>
+      <li><b>Ponle título a tu obra</b> y constrúyela a mano en tu Pasaporte.</li>
+    </ol>
+    <div class="caja arte"><b>En la plaza 3D:</b> las torres gigantes se levantan bloque por bloque sobre la plazoleta de adoquín.</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Boceto de mi Torre de Colores</h2>
+    <p class="etiqueta">Ensáyalo primero en las torres de la plaza 3D.</p>
+    <div class="boceto">Dibuja aquí en la hoja impresa</div>
+    <div class="cartela">
+      <label>Título de la obra: <input type="text"></label>
+      <label>Lo que muestran mis torres: <input type="text"></label>
+    </div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">5</span>Socializo, la galería de la ciudad</h2>
+    <p>Comparen sus tablas y sus torres. Con estos once sitios ningún color domina en ningún sector.</p>
+    <div class="campo"><label>¿Montería no tiene identidad de color, o once sitios son una muestra muy pequeña para verla? <input type="text"></label></div>
+    <p><b>Para practicar:</b> en el portal de La tómbola de los colores apuestas probabilidades y miras si 600 sorteos te dan la razón. Son 10 niveles.</p>
+    <p><b>Reto final, insignia Cronista de la Ciudad:</b> revela los once sitios, arma la tabla y levanta las tres torres.</p>
+    <div class="caja mati"><b>Fibo, el que no se detiene:</b> sal con tu familia y anota el color dominante de diez sitios más de tu barrio. En la maqueta 3D toca «Censar un sitio mío» y se suman a la tabla y a la tómbola. Con 30 sitios, ¿aparece ahora algún patrón?</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Cómo reviso mi trabajo</h2>
+    <table>
+      <tr><th>Criterio</th><th>Aún no</th><th>En proceso</th><th>Logrado</th></tr>
+      <tr><td><b>Censo</b></td><td>Revelo sin mirar las fotos</td><td>Tomo muestras al azar</td><td>Elijo la zona que representa el color</td></tr>
+      <tr><td><b>Tabla</b></td><td>Confundo filas y columnas</td><td>Cuento bien, sin porcentajes</td><td>Cuento y saco porcentajes por categoría</td></tr>
+      <tr><td><b>Probabilidad</b></td><td>No distingo los tipos</td><td>Calculo la marginal y la conjunta</td><td>Calculo la condicional y explico la independencia</td></tr>
+      <tr><td><b>Simulación</b></td><td>Sorteo sin comparar</td><td>Comparo con pocos sorteos</td><td>Explico la Ley de los Grandes Números</td></tr>
+      <tr><td><b>Mirada crítica</b></td><td>Saco conclusiones con 11 datos</td><td>Dudo del tamaño de la muestra</td><td>Propongo cuántos sitios más contar y por qué</td></tr>
+    </table>
+  </article>
+</template>
+
+<script type="module">
+import { abrirLibro } from "./3d/libro.js";
+window.__guia = abrirLibro({ clave: "livima_ciudad_guia", slot: 4, piso: { color: "#B79BE0", tinta: "#4F2D7A" } });   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

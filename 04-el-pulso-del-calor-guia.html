@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guía de El Pulso del Calor, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/libro.css">
+<style>
+  /* el texto que presenta el recuadro del boceto no se separa de él al imprimir */
+  @media print{ .todas .pagina:has(.boceto){break-inside:avoid} }
+  /* color del grado: el libro y sus estilos están en 3d/libro.css */
+  :root{ --acento:#6B3FA0; --acento-hondo:#4F2D7A; --acento-suave:#EFE8F7; --acento-campo:rgba(107,63,160,.05); --acento-foco:rgba(107,63,160,.12); }
+  .caja.arte{border:1.5px solid var(--acento);background:var(--acento-suave);color:#3a2458}
+  .caja.arte b{color:var(--acento-hondo)}
+  .formula{text-align:center;font-size:1.05em;padding:.6em;border:1.5px solid var(--acento);border-radius:.5em;background:var(--acento-suave)}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Atril de la guía junto a la plaza del mandala del reloj biológico"></canvas>
+<a class="volver" id="volver" href="04-el-pulso-del-calor-3d.html?desde=guia">Volver a la plaza</a>
+
+<div id="libro" aria-label="Guía de la expedición El Pulso del Calor">
+  <div class="cara izq" id="caraIzq"></div>
+  <div class="cara der" id="caraDer"></div>
+  <div class="todas" id="todas"></div>
+</div>
+
+<nav class="mandos" aria-label="Pasar páginas">
+  <button class="btn" id="atras">Página anterior</button>
+  <span class="folio" id="folio" aria-live="polite"></span>
+  <button class="btn" id="adelante">Página siguiente</button>
+  <button class="btn principal" id="pdf">Guardar en PDF</button>
+</nav>
+
+<!-- las páginas de la guía: el mismo contenido del simulador, una idea por página -->
+<template id="paginas">
+  <article class="pagina"><div class="portada">
+    <span class="grado">10° - Parada 4 de la expedición</span>
+    <div><h1>El Pulso del Calor</h1><div class="lema">Guía de la expedición: tu cuerpo tiene un reloj invisible</div></div>
+    <img src="3d/arte.webp" alt="Arte, el que crea">
+    <div class="pie">LIVIMA - Laboratorios Vivos de Matemática y Arte<br>Institución Educativa Juan XXIII, Montería</div>
+  </div></article>
+
+  <article class="pagina">
+    <h2>Ficha del cronista</h2>
+    <div class="campo"><label>Nombre: <input type="text"></label><label>Grado y grupo: <input type="text"></label></div>
+    <div class="campo"><label>Mi equipo: <input type="text"></label><label>Fecha: <input type="text"></label></div>
+    <p>Tu temperatura no es la misma todo el día: sube y baja casi como una onda, más fría de madrugada y más caliente al atardecer. Esa onda acompaña tu sueño. Rendir mejor o peor a una hora depende de más cosas: cuánto dormiste, qué te interesa, el calor del salón. Hoy vas a leer esa curva, a adivinar los relojes de otras personas y a construir el tuyo.</p>
+    <div class="caja arte"><b>Pregunta orientadora:</b> ¿cómo puede una función describir algo que pasa dentro de mi cuerpo cada día?</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">1</span>Observo, el vaivén de la temperatura</h2>
+    <p>La temperatura del cuerpo a lo largo del día se puede describir con esta función, donde h es la hora (de 0 a 24):</p>
+    <p class="formula">T(h) = D + A · cos(2π ÷ 24 · (h − φ))</p>
+    <table>
+      <tr><th>Parámetro</th><th>Qué es</th></tr>
+      <tr><td><b>D</b></td><td>La temperatura media, alrededor de 37 °C</td></tr>
+      <tr><td><b>A</b></td><td>La amplitud: cuánto sube y baja desde la media</td></tr>
+      <tr><td><b>φ</b></td><td>La hora del pico, cuando el cuerpo está más caliente</td></tr>
+    </table>
+    <p>El periodo es 24 horas: la curva se repite cada día. El valle llega 12 horas después del pico.</p>
+    <div class="caja arte"><b>En la plaza 3D:</b> en el reloj de sol, la sombra marca la hora y el termómetro gigante sube y baja con la curva.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">2</span>Investigo, mueve la curva</h2>
+    <p>Cambia un parámetro a la vez y anota qué le pasa a la curva.</p>
+    <table>
+      <tr><th>Si cambio...</th><th>La curva...</th></tr>
+      <tr><td>A de 0,3 a 0,7</td><td><input type="text" aria-label="Efecto de A"></td></tr>
+      <tr><td>D de 36,6 a 37,2</td><td><input type="text" aria-label="Efecto de D"></td></tr>
+      <tr><td>φ de 14 h a 20 h</td><td><input type="text" aria-label="Efecto de fi"></td></tr>
+    </table>
+    <div class="campo"><label>Con A = 0,5, D = 37 y φ = 18 h, ¿a qué hora es el valle y cuánto marca? <input type="text"></label></div>
+    <div class="campo"><label>¿Cuál es la temperatura máxima y cuál la mínima de ese día? <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2>Adivina el reloj misterioso</h2>
+    <p>En la pizarra aparece la curva de una persona misteriosa, punteada. Ajusta A, D y φ hasta que tu curva coincida todo el día: se acepta si a las 3, 9, 15 y 21 horas no se separan más de 0,15 °C.</p>
+    <table>
+      <tr><th>Reloj</th><th>A</th><th>D</th><th>φ</th></tr>
+      <tr><td>1</td><td><input type="text" aria-label="A 1"></td><td><input type="text" aria-label="D 1"></td><td><input type="text" aria-label="fi 1"></td></tr>
+      <tr><td>2</td><td><input type="text" aria-label="A 2"></td><td><input type="text" aria-label="D 2"></td><td><input type="text" aria-label="fi 2"></td></tr>
+      <tr><td>3</td><td><input type="text" aria-label="A 3"></td><td><input type="text" aria-label="D 3"></td><td><input type="text" aria-label="fi 3"></td></tr>
+    </table>
+    <div class="campo"><label>¿Qué parámetro ajustaste primero y por qué? <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">3</span>Descubro la matemática</h2>
+    <p>La función coseno sube y baja entre −1 y 1. Al multiplicarla por A, sube y baja entre −A y A. Al sumarle D, la curva se sube hasta la temperatura media. Al restarle φ a la hora, la curva se corre hacia la derecha hasta que su pico cae a las φ horas.</p>
+    <p class="formula">pico: D + A a las φ horas<br>valle: D − A a las φ + 12 horas</p>
+    <div class="campo"><label>Si una persona tiene el pico a las 15 h, ¿a qué hora es su valle? <input type="text"></label></div>
+    <div class="campo"><label>¿Por qué la curva se repite cada 24 horas? ¿Qué parte de la fórmula lo hace? <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">4</span>Creo, mi Reloj Biológico</h2>
+    <ol class="pasos">
+      <li><b>Escribe tres horas reales</b> de tu día: cuándo te despiertas, cuándo rindes mejor estudiando y cuándo te da más sueño.</li>
+      <li><b>Estima tu reloj</b> con la hora en que te despiertas: el cuerpo está más frío unas dos horas antes de levantarte, y el pico llega 12 horas después. Compara ese pico con tu hora de estudiar mejor: ¿coinciden?</li>
+      <li><b>Ajusta A, D y φ</b> hasta que el mandala se parezca de verdad a ti. Cada uno de los 48 rayos es media hora: entre más caliente, más largo y más cálido su color.</li>
+      <li><b>Elige una paleta</b> y ponle título a tu obra.</li>
+    </ol>
+    <div class="campo"><label>Me despierto: <input type="text"></label><label>Rindo mejor: <input type="text"></label><label>Me da sueño: <input type="text"></label></div>
+    <div class="campo"><label>Mi cronotipo (alondra, intermedio o búho): <input type="text"></label></div>
+    <div class="caja arte"><b>En la plaza 3D:</b> tu mandala se dibuja en el piso de la plaza con 48 rayos de baldosa, y tus tres horas son estacas alrededor.</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Boceto de mi Reloj Biológico</h2>
+    <p class="etiqueta">Ensáyalo primero en el mandala de la plaza 3D.</p>
+    <div class="boceto">Dibuja aquí en la hoja impresa</div>
+    <div class="cartela">
+      <label>Título de la obra: <input type="text"></label>
+      <label>A, D y φ: <input type="text"></label>
+    </div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">5</span>Socializo, la galería de relojes</h2>
+    <p>Pongan los mandalas juntos y agrúpenlos por cronotipo. ¿Hay más alondras, intermedios o búhos en el curso?</p>
+    <div class="campo"><label>Lo que encontramos: <input type="text"></label></div>
+    <p><b>Para practicar:</b> en el portal de Relojes de la gente reconstruyes la curva de temperatura de tus vecinos con pocas pistas: un pico, un valle o cinco mediciones. Son 10 niveles.</p>
+    <p><b>Reto final, insignia Cronista del Calor:</b> adivina al menos tres relojes ajenos y construye el tuyo. Responde: tu horario de clases es igual para todos, ¿tu reloj también?</p>
+    <div class="campo"><label>Mi respuesta: <input type="text"></label></div>
+    <div class="caja mati"><b>Fibo, el que no se detiene:</b> pregunta en casa a qué hora rinde mejor cada persona y a qué hora le da más sueño. Dibuja sus relojes y compáralos con el tuyo. ¿Las abuelas y los adolescentes tienen el mismo cronotipo?</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Cómo reviso mi trabajo</h2>
+    <table>
+      <tr><th>Criterio</th><th>Aún no</th><th>En proceso</th><th>Logrado</th></tr>
+      <tr><td><b>Parámetros</b></td><td>Confundo A, D y φ</td><td>Los distingo con ayuda</td><td>Explico qué le hace cada uno a la curva</td></tr>
+      <tr><td><b>Pico y valle</b></td><td>No los encuentro</td><td>Los encuentro en la gráfica</td><td>Los calculo con D ± A y φ + 12</td></tr>
+      <tr><td><b>Adivina el reloj</b></td><td>Muevo al azar</td><td>Adivino con muchos intentos</td><td>Leo la curva y ajusto un parámetro a la vez</td></tr>
+      <tr><td><b>Mi reloj</b></td><td>Incompleto</td><td>Completo sin mis horas reales</td><td>Completo, con mis horas, paleta y título</td></tr>
+      <tr><td><b>Mirada crítica</b></td><td>No conecto con mi vida</td><td>Idea suelta</td><td>Explico cómo mi reloj afecta mi estudio</td></tr>
+    </table>
+  </article>
+</template>
+
+<script type="module">
+import { abrirLibro } from "./3d/libro.js";
+window.__guia = abrirLibro({ clave: "livima_calor_guia", slot: 3, piso: { color: "#B79BE0", tinta: "#4F2D7A" } });   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

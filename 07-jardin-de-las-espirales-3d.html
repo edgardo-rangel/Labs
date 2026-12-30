@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jardín de las Espirales 3D, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script>
+  // el mapa, el pasaporte y los códigos QR abren el juego y la guía con #juego y #guia: cada uno tiene su propio lugar
+  if (location.hash === "#juego") location.replace("07-jardin-de-las-espirales-juego.html");
+  if (location.hash === "#guia") location.replace("07-jardin-de-las-espirales-guia.html");
+</script>
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/estacion.css">
+<style>
+  /* color del grado y estilos de la consola y del taller: lo común está en 3d/estacion.css */
+  :root{ --acento:#4A9B2E; --acento-hondo:#2f6f1c; }
+  .consola{gap:6px}
+  .consola .grupo,.piezas .grupo{background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:4px 10px 6px;min-width:0}
+  .consola .grupo>span,.piezas .grupo>span{display:block;font-size:13px;font-weight:700;color:var(--marino);margin-bottom:3px}
+  .consola .seg,.piezas .seg{display:flex;flex-wrap:wrap}
+  .consola .seg button,.piezas .seg button{flex:1;min-height:36px;padding:4px 6px;font-size:13.5px}
+  .colores{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .color{width:30px;height:30px;border-radius:50%;border:3px solid #fff;outline:1.5px solid var(--linea);cursor:pointer;padding:0}
+  .color[aria-pressed="true"]{outline:3px solid var(--marino)}
+  .colores input[type=range]{flex:1;min-width:90px;min-height:28px}
+  .colores label{font-size:12.5px;color:var(--gris);font-weight:600}
+  .geo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid var(--acento);border-radius:10px;padding:5px 8px}
+  .geo div{text-align:center}
+  .geo b{display:block;font:700 19px Georgia,serif;color:var(--marino);line-height:1.1}
+  .geo small{font-size:11.5px;color:var(--gris)}
+  .reto{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#FFF6EA;border:1.5px solid #F0C9A0;border-radius:10px;padding:4px 10px;font-size:13px;color:var(--tinta)}
+  .reto b{color:#9a4a0f}
+  .reto p{margin:0;flex:1 1 100%}
+  .reto label{display:flex;align-items:center;gap:6px;font-weight:600}
+  .reto input{width:74px;min-height:44px;border:1.5px solid #E0B080;border-radius:8px;padding:2px 6px;font-size:15px;text-align:center}
+  .lectura{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:5px 10px;font-size:13.5px}
+  .lectura.bien{border-color:var(--acento);background:#EEF6E7}
+  .consola input[type=text]{width:100%;min-height:38px;border:1.5px solid var(--linea);border-radius:9px;padding:5px 10px;font-size:15px}
+  .consola label.nombre{display:block;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:4px 10px 6px}
+  .consola label.nombre span{display:block;font-size:13px;font-weight:700;color:var(--marino);margin-bottom:3px}
+  .ficha{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid #1F8A8A;border-radius:10px;padding:6px 12px;font-size:14px}
+  @media (max-width:759px){
+    .consola,.piezas{gap:3px}
+    .consola .grupo,.piezas .grupo{padding:2px 8px 4px}
+    .consola .grupo>span{display:none}
+    .consola .seg button,.piezas .seg button{min-height:32px;font-size:12.5px;padding:2px 4px}
+    .color{width:26px;height:26px}
+    .geo{padding:3px 6px}
+    .geo b{font-size:16px}
+    .geo small{font-size:10.5px}
+    .reto{padding:6px 10px;font-size:14px}
+    .reto input{width:66px}
+    #grupoCapas>span,#grupoAgujero>span,#grupoPiezas .grupo>span{display:block!important;font-size:12.5px}
+    .lectura,.ficha{font-size:12.5px;padding:3px 9px}
+    .consola .btn,.piezas .btn{min-height:38px;padding:4px 8px;font-size:13.5px}
+    .fila{gap:4px}
+    .fila .btn{flex:1 1 30%}
+    .fila.par{flex-wrap:nowrap}
+    .consola label.nombre:not(.pedir){display:none}
+    .consola .lectura{display:none}
+    .consola .dos{display:flex;gap:3px}
+    .consola .dos .grupo{flex:1 1 auto}
+    .consola .dos .grupo:first-child{flex:3 1 0}
+    .consola .dos .grupo:last-child{flex:4 1 0}
+    .consola .dos .seg button{padding:2px 1px}
+    .colores{flex-wrap:nowrap;gap:4px}
+    .colores label{display:none}
+    .colores input[type=range]{min-width:60px}
+    .reto label{display:flex;align-items:center;gap:3px}
+  }
+  .consola .dos{display:contents}
+  @media (max-width:759px){ .consola .dos{display:flex} }
+  /* en pantallas anchas los controles van en una columna a la derecha */
+  @media (min-width:760px){
+    #panelConsola,#panelPiezas{left:auto;right:max(12px,env(safe-area-inset-right,0px));transform:none;top:calc(60px + env(safe-area-inset-top,0px));bottom:auto;
+      width:310px;max-height:calc(100vh - 72px);overflow:auto;gap:6px}
+    #panelConsola .fila,#panelPiezas .fila{flex-direction:column;align-items:stretch;gap:6px}
+    #panelConsola .fila.par,#panelPiezas .fila.par{flex-direction:row}
+    #panelConsola .fila.par .btn{flex:1}
+    #panelConsola .btn,#panelPiezas .btn{min-height:38px;font-size:14px;padding:6px 10px}
+  }
+  .ligera{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;background:#e9eef3;padding:calc(64px + env(safe-area-inset-top,0px)) 12px 0}
+  .ligera canvas{height:auto;border-radius:16px;border:1.5px solid #c9d3c4;background:#FBFAF6}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<script>
+  // al volver del juego o de la guía, el destello que se apaga es el mismo con el que se salió
+  { const desde = new URLSearchParams(location.search).get("desde"); if (desde === "juego") document.getElementById("velo").classList.add("arcade"); if (desde === "guia") document.getElementById("velo").classList.add("papel"); }
+</script>
+<script>
+  // si el 3D no arranca (navegador muy antiguo), no se queda la pantalla encendida: se ofrece la versión clásica
+  setTimeout(() => {
+    if (window.__listo) return;
+    document.getElementById("velo").classList.remove("on");
+    const p = document.createElement("p");
+    p.style.cssText = "position:fixed;inset:auto 16px 40% 16px;background:#fff;padding:16px;border-radius:12px;z-index:90;font:16px/1.4 system-ui";
+    p.innerHTML = 'Este navegador no pudo abrir la estación. <a href="?ligera=1">Abrir la vista ligera</a> o <a href="07-el-jardin-de-las-espirales.html">el simulador clásico</a>.';
+    document.body.append(p);
+  }, 15000);
+</script>
+<script src="07-jardin-piezas.js"></script>
+<canvas id="mundo" aria-label="Jardín con un espirógrafo gigante a la orilla del río Sinú"></canvas>
+<div class="ligera" id="ligera" hidden></div>
+
+<header class="hud">
+  <a class="volver" href="index.html">Volver a la ronda</a>
+</header>
+
+<div class="globo" id="globo" role="status" hidden>
+  <p id="globoTexto"></p>
+  <button class="cerrar" id="globoCerrar" aria-label="Cerrar la pista">×</button>
+</div>
+<div class="aviso" id="aviso" role="alert" hidden></div>
+
+<!-- la consola del espirógrafo gigante -->
+<div class="barra consola" id="panelConsola" hidden>
+  <div class="grupo" id="grupoCapas"><span>Capas</span><div class="seg" role="group" aria-label="Capas" id="capas"></div></div>
+  <div class="dos" id="grupoPiezas">
+    <div class="grupo"><span>Aro (dientes)</span><div class="seg" role="group" aria-label="Aro" id="aros"></div></div>
+    <div class="grupo"><span>Engranaje (dientes)</span><div class="seg" role="group" aria-label="Engranaje" id="engranajes"></div></div>
+  </div>
+  <div class="grupo" id="grupoAgujero"><span>Agujero del lápiz</span><div class="seg" role="group" aria-label="Agujero" id="agujeros"></div></div>
+  <div class="grupo" id="grupoColor"><span>Color y velocidad</span>
+    <div class="colores" id="colores"><label for="velocidad">Velocidad</label><input type="range" id="velocidad" min="1" max="5" step="1"></div>
+  </div>
+  <div class="geo" id="geo" aria-live="polite">
+    <div><b id="gMcd">2</b><small>MCD</small></div><div><b id="gPet">27</b><small>pétalos</small></div>
+    <div><b id="gVue">22</b><small>vueltas</small></div><div><b id="gAng">13,3°</b><small>entre pétalos</small></div>
+  </div>
+  <div class="reto" id="reto"><p id="retoTexto"><b>Antes de girar:</b> ¿cuántos pétalos saldrán?</p>
+    <label>Pétalos <input type="number" id="retoPet" min="1" max="99" inputmode="numeric"></label>
+    <label>Vueltas <input type="number" id="retoVue" min="1" max="99" inputmode="numeric"></label>
+  </div>
+  <p class="lectura" id="lectura" aria-live="polite"></p>
+  <label class="nombre" id="grupoNombre" for="nombreFlor"><span>Nombre de tu flor</span><input type="text" id="nombreFlor" maxlength="24" placeholder="Nombre de tu flor (ej: Flor del Sinú)"></label>
+  <div class="fila par" id="filaGirar">
+    <button class="btn principal" id="btnGirar">Girar</button>
+    <button class="btn" id="btnReiniciar">Borrar la capa</button>
+  </div>
+  <div class="fila">
+    <button class="btn" id="btnSembrar">Sembrar mi flor</button>
+    <button class="btn" id="btnDescargar">Descargar</button>
+    <button class="btn" id="btnQuitar" hidden>Quitar la última flor sembrada</button>
+    <button class="btn" data-recorrer>Seguir caminando</button>
+  </div>
+</div>
+
+<!-- el taller de impresión: las piezas reales -->
+<div class="barra piezas" id="panelPiezas" hidden>
+  <div class="grupo"><span>Piezas impresas</span><div class="seg" role="group" aria-label="Pieza" id="listaPiezas"></div></div>
+  <p class="ficha" id="ficha" aria-live="polite"></p>
+  <div class="fila">
+    <button class="btn" id="btnStl">Descargar el archivo de impresión</button>
+    <button class="btn principal" data-recorrer>Seguir caminando</button>
+  </div>
+</div>
+
+<!-- mundo libre: el estudiante es Mati -->
+<div class="barra" id="panelRecorrido" hidden>
+  <div class="fila">
+    <button class="btn" id="btnVista" aria-pressed="true">Ver con mis ojos</button>
+    <button class="btn" id="btnSalto" hidden>Saltar</button>
+    <button class="btn principal" id="btnAccion">Ir a la consola</button>
+  </div>
+</div>
+
+<noscript><p style="padding:80px 16px">Esta estación necesita JavaScript. Abre la versión clásica: 07-el-jardin-de-las-espirales.html</p></noscript>
+
+<script type="module">
+import { THREE, hayWebGL, almacen, crearMundo, construirRonda, pisoDeParada, ALTO_PISO_PARADA, crearPortal, personajes, crearRecorrido } from "./3d/livima3d.js";
+import { texturaLetrero, conLuz, totemDeParada } from "./3d/piezas.js";
+import { crearRincon, crearCruce, rumboHacia } from "./3d/rincon.js";
+import { latir, crearMision, porEtapas } from "./3d/mision.js";
+
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2;
+const NAVY = "#1B3A6B";
+
+/* ---------- las piezas del espirógrafo: las mismas del simulador clásico y del archivo de impresión ---------- */
+// holesMm: distancia real de cada agujero al centro del engranaje; radiusMm: su radio
+const ENGRANAJES = {
+  24: { holesMm: [2.49, 5.86], radiusMm: 12.08, color: "#1B3A6B" },
+  36: { holesMm: [7.88, 11.21], radiusMm: 18.13, color: "#6B3FA0" },
+  39: { holesMm: [8.20, 11.75], radiusMm: 19.64, color: "#D9701A" },
+  44: { holesMm: [4.06, 7.74, 15.00], radiusMm: 22.15, color: "#1F8A8A" }
+};
+const LISTA_ENGRANAJES = [24, 36, 39, 44], LISTA_AROS = [54, 68, 90];
+const COLORES = ["#4A9B2E", "#1F8A8A", "#1B3A6B", "#D9701A", "#6B3FA0", "#C0392B"];
+const MAX_CAPAS = 3;
+const mcd = (a, b) => b === 0 ? a : mcd(b, a % b);
+const petalosDe = c => c.R / mcd(c.R, c.n), vueltasDe = c => c.n / mcd(c.R, c.n);
+const fraccionAgujero = c => ENGRANAJES[c.n].holesMm[c.h - 1] / ENGRANAJES[c.n].radiusMm;
+// velocidad del engranaje alrededor del aro, en radianes por segundo
+const VELOCIDADES = [2, 4, 8, 14, 24];
+
+let capas = [nuevaCapa(54, 24, 2, COLORES[0])], activa = 0, girando = false, nombreFlor = "", velocidad = 3, prediccion = null;
+function nuevaCapa(R, n, h, color) { return { R, n, h, color, theta: 0, hecha: false }; }
+const capaActiva = () => capas[activa];
+const esPrimeraFlor = c => c.R === 54 && c.n === 24 && !sembradas.length;
+const capaMasGrande = () => Math.max(...capas.map(c => c.R));
+
+/* ---------- el trazo: un lienzo que cubre el espirógrafo gigante y se pega al piso como textura ---------- */
+const DIENTE = 0.0444;              // metros de radio por cada diente: el aro de 90 mide 4 m de radio
+const LADO_TRAZO = 1024, METROS_LIENZO = 8.9, PX = LADO_TRAZO / METROS_LIENZO;
+const lienzoTrazo = document.createElement("canvas"); lienzoTrazo.width = lienzoTrazo.height = LADO_TRAZO;
+// el punto del lápiz relativo al centro del aro, en metros (las mismas cuentas del clásico)
+function puntoLapiz(c, th) {
+  const Rr = c.R * DIENTE, rr = c.n * DIENTE, d = rr * fraccionAgujero(c), k = (Rr - rr) / rr;
+  return [(Rr - rr) * Math.cos(th) + d * Math.cos(k * th), (Rr - rr) * Math.sin(th) - d * Math.sin(k * th)];
+}
+const PASO_TRAZO = 0.02;
+function trazar(ctx, c, desde, hasta, escala, centro) {
+  if (hasta <= desde) return;
+  ctx.strokeStyle = c.color; ctx.lineWidth = Math.max(3, escala * 0.04); ctx.lineCap = ctx.lineJoin = "round";
+  ctx.beginPath();
+  let [x, y] = puntoLapiz(c, desde); ctx.moveTo(centro + x * escala, centro + y * escala);
+  for (let t = desde + PASO_TRAZO; t < hasta + PASO_TRAZO / 2; t += PASO_TRAZO) { [x, y] = puntoLapiz(c, Math.min(t, hasta)); ctx.lineTo(centro + x * escala, centro + y * escala); }
+  ctx.stroke();
+}
+function repintarTrazo() {
+  const ctx = lienzoTrazo.getContext("2d");
+  ctx.clearRect(0, 0, LADO_TRAZO, LADO_TRAZO);
+  capas.forEach(c => trazar(ctx, c, 0, c.theta, PX, LADO_TRAZO / 2));
+  if (texTrazo) texTrazo.needsUpdate = true;
+}
+// la flor sola, sobre papel: para sembrarla, descargarla y la vista ligera
+function dibujarFlor(c2, { conPiezas = false } = {}) {
+  const ctx = c2.getContext("2d"), L = c2.width, escala = L / (2 * capaMasGrande() * DIENTE + 0.5);   // la flor llena la hoja: se mide con el aro más grande en uso
+  ctx.fillStyle = "#FBFAF6"; ctx.fillRect(0, 0, L, L);
+  if (conPiezas) {
+    const c = capaActiva(), Rr = c.R * DIENTE * escala, rr = c.n * DIENTE * escala;
+    ctx.strokeStyle = "#9fac98"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(L / 2, L / 2, Rr, 0, TAU); ctx.stroke();
+    capas.forEach(k => trazar(ctx, k, 0, k.theta, escala, L / 2));
+    const cx = L / 2 + (Rr - rr) * Math.cos(c.theta), cy = L / 2 + (Rr - rr) * Math.sin(c.theta), [px, py] = puntoLapiz(c, c.theta);
+    ctx.fillStyle = "rgba(31,138,138,.15)"; ctx.strokeStyle = ENGRANAJES[c.n].color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = c.color; ctx.beginPath(); ctx.arc(L / 2 + px * escala, L / 2 + py * escala, 6, 0, TAU); ctx.fill();
+  } else capas.forEach(k => trazar(ctx, k, 0, k.theta, escala, L / 2));
+}
+const lienzoLigera = document.createElement("canvas"); lienzoLigera.width = lienzoLigera.height = 560;
+
+/* ---------- la consola ---------- */
+function botones(caja, lista, texto, activo, alElegir) {
+  caja.replaceChildren(...lista.map(v => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = texto(v); b.setAttribute("aria-pressed", String(activo(v)));
+    b.onclick = () => alElegir(v); return b;
+  }));
+}
+function pintarConsola() {
+  const c = capaActiva();
+  botones($("capas"), [...capas.map((_, i) => i), ...(capas.length < MAX_CAPAS ? ["+"] : [])], v => v === "+" ? "+ Capa" : `Capa ${v + 1}`, v => v === activa, v => {
+    if (v === "+") { const u = capaActiva(); capas.push(nuevaCapa(u.R, LISTA_ENGRANAJES[(LISTA_ENGRANAJES.indexOf(u.n) + 1) % 4], 1, COLORES[capas.length % COLORES.length])); activa = capas.length - 1; }
+    else activa = v;
+    girando = false; cambioDeCapa();
+  });
+  botones($("aros"), LISTA_AROS, v => v, v => v === c.R, v => { c.R = v; reiniciarCapa(); if (mundo && vista === "consola") encuadrarConsola(500); });
+  botones($("engranajes"), LISTA_ENGRANAJES, v => v, v => v === c.n, v => { c.n = v; c.h = Math.min(c.h, ENGRANAJES[v].holesMm.length); reiniciarCapa(); });
+  botones($("agujeros"), ENGRANAJES[c.n].holesMm.map((_, i) => i + 1), v => `Agujero ${v}`, v => v === c.h, v => { c.h = v; reiniciarCapa(); });
+  [...$("colores").querySelectorAll(".color")].forEach(b => b.remove());
+  COLORES.slice().reverse().forEach(col => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "color"; b.style.background = col; b.setAttribute("aria-label", "Color " + col);
+    b.setAttribute("aria-pressed", String(col === c.color)); b.onclick = () => { c.color = col; repintarTrazo(); pintarConsola(); guardar(); };
+    $("colores").prepend(b);
+  });
+  $("velocidad").value = velocidad;
+  const m = mcd(c.R, c.n), p = petalosDe(c);
+  // los números se ganan: aparecen cuando la flor se cierra, no antes
+  const ver = v => c.hecha ? v : "?";
+  $("gMcd").textContent = ver(m); $("gPet").textContent = ver(p); $("gVue").textContent = ver(vueltasDe(c)); $("gAng").textContent = ver((360 / p).toFixed(1).replace(".", ",") + "°"); $("reto").hidden = c.hecha || girando;
+  $("retoTexto").innerHTML = esPrimeraFlor(c) ? `<b>Tu primera flor:</b> aro de 54 y engranaje de 24. El número más grande que divide a los dos es su MCD. ¿Cuánto da 54 entre ese número? Esos son los pétalos. ¿Y 24 entre ese número? Esas son las vueltas.` : "<b>Antes de girar:</b> divide el aro y el engranaje entre su MCD. ¿Cuántos pétalos y vueltas saldrán?";
+  $("btnGirar").textContent = girando ? "Pausar" : c.hecha ? "Girar otra vez" : c.theta > 0 ? "Seguir girando" : "Girar";
+  $("btnQuitar").hidden = !sembradas.length;
+  if (mundo) colocarPiezasGigantes();
+}
+// en celular la lectura va en el globo de Mati para que el espirógrafo quede a la vista
+function leer(texto, bien = false) {
+  $("lectura").innerHTML = texto; $("lectura").className = "lectura" + (bien ? " bien" : "");
+  if (!panelAlLado() && vista === "consola") decirMati(texto, { segundos: bien ? 9 : 5 });
+}
+function cambioDeCapa() {
+  const c = capaActiva();
+  leer(`Capa ${activa + 1}: aro de ${c.R}, engranaje de ${c.n}, agujero ${c.h}. ${c.hecha ? "Esta flor ya está completa." : "Predice cuántos pétalos saldrán y toca «Girar»."}`);
+  pintarConsola(); guardar();
+}
+function reiniciarCapa() {
+  const c = capaActiva(); c.theta = 0; c.hecha = false; girando = false; prediccion = null;
+  repintarTrazo(); cambioDeCapa();
+}
+$("btnReiniciar").onclick = reiniciarCapa;
+$("velocidad").oninput = e => { velocidad = +e.target.value; guardar(); };
+$("btnGirar").onclick = () => {
+  const c = capaActiva();
+  if (girando) { girando = false; pintarConsola(); return; }
+  if (c.hecha) { c.theta = 0; c.hecha = false; repintarTrazo(); }
+  const p = +$("retoPet").value, v = +$("retoVue").value;
+  prediccion = c.theta === 0 && (p || v) ? { p, v } : prediccion;
+  girando = true; leer(prediccion ? "Girando... vamos a ver si acertaste." : "Girando: mira cómo el lápiz traza la flor."); pintarConsola();
+};
+function terminoLaFlor() {
+  const c = capaActiva(), p = petalosDe(c), v = vueltasDe(c);
+  let texto = `<b>Flor completa:</b> ${p} pétalos y ${v} vueltas del engranaje. ${c.R} ÷ ${mcd(c.R, c.n)} = ${p}.`;
+  if (prediccion) {
+    const ok = (!prediccion.p || prediccion.p === p) && (!prediccion.v || prediccion.v === v);
+    texto += ok ? " <b>¡Acertaste tu predicción!</b>" : ` Predijiste ${prediccion.p || "?"} pétalos y ${prediccion.v || "?"} vueltas. El MCD de ${c.R} y ${c.n} es ${mcd(c.R, c.n)}.`;
+    prediccion = null; $("retoPet").value = ""; $("retoVue").value = "";
+  }
+  leer(texto, true); pintarConsola(); guardar();
+}
+
+/* ---------- el jardín: cada flor sembrada queda como un cantero alrededor de la plaza ---------- */
+let sembradas = [], ranuras = [];
+const canteros = [];
+$("btnSembrar").onclick = () => {
+  if (!capas.some(c => c.hecha)) { decirMati("Primero deja que el engranaje complete al menos una flor: toca «Girar» y espera a que se cierre.", { segundos: 6 }); return; }
+  const campo = $("nombreFlor").closest("label");
+  if (!nombreFlor && !campo.classList.contains("pedir") && !panelAlLado()) { campo.classList.add("pedir"); $("nombreFlor").focus(); decirMati("Ponle nombre a tu flor y vuelve a tocar «Sembrar mi flor».", { segundos: 6 }); return; }
+  const tope = usarLigera ? 9 : ranuras.length;
+  if (sembradas.length >= tope) { decirMati("Ya no cabe otra flor en el jardín. Quita la última que sembraste para sembrar una nueva.", { segundos: 7 }); return; }
+  sembradas.push({ nombre: nombreFlor || `Flor ${sembradas.length + 1}`, capas: capas.filter(c => c.hecha).map(({ R, n, h, color }) => ({ R, n, h, color })) });
+  guardar(); sembrarJardin(); pintarConsola();
+  decirMati(sembradas.length === 1
+    ? `<b>Insignia Jardinero de las Espirales.</b> Sembraste «${sembradas[0].nombre}». Cambia el aro, el engranaje o el agujero y siembra otra: así crece tu jardín.`
+    : `Sembraste «${sembradas[sembradas.length - 1].nombre}». Tu jardín ya tiene ${sembradas.length} flores.`, { segundos: 9 });
+};
+$("btnQuitar").onclick = () => { sembradas.pop(); guardar(); sembrarJardin(); pintarConsola(); };
+$("nombreFlor").oninput = () => { nombreFlor = $("nombreFlor").value.trim(); guardar(); };
+function lienzoDeFlor(capasFlor, lado = 512) {
+  const c2 = document.createElement("canvas"); c2.width = c2.height = lado; const ctx = c2.getContext("2d"), escala = lado / (2.1 * Math.max(54, ...capasFlor.map(k => k.R)) * DIENTE);
+  ctx.fillStyle = "#FBFAF6"; ctx.beginPath(); ctx.arc(lado / 2, lado / 2, lado / 2, 0, TAU); ctx.fill();
+  capasFlor.forEach(k => trazar(ctx, k, 0, TAU * vueltasDe(k), escala, lado / 2));
+  return c2;
+}
+$("btnDescargar").onclick = () => {
+  if (!capas.some(c => c.theta > 0)) { decirMati("Todavía no hay trazo. Toca «Girar» para dibujar tu flor.", { segundos: 5 }); return; }
+  const c2 = document.createElement("canvas"); c2.width = c2.height = 900; dibujarFlor(c2);
+  const salida = document.createElement("canvas"); salida.width = 900; salida.height = 970; const ctx = salida.getContext("2d");
+  ctx.drawImage(c2, 0, 0); ctx.fillStyle = NAVY; ctx.fillRect(0, 900, 900, 70); ctx.fillStyle = "#fff"; ctx.font = "700 24px Georgia, serif"; ctx.textBaseline = "middle";
+  ctx.fillText(`${nombreFlor || "Mi flor"} - ${capas.map(c => `aro ${c.R}, engranaje ${c.n}`).join(" + ")} - LIVIMA`, 20, 935);
+  salida.toBlob(blob => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${(nombreFlor || "mi-flor").toLowerCase().replace(/[^a-z0-9áéíóúñ]+/gi, "-")}.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); });
+};
+function letreroDe(texto) {
+  return texturaLetrero(512, 128, (x, w, h) => {
+    x.fillStyle = "#FBF6EA"; x.fillRect(0, 0, w, h); x.fillStyle = "#4A9B2E"; x.fillRect(0, h - 12, w, 12);
+    x.fillStyle = NAVY; x.textAlign = "center"; x.textBaseline = "middle"; let t = 52; x.font = `700 ${t}px Georgia, serif`;
+    while (x.measureText(texto).width > w - 30 && t > 26) { t -= 2; x.font = `700 ${t}px Georgia, serif`; }
+    x.fillText(texto, w / 2, h / 2 - 4);
+  });
+}
+function sembrarJardin() {
+  if (!mundo) return;
+  canteros.forEach(k => { mundo.escena.remove(k.grupo); k.grupo.traverse(o => { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); }); } }); k.circulo[3] = false; });
+  canteros.length = 0;
+  sembradas.slice(0, ranuras.length).forEach((s, i) => {
+    const { x, z } = ranuras[i], grupo = new THREE.Group(); grupo.position.set(x, mundo.alturaLocal(x, z), z); mundo.escena.add(grupo);
+    const borde = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.0, 0.3, 32), mundo.M("#A8A296", { roughness: 0.95 })); borde.position.y = 0.15; grupo.add(borde);
+    const tex = new THREE.CanvasTexture(lienzoDeFlor(s.capas)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const flor = new THREE.Mesh(new THREE.CircleGeometry(0.86, 48), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, emissive: "#ffffff", emissiveMap: tex, emissiveIntensity: 0.06 }));
+    flor.rotation.x = -Math.PI / 2; flor.position.y = 0.305; grupo.add(flor);
+    // matas pequeñas alrededor del cantero, del color de la flor
+    const colorMata = s.capas[0] ? s.capas[0].color : "#4A9B2E";
+    for (let k = 0; k < 7; k++) { const a = k * TAU / 7, m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 0), mundo.M(k % 2 ? "#5FA845" : colorMata)); m.position.set(Math.cos(a) * 1.1, 0.12, Math.sin(a) * 1.1); grupo.add(m); }
+    const estaca = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.7, 0.05), mundo.M("#7A5230")); estaca.position.set(0, 0.35, 1.25); grupo.add(estaca);
+    const letrero = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.19, 0.03), [mundo.M(NAVY), mundo.M(NAVY), mundo.M(NAVY), mundo.M(NAVY), conLuz(letreroDe(s.nombre), 0.35), mundo.M(NAVY)]);
+    letrero.position.set(0, 0.72, 1.27); grupo.add(letrero);
+    grupo.rotation.y = Math.atan2(-x, -z);   // el letrero queda del lado de la plaza, mirando hacia ella
+    const circulo = [x, z, 1.05]; circulos.push(circulo);
+    canteros.push({ grupo, circulo });
+  });
+}
+
+/* ---------- guardar y recuperar lo hecho ---------- */
+const guardado = almacen("livima_jardin3d");
+let yaAvisado = false;
+function guardar() {
+  const ok = guardado.guardar({ capas, activa, velocidad, nombre: nombreFlor, sembradas });
+  if (!ok && !yaAvisado) { yaAvisado = true; avisar("Este navegador no deja guardar: tu flor y tu jardín siguen aquí, pero se perderán si cierras la página."); }
+}
+const capaValida = c => c && LISTA_AROS.includes(c.R) && LISTA_ENGRANAJES.includes(c.n) && c.h >= 1 && c.h <= ENGRANAJES[c.n].holesMm.length;
+function recuperar() {
+  const p = guardado.leer();
+  if (!p || !Array.isArray(p.capas) || !p.capas.length) return false;
+  const lista = p.capas.filter(capaValida).slice(0, MAX_CAPAS).map(c => ({ ...nuevaCapa(c.R, c.n, c.h, COLORES.includes(c.color) ? c.color : COLORES[0]), theta: Math.max(0, +c.theta || 0), hecha: !!c.hecha }));
+  if (!lista.length) return false;
+  capas = lista; activa = Math.min(Math.max(0, p.activa | 0), capas.length - 1);
+  velocidad = Math.min(5, Math.max(1, p.velocidad | 0 || 3)); nombreFlor = typeof p.nombre === "string" ? p.nombre : "";
+  sembradas = Array.isArray(p.sembradas) ? p.sembradas.filter(s => s && Array.isArray(s.capas)).map(s => ({ nombre: String(s.nombre || "Flor"), capas: s.capas.filter(capaValida) })) : [];
+  return true;
+}
+
+/* ---------- mensajes de Mati y avisos ---------- */
+let globoTimer = 0, avisoTimer = 0;
+const bajoLaBarra = () => `${document.querySelector(".hud").getBoundingClientRect().bottom + 8}px`;
+function decirMati(html, { segundos = 0 } = {}) {
+  $("globoTexto").innerHTML = html; $("globo").style.top = bajoLaBarra(); $("globo").hidden = false;
+  clearTimeout(globoTimer); if (segundos) globoTimer = setTimeout(() => { $("globo").hidden = true; }, segundos * 1000);
+}
+$("globoCerrar").onclick = () => { $("globo").hidden = true; };
+function avisar(texto) {
+  $("aviso").textContent = texto; $("aviso").style.top = bajoLaBarra(); $("aviso").hidden = false;
+  clearTimeout(avisoTimer); avisoTimer = setTimeout(() => { $("aviso").hidden = true; }, 4500);
+}
+
+/* ---------- el mundo 3D o la vista ligera ---------- */
+const usarLigera = new URLSearchParams(location.search).has("ligera") || !hayWebGL();
+let mundo = null, recorrido = null, portal = null, R_MATI = null, guias = null, troncos = [];
+let rincon = null, cruce = null, texTrazo = null;
+const circulos = [], obstaculos = [];
+const Y = ALTO_PISO_PARADA;
+// el espirógrafo gigante ocupa la plaza; la consola, a un lado; el taller de impresión, fuera de la plaza en su tarima
+const CENTRO = { x: 0, z: -0.6 };
+const CONSOLA = { x: -3.3, z: 3.5 };
+const TALLER = { x: -7.6, z: 0.6, ancho: 3.0, fondo: 2.2, giro: Math.PI / 2 };
+const PORTAL = { x: 1.8, z: 5.7 };
+const JUEGO = { x: 8.6, z: 0.2 };
+const ATRIL = { x: 7.0, z: 3.7 };
+const DESTINO_JUEGO = "07-jardin-de-las-espirales-juego.html", DESTINO_GUIA = "07-jardin-de-las-espirales-guia.html";
+const ALTO_AROS = 0.16;
+let piezasGigantes = null;   // { aros: {54: malla, ...}, engranajes: {24: grupo, ...}, lapiz }
+
+// un aro con dientes por dentro, o un engranaje con dientes por fuera, como las piezas impresas, en el plano XZ
+function formaDentada(radio, dientes, hondo, haciaAfuera) {
+  const s = new THREE.Shape(), paso = TAU / dientes;
+  for (let i = 0; i < dientes; i++) for (const [f, r] of [[0, radio], [0.55, radio], [0.6, radio + (haciaAfuera ? hondo : -hondo)], [0.95, radio + (haciaAfuera ? hondo : -hondo)]]) {
+    const a = (i + f) * paso, x = Math.cos(a) * r, y = Math.sin(a) * r;
+    i === 0 && f === 0 ? s.moveTo(x, y) : s.lineTo(x, y);
+  }
+  s.closePath(); return s;
+}
+function construirPiezasGigantes() {
+  const { M, escena } = mundo, g = new THREE.Group(); g.position.set(CENTRO.x, Y, CENTRO.z); escena.add(g);
+  const verdePlaca = new THREE.MeshStandardMaterial({ color: "#5FA84A", roughness: 0.55 });
+  const aros = {}, engranajes = {};
+  LISTA_AROS.forEach(R => {
+    const Rr = R * DIENTE, forma = new THREE.Shape(); forma.absarc(0, 0, Rr + 0.3, 0, TAU, false);
+    const hueco = formaDentada(Rr, R, 0.06, false); forma.holes.push(new THREE.Path(hueco.getPoints()));
+    const geo = new THREE.ExtrudeGeometry(forma, { depth: ALTO_AROS, bevelEnabled: false, curveSegments: 48 }); geo.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(geo, verdePlaca); m.receiveShadow = m.castShadow = true; g.add(m); aros[R] = m;
+  });
+  LISTA_ENGRANAJES.forEach(n => {
+    const rr = n * DIENTE, forma = formaDentada(rr - 0.05, n, 0.05, true);
+    ENGRANAJES[n].holesMm.forEach(mm => { const d = rr * mm / ENGRANAJES[n].radiusMm, h = new THREE.Path(); h.absarc(d, 0, 0.09, 0, TAU, true); forma.holes.push(h); });
+    const geo = new THREE.ExtrudeGeometry(forma, { depth: 0.03, bevelEnabled: false, curveSegments: 16 }); geo.rotateX(-Math.PI / 2);
+    const grupo = new THREE.Group(); g.add(grupo);
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: ENGRANAJES[n].color, roughness: 0.5, transparent: true, opacity: 0.45, depthWrite: false })); m.position.y = 0.025; grupo.add(m);
+    const eje = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 12), M("#FBF6EA")); eje.position.y = 0.06; grupo.add(eje);
+    engranajes[n] = grupo;
+  });
+  // el lápiz: un poste con la punta del color de la capa, que se ve desde lejos
+  const lapiz = new THREE.Group(); g.add(lapiz);
+  const palo = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.1, 10), M("#F2C14E")); palo.position.y = 0.62; lapiz.add(palo);
+  const punta = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 10), new THREE.MeshStandardMaterial({ color: "#4A9B2E", emissive: "#4A9B2E", emissiveIntensity: 0.6 }));
+  punta.rotation.x = Math.PI; punta.position.y = 0.1; lapiz.add(punta);
+  // el trazo, pegado al piso dentro del aro
+  texTrazo = new THREE.CanvasTexture(lienzoTrazo); texTrazo.colorSpace = THREE.SRGBColorSpace; texTrazo.anisotropy = 8;
+  const piso = new THREE.Mesh(new THREE.PlaneGeometry(METROS_LIENZO, METROS_LIENZO), new THREE.MeshBasicMaterial({ map: texTrazo, transparent: true, depthWrite: false }));
+  piso.rotation.x = -Math.PI / 2; piso.position.y = 0.07; piso.renderOrder = 1; g.add(piso);
+  piezasGigantes = { aros, engranajes, lapiz, punta };
+}
+function colocarPiezasGigantes() {
+  if (!piezasGigantes) return;
+  const c = capaActiva(), { aros, engranajes, lapiz, punta } = piezasGigantes;
+  Object.entries(aros).forEach(([R, m]) => { m.visible = +R === c.R; });
+  Object.entries(engranajes).forEach(([n, g]) => { g.visible = +n === c.n; });
+  const Rr = c.R * DIENTE, rr = c.n * DIENTE, cx = (Rr - rr) * Math.cos(c.theta), cz = (Rr - rr) * Math.sin(c.theta), [px, pz] = puntoLapiz(c, c.theta);
+  const g = engranajes[c.n]; g.position.set(cx, 0, cz); g.rotation.y = -Math.atan2(pz - cz, px - cx);
+  // el agujero elegido, girado hasta donde está el lápiz
+  const dAgujero = rr * fraccionAgujero(c), primero = rr * ENGRANAJES[c.n].holesMm[0] / ENGRANAJES[c.n].radiusMm;
+  g.children[0].position.x = 0; g.userData.d = dAgujero; g.userData.primero = primero;
+  lapiz.position.set(px, 0, pz);
+  punta.material.color.set(c.color); punta.material.emissive.set(c.color);
+}
+
+// el giro: avanza el ángulo de la capa activa y traza el pedazo nuevo
+function avanzar(dt) {
+  const c = capaActiva();
+  if (!girando || c.hecha) return;
+  const final = TAU * vueltasDe(c), antes = c.theta;
+  c.theta = Math.min(final, c.theta + VELOCIDADES[velocidad - 1] * dt);
+  if (mundo) { trazar(lienzoTrazo.getContext("2d"), c, antes, c.theta, PX, LADO_TRAZO / 2); texTrazo.needsUpdate = true; colocarPiezasGigantes(); }
+  if (c.theta >= final) { c.hecha = true; girando = false; terminoLaFlor(); }
+}
+
+// La consola: un atril inclinado con la placa del espirógrafo y una perilla, mirando hacia el aro
+function consola() {
+  const { M, malla, escena } = mundo, g = new THREE.Group(); g.position.set(CONSOLA.x, Y, CONSOLA.z); g.rotation.y = rumboHacia(CENTRO.x - CONSOLA.x, CENTRO.z - CONSOLA.z) + Math.PI; escena.add(g);
+  malla(new THREE.CylinderGeometry(0.12, 0.18, 0.95, 10), M("#5c3d22"), 0, 0.47, 0, g);
+  const tapa = texturaLetrero(512, 360, (x, w, h) => {
+    x.fillStyle = "#0E2141"; x.fillRect(0, 0, w, h); x.fillStyle = "#7CFF4F"; x.font = "700 40px 'Segoe UI', Arial"; x.textAlign = "center"; x.fillText("Espirógrafo", w / 2, 56);
+    x.strokeStyle = "#33E0D6"; x.lineWidth = 4; x.beginPath(); x.arc(w / 2, 210, 110, 0, TAU); x.stroke();
+    x.strokeStyle = "#FFA24A"; x.beginPath(); for (let t = 0; t <= TAU * 5 + 0.01; t += 0.05) { const R = 110, r = 40, d = 30, k = (R - r) / r, px = (R - r) * Math.cos(t) + d * Math.cos(k * t), py = (R - r) * Math.sin(t) - d * Math.sin(k * t); t ? x.lineTo(w / 2 + px, 210 + py) : x.moveTo(w / 2 + px, 210 + py); } x.stroke();
+  });
+  const m = malla(new THREE.BoxGeometry(0.9, 0.06, 0.64), [M("#1B3A6B"), M("#1B3A6B"), conLuz(tapa, 0.5), M("#1B3A6B"), M("#1B3A6B"), M("#1B3A6B")], 0, 1.0, 0, g); m.rotation.x = 0.45;
+  circulos.push([CONSOLA.x, CONSOLA.z, 0.45]);
+}
+
+// Las piezas reales del archivo de impresión, en tamaño grande sobre la mesa del taller
+const ESCALA_PIEZAS = 0.0062;   // 1 mm de la pieza real = 6,2 mm en el taller
+const COLOR_PIEZA = { placa: "#5FA84A", 44: "#1F8A8A", 39: "#D9701A", 36: "#6B3FA0", 24: "#1B3A6B" };
+const NOMBRE_PIEZA = { todo: "Todas", placa: "Placa", 44: "44", 39: "39", 36: "36", 24: "24" };
+function decodificar(s, Tipo) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Tipo(u.buffer); }
+const PIEZAS = (window.JARDIN_MESH || []).map(p => ({ id: p.id, cx: p.cx, cy: p.cy, w: p.w, h: p.h, z: p.z, v: decodificar(p.v, Int16Array), i: decodificar(p.i, Uint16Array) }));
+let piezaElegida = "todo", grupoPiezas = null;
+const mallasPiezas = {};
+function geometriaDePieza(p, ox, oy) {
+  const n = p.v.length / 3, pos = new Float32Array(n * 3);
+  for (let k = 0; k < n; k++) { pos[3 * k] = (p.v[3 * k] * 0.01 + ox) * ESCALA_PIEZAS; pos[3 * k + 1] = p.v[3 * k + 2] * 0.01 * ESCALA_PIEZAS; pos[3 * k + 2] = -(p.v[3 * k + 1] * 0.01 + oy) * ESCALA_PIEZAS; }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(p.i, 1)); g.computeVertexNormals();
+  return g;
+}
+function taller() {
+  const { M, malla, escena, alturaLocal } = mundo, T = TALLER;
+  // una tarima de madera que nivela el terreno junto a la plaza
+  const esquinas = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => alturaLocal(T.x + sx * T.ancho / 2, T.z + sz * T.fondo / 2));
+  T.y = Math.max(...esquinas) + 0.12;
+  const g = new THREE.Group(); g.position.set(T.x, T.y, T.z); g.rotation.y = T.giro; escena.add(g);
+  malla(new THREE.BoxGeometry(T.ancho + 0.4, 0.14 + T.y - Math.min(...esquinas), T.fondo + 0.4), M("#8A6A44"), 0, -(0.14 + T.y - Math.min(...esquinas)) / 2 + 0.07, 0, g);
+  const blanco = M("#F4F3EE"), azul = M(NAVY);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => malla(new THREE.BoxGeometry(0.1, 2.5, 0.1), blanco, sx * T.ancho / 2, 1.25, sz * T.fondo / 2, g));
+  malla(new THREE.BoxGeometry(T.ancho + 0.4, 0.1, T.fondo + 0.4), azul, 0, 2.55, 0, g);
+  malla(new THREE.BoxGeometry(T.ancho, 2.3, 0.06), blanco, 0, 1.15, -T.fondo / 2, g);
+  const nombre = texturaLetrero(1024, 200, (x, w, h) => { x.fillStyle = NAVY; x.fillRect(0, 0, w, h); x.fillStyle = "#8BD46A"; x.fillRect(0, h - 16, w, 16); x.fillStyle = "#FBF6EA"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 86px Georgia, serif"; x.fillText("Taller de impresión 3D", w / 2, h / 2 - 6); });
+  malla(new THREE.BoxGeometry(2.4, 0.46, 0.05), [azul, azul, azul, azul, conLuz(nombre), azul], 0, 2.84, T.fondo / 2 - 0.05, g).castShadow = false;
+  // la impresora 3D: marco, cama, cabezal y el carrete de filamento
+  const negro = M("#2b2f36", { metalness: 0.4, roughness: 0.5 }), ip = new THREE.Group(); ip.position.set(-T.ancho / 2 + 0.5, 0.8, -T.fondo / 2 + 0.45); g.add(ip);
+  malla(new THREE.BoxGeometry(0.75, 0.8, 0.7), M("#7A5230"), 0, -0.4, 0, ip);
+  [[-0.3, -0.27], [0.3, -0.27]].forEach(([x, z]) => malla(new THREE.BoxGeometry(0.05, 0.75, 0.05), negro, x, 0.38, z, ip));
+  malla(new THREE.BoxGeometry(0.65, 0.05, 0.05), negro, 0, 0.62, -0.27, ip);
+  malla(new THREE.BoxGeometry(0.55, 0.03, 0.5), M("#3a3f47"), 0, 0.05, 0, ip);
+  malla(new THREE.BoxGeometry(0.1, 0.12, 0.1), M("#D9701A"), 0.05, 0.6, -0.2, ip);
+  const carrete = malla(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 20), M("#5FA84A"), 0, 0.9, -0.27, ip); carrete.rotation.x = Math.PI / 2;
+  // la mesa con el plato giratorio de las piezas
+  malla(new THREE.BoxGeometry(1.7, 0.06, 1.1), M("#A9804F"), 0.55, 0.86, 0, g);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => malla(new THREE.BoxGeometry(0.06, 0.86, 0.06), M("#7A5230"), 0.55 + sx * 0.78, 0.43, sz * 0.48, g));
+  grupoPiezas = new THREE.Group(); grupoPiezas.position.set(0.55, 0.9, 0); g.add(grupoPiezas);
+  const placa = PIEZAS.find(p => p.id === "placa"), GCX = placa ? placa.cx : 0, GCY = placa ? placa.cy : 0;
+  PIEZAS.forEach(p => {
+    const m = new THREE.Mesh(geometriaDePieza(p, p.cx - GCX, p.cy - GCY), new THREE.MeshStandardMaterial({ color: COLOR_PIEZA[p.id] || "#5FA84A", roughness: 0.55, side: THREE.DoubleSide }));
+    m.castShadow = true; grupoPiezas.add(m); mallasPiezas[p.id] = { malla: m, origen: [p.cx - GCX, p.cy - GCY] };
+  });
+  mundo.alAnimar.push((t, dt) => { if (grupoPiezas) grupoPiezas.rotation.y += dt * 0.3; });
+  // choque: la tarima es piso; los postes, la impresora y la mesa se chocan
+  const enMundo = (x, z) => ({ x: T.x + x * Math.cos(T.giro) + z * Math.sin(T.giro), z: T.z - x * Math.sin(T.giro) + z * Math.cos(T.giro) });
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const p = enMundo(sx * T.ancho / 2, sz * T.fondo / 2); circulos.push([p.x, p.z, 0.15]); });
+  [[-T.ancho / 2 + 0.5, -T.fondo / 2 + 0.45, 0.45], [0.2, 0, 0.5], [0.9, 0, 0.5]].forEach(([x, z, r]) => { const p = enMundo(x, z); circulos.push([p.x, p.z, r]); });
+  [-1.0, -0.3, 0.4, 1.1].forEach(x => { const p = enMundo(x, -T.fondo / 2); circulos.push([p.x, p.z, 0.4]); });
+}
+const enTarima = (x, z) => { const T = TALLER, dx = x - T.x, dz = z - T.z, lx = dx * Math.cos(T.giro) - dz * Math.sin(T.giro), lz = dx * Math.sin(T.giro) + dz * Math.cos(T.giro); return Math.abs(lx) < T.ancho / 2 + 0.2 && Math.abs(lz) < T.fondo / 2 + 0.2; };
+function elegirPieza(id) {
+  piezaElegida = id;
+  Object.entries(mallasPiezas).forEach(([k, { malla, origen }]) => {
+    malla.visible = id === "todo" || id === k;
+    // la pieza sola se centra en el plato y se ve más grande
+    const solo = id === k;
+    malla.position.set(solo ? -origen[0] * ESCALA_PIEZAS * 2 : 0, 0, solo ? origen[1] * ESCALA_PIEZAS * 2 : 0);
+    malla.scale.setScalar(solo ? 2 : 1);
+  });
+  botones($("listaPiezas"), ["todo", "placa", "44", "39", "36", "24"], v => NOMBRE_PIEZA[v], v => v === id, elegirPieza);
+  const e = ENGRANAJES[id];
+  $("ficha").innerHTML = id === "todo" ? "El juego completo que se imprime para la clase: la placa con los tres aros (54, 68 y 90 dientes) y los cuatro engranajes."
+    : id === "placa" ? "<b>Placa con los tres aros:</b> 54, 68 y 90 dientes. Mide 159 × 178 mm y 3,5 mm de alto."
+    : `<b>Engranaje de ${id} dientes:</b> radio de ${e.radiusMm.toString().replace(".", ",")} mm y ${e.holesMm.length} agujeros para el lápiz, a ${e.holesMm.map(h => h.toString().replace(".", ",")).join(", ")} mm del centro. Entre más lejos del centro, más gordos los pétalos.`;
+}
+$("btnStl").onclick = () => {
+  const lista = PIEZAS.filter(p => piezaElegida === "todo" || p.id === piezaElegida), nt = lista.reduce((a, p) => a + p.i.length / 3, 0);
+  const buf = new ArrayBuffer(84 + 50 * nt), dv = new DataView(buf), cabeza = "LIVIMA El Jardin de las Espirales";
+  for (let i = 0; i < 80; i++) dv.setUint8(i, i < cabeza.length ? cabeza.charCodeAt(i) & 127 : 32);
+  dv.setUint32(80, nt, true); let o = 84;
+  lista.forEach(p => {
+    const P = k => [p.v[3 * k] * 0.01 + (piezaElegida === "todo" ? p.cx : 0), p.v[3 * k + 1] * 0.01 + (piezaElegida === "todo" ? p.cy : 0), p.v[3 * k + 2] * 0.01];
+    for (let t = 0; t < p.i.length; t += 3) {
+      const a = P(p.i[t]), b = P(p.i[t + 1]), c = P(p.i[t + 2]), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n) || 1; n = n.map(q => q / l);
+      [...n, ...a, ...b, ...c].forEach(f => { dv.setFloat32(o, f, true); o += 4; }); dv.setUint16(o, 0, true); o += 2;
+    }
+  });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([buf], { type: "model/stl" }));
+  a.download = "espirografo_" + (piezaElegida === "todo" ? "completo" : piezaElegida === "placa" ? "placa_aros" : "engranaje_" + piezaElegida) + ".stl";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
+
+// los sitios para sembrar: un anillo alrededor de la plaza, lejos del río, del portal, del tótem, del rincón y del taller
+function buscarRanuras() {
+  const lista = [];
+  for (let k = 0; k < 36; k++) {
+    const a = k * TAU / 36, x = Math.sin(a) * 8.4, z = Math.cos(a) * 8.4 - 0.5;
+    if (z < mundo.rioLocal(x) + 9.5) continue;
+    if (x > 5.2 && z > -2.8 && z < 6.8) continue;
+    if (Math.hypot(x - PORTAL.x, z - PORTAL.z) < 3.4 || Math.hypot(x + 2.9, z - 7.2) < 2.8 || Math.hypot(x - TALLER.x, z - TALLER.z) < 3.2) continue;
+    if (lista.some(p => Math.hypot(p.x - x, p.z - z) < 2.9)) continue;
+    lista.push({ x, z });
+  }
+  return lista.slice(0, 9);
+}
+
+function construirEstacion() {
+  pisoDeParada(mundo, { radio: 6, color: "#8BD46A", tinta: "#2F6E1C", huecos: [[335, 25], [160, 200]] });   // el jardín se abre hacia el rincón del juego y hacia el taller
+  construirPiezasGigantes(); colocarPiezasGigantes(); repintarTrazo();
+  consola();
+  taller(); elegirPieza("todo");
+  ranuras = buscarRanuras();
+  portal = crearPortal(mundo, { x: PORTAL.x, z: PORTAL.z, giro: Math.atan2(-PORTAL.x, -PORTAL.z), color: "#8BD46A" });
+  totemDeParada(mundo, { x: -2.9, z: 7.2, giro: 0.35, grado: "6°", parada: 7, nombre: ["El Jardín de", "las Espirales"], lema: ["Un engranaje", "dentro de otro"],
+    frase: ["Una flor", "que nace", "sola"], acento: "#8BD46A", hondo: "#2F6E1C" });
+  rincon = crearRincon(mundo, OPCIONES_RINCON);
+  LUGARES.push(...rincon.lugares);
+  guias = personajes(mundo);
+  R_MATI = guias.crearPersonaje("mati"); R_MATI.raiz.visible = false;
+  mundo.alAnimar.push((tiempo, dt) => { if (!recorrido || !recorrido.activo) guias.animarPersonaje(R_MATI, tiempo, dt, 0); avanzar(Math.min(dt, 0.1)); });
+}
+
+/* ---------- el rincón del juego y el atril: 3d/rincon.js ---------- */
+function florDelAtril(x, cx, cy) {
+  x.strokeStyle = "#4A9B2E"; x.lineWidth = 4; x.beginPath();
+  for (let t = 0; t <= TAU * 11 + 0.01; t += 0.04) { const R = 130, r = 106, d = 70, k = (R - r) / r, px = (R - r) * Math.cos(t) + d * Math.cos(k * t), py = (R - r) * Math.sin(t) - d * Math.sin(k * t); t ? x.lineTo(cx + px, cy + py) : x.moveTo(cx + px, cy + py); }
+  x.stroke();
+}
+const OPCIONES_RINCON = {
+  juego: { ...JUEGO, titulo: "El jardinero exacto", destino: DESTINO_JUEGO, tarjeta: "tu tarjeta de jardinero" },
+  guia: { ...ATRIL, destino: DESTINO_GUIA, grado: "6°", nombre: "El Jardín de las Espirales", acento: "#4A9B2E", hondo: "#2F6E1C", dibujo: florDelAtril },
+  vistas: {
+    mostrar: v => mostrarPanel(v), recorrer: inicio => irARecorrido(inicio), avisar: texto => avisar(texto),
+    ocultarGlobo: () => { $("globo").hidden = true; }, cruzar: (destino, opciones) => cruzarPortal(destino, opciones)
+  }
+};
+
+/* ---------- las vistas de la estación ---------- */
+let vista = "llegada";
+function mostrarPanel(nueva) {
+  vista = nueva;
+  if (recorrido && nueva !== "recorrido") recorrido.desactivar();
+  if (R_MATI && nueva !== "recorrido") R_MATI.raiz.visible = false;
+  $("panelConsola").hidden = nueva !== "consola";
+  $("panelPiezas").hidden = nueva !== "piezas";
+  $("panelRecorrido").hidden = nueva !== "recorrido";
+  if (rincon) rincon.mostrar(nueva);
+  latir();
+  if (mundo) { mundo.lente = nueva === "consola" ? LENTE_ARRIBA : LENTE_NORMAL; mundo.camara.updateProjectionMatrix(); }
+}
+const LENTE_ARRIBA = 30, LENTE_NORMAL = 45;
+const panelAlLado = () => matchMedia("(min-width: 760px)").matches;
+// encuadra un objeto de tamaño "tam" visto desde "direccion", corriendo la cámara para que quede en el centro del espacio libre
+function encuadrar(panelId, centro, tam, direccion, ms = 900) {
+  const panel = $(panelId).getBoundingClientRect(), arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 6;
+  const libre = panelAlLado() ? { x0: 0, x1: Math.max(innerWidth * 0.3, panel.left - 12), y0: arriba, y1: innerHeight }
+                              : { x0: 0, x1: innerWidth, y0: arriba, y1: Math.max(arriba + innerHeight * 0.22, panel.top - 8) };
+  const tanMedio = Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)), aspecto = innerWidth / innerHeight;
+  const fraccionAncho = (libre.x1 - libre.x0) / innerWidth, fraccionAlto = (libre.y1 - libre.y0) / innerHeight;
+  const distancia = Math.max(1.2, tam / (fraccionAlto * 2 * tanMedio), tam / (fraccionAncho * 2 * tanMedio * aspecto));
+  const nx = ((libre.x0 + libre.x1) / innerWidth) - 1, ny = 1 - ((libre.y0 + libre.y1) / innerHeight);
+  const mitadAlto = distancia * tanMedio, mitadAncho = mitadAlto * aspecto, d = direccion.clone().normalize();
+  const arribaPantalla = Math.abs(d.y) > 0.99 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
+  const derecha = new THREE.Vector3().crossVectors(arribaPantalla, d).normalize(), sube = new THREE.Vector3().crossVectors(d, derecha).normalize();
+  const mira = centro.clone().add(derecha.multiplyScalar(-nx * mitadAncho)).add(sube.multiplyScalar(-ny * mitadAlto));
+  return mundo.viajar(mira.clone().addScaledVector(d, distancia), mira, ms);
+}
+const encuadrarConsola = ms => encuadrar("panelConsola", new THREE.Vector3(CENTRO.x, Y, CENTRO.z), 2 * capaMasGrande() * DIENTE + 1.2, new THREE.Vector3(0, 1, 0.001), ms);
+const encuadrarPiezas = ms => encuadrar("panelPiezas", new THREE.Vector3(TALLER.x + 0.55 * Math.cos(TALLER.giro), (TALLER.y || 0.5) + 0.95, TALLER.z - 0.55 * Math.sin(TALLER.giro)), 1.7, new THREE.Vector3(1, 0.5, 0.22), ms);
+function ajustarLigera() {
+  const panel = $("panelConsola"); if ($("ligera").hidden || panel.hidden) return;
+  const arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 10, r = panel.getBoundingClientRect();
+  const fondo = panelAlLado() ? innerHeight - 12 : r.top - 10, ancho = panelAlLado() ? r.left - 24 : innerWidth - 24;
+  lienzoLigera.style.width = Math.max(140, Math.min(ancho, fondo - arriba, 560)) + "px";
+  $("ligera").style.paddingTop = arriba + "px"; if (panelAlLado()) $("ligera").style.paddingRight = (innerWidth - r.left + 12) + "px";
+}
+addEventListener("resize", () => { if (usarLigera) ajustarLigera(); else if (mundo && vista === "consola") encuadrarConsola(0); else if (mundo && vista === "piezas") encuadrarPiezas(0); });
+async function irAConsola() {
+  mostrarPanel("consola"); $("globo").hidden = true; cambioDeCapa();
+  if (usarLigera) { $("ligera").replaceChildren(lienzoLigera); $("ligera").hidden = false; ajustarLigera(); return; }
+  mundo.soltarEncuadre(); await encuadrarConsola();
+}
+async function irAPiezas() {
+  if (usarLigera) return;
+  mostrarPanel("piezas"); $("globo").hidden = true; elegirPieza(piezaElegida);
+  mundo.soltarEncuadre(); await encuadrarPiezas();
+}
+
+/* ---------- mundo libre: el estudiante camina como Mati ---------- */
+const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
+const PASO_EXTRA_TERCERA = 1.8;
+const PISTA_CAMINAR = (ES_TACTIL
+  ? "Eres Mati. Mueve la palanca para caminar y arrastra la pantalla para mirar."
+  : "Eres Mati. Camina con W, A, S, D o las flechas y mueve el ratón para mirar; con E usas lo que tienes cerca.")
+  + " El espirógrafo de la plaza es gigante: en la consola eliges el aro, el engranaje y el agujero, y el lápiz dibuja la flor bajo tus pies. En el taller de la izquierda están las piezas reales que se imprimen.";
+let cerca = null;
+const LUGARES = [
+  { id: "consola", x: CONSOLA.x, z: CONSOLA.z, radio: 1.5, texto: "Usar la consola del espirógrafo", accion: () => irAConsola() },
+  { id: "taller", x: TALLER.x + 1.6, z: TALLER.z, radio: 1.8, texto: "Ver las piezas impresas", accion: () => irAPiezas() },
+  { id: "portal", x: PORTAL.x, z: PORTAL.z, radio: 1.6, texto: "Volver a la ronda", accion: () => cruzarPortal("index.html#g6") }
+];
+function actualizarCerca(x, z, forzar = false) {
+  let nuevo = null;
+  for (const l of LUGARES) if (Math.hypot(x - l.x, z - l.z) < l.radio) { nuevo = l; break; }
+  if (nuevo === cerca && !forzar) return;
+  cerca = nuevo;
+  $("btnAccion").textContent = cerca ? cerca.texto + (ES_TACTIL ? "" : " (E)") : "Ir a la consola";
+}
+$("btnAccion").onclick = () => { $("globo").hidden = true; if (cerca) cerca.accion(); else irAConsola(); };
+addEventListener("keydown", e => {
+  if (e.code !== "KeyE" || !recorrido || !recorrido.activo || !cerca || e.target.closest("input, textarea")) return;
+  e.preventDefault(); $("globo").hidden = true; cerca.accion();
+});
+let ultimaPos = { x: 0, z: 0 };
+function moverMati({ x, y, z, rumbo, vel, tercera, dt }) {
+  ultimaPos = { x, z }; actualizarCerca(x, z);
+  R_MATI.raiz.visible = tercera; R_MATI.raiz.position.set(x, y, z);
+  let giro = rumbo - R_MATI.raiz.rotation.y; giro = Math.atan2(Math.sin(giro), Math.cos(giro));
+  R_MATI.raiz.rotation.y += giro * Math.min(1, dt * 9);
+  guias.animarPersonaje(R_MATI, mundo.reloj.t, dt, vel);
+}
+$("btnVista").onclick = () => {
+  const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras);
+  $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con mis ojos" : "Ver a Mati";
+  $("btnVista").blur();
+};
+$("btnSalto").hidden = !ES_TACTIL;
+$("btnSalto").onclick = () => recorrido.saltar();
+async function irARecorrido(inicio) {
+  if (!recorrido) return;
+  mostrarPanel("recorrido");
+  cerca = undefined; actualizarCerca(inicio ? inicio.x : ultimaPos.x, inicio ? inicio.z : ultimaPos.z, true);
+  await recorrido.activar(inicio);
+}
+document.querySelectorAll("[data-recorrer]").forEach(b => b.onclick = () => {
+  $("globo").hidden = true;
+  if (vista === "piezas") { const x = TALLER.x + 2.4, z = TALLER.z; irARecorrido({ x, z, yaw: rumboHacia(TALLER.x - x, 0), ms: 700 }); return; }
+  const x = CONSOLA.x + 0.5, z = CONSOLA.z + 0.9; irARecorrido({ x, z, yaw: rumboHacia(CENTRO.x - x, CENTRO.z - z), ms: 700 });
+});
+
+/* ---------- el portal del juego, el atril y el cruce de portales (3d/rincon.js) ---------- */
+const cruzarPortal = (destino, opciones = {}) => cruce.cruzar(destino, { puerta: portal, ...opciones });
+document.querySelector(".hud .volver").addEventListener("click", e => { e.preventDefault(); cruzarPortal(e.currentTarget.getAttribute("href")); });
+
+/* ---------- arranque ---------- */
+const habiaAvance = recuperar();
+$("nombreFlor").value = nombreFlor;
+pintarConsola();
+const antesDeCruzar = () => { $("globo").hidden = true; mostrarPanel("cruce"); if (recorrido) recorrido.desactivar(); girando = false; };
+if (usarLigera) {
+  rincon = crearRincon(null, OPCIONES_RINCON);
+  cruce = crearCruce({ mundo: null, antes: antesDeCruzar });
+  $("mundo").hidden = true;
+  document.querySelectorAll("[data-recorrer]").forEach(b => { b.hidden = true; });
+  $("velo").classList.remove("on");
+  if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D: estás en la vista ligera, con el mismo espirógrafo.");
+  let anterior = performance.now();
+  (function cuadro(ahora) { const dt = Math.min(0.1, (ahora - anterior) / 1000); anterior = ahora; avanzar(dt); if (!$("ligera").hidden) dibujarFlor(lienzoLigera, { conPiezas: true }); requestAnimationFrame(cuadro); })(anterior);
+  irAConsola();
+  decirMati(habiaAvance ? "Aquí está tu jardín, tal como lo dejaste." : "Elige un aro y un engranaje, predice cuántos pétalos saldrán y toca «Girar».", { segundos: 9 });
+} else {
+  mundo = crearMundo($("mundo"), { slot: 6 });
+  const zonaLibre = (x, z) => (x > -4 && x < 8 && z > 4 && z < 18) || Math.hypot(x, z + 0.5) < 11;
+  ({ troncos } = construirRonda(mundo, { zonaLibre }));
+  construirEstacion();
+  sembrarJardin();
+  cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => { rincon.apagar(); irARecorrido(); } });
+  recorrido = crearRecorrido(mundo, {
+    limites: { xMin: -60, xMax: 60, zMin: -40, zMax: 60 },
+    permitido: (x, z) => z > mundo.rioLocal(x) + 7.5,
+    piso: (x, z) => {
+      if (Math.hypot(x, z) < 5.4) return ALTO_PISO_PARADA;
+      if (enTarima(x, z)) return TALLER.y;
+      const enLaLosa = rincon.piso(x, z); if (enLaLosa !== null) return enLaLosa;
+      return mundo.alturaLocal(x, z);
+    },
+    alMoverse: moverMati,
+    obstaculos,
+    circulos: (circulos.push(...troncos, [PORTAL.x, PORTAL.z, 0.8], ...rincon.circulos), circulos)
+  });
+  const desde = new URLSearchParams(location.search).get("desde");
+  const { puerta, paso } = rincon.puertaDeLlegada(desde, portal);
+  mundo.colocar(puerta.centro.clone().addScaledVector(puerta.normal, -0.6), puerta.centro.clone().addScaledVector(puerta.normal, 4));
+  const salida = puerta.centro.clone().addScaledVector(puerta.normal, paso + PASO_EXTRA_TERCERA);
+  requestAnimationFrame(() => requestAnimationFrame(async () => {
+    $("velo").classList.remove("on");
+    await irARecorrido({ x: salida.x, z: salida.z, yaw: Math.atan2(-puerta.normal.x, -puerta.normal.z), ms: 1500 });
+    if (!desde) decirMati(habiaAvance ? `Tu flor sigue en el espirógrafo${sembradas.length ? ` y tu jardín tiene ${sembradas.length} ${sembradas.length === 1 ? "flor" : "flores"}` : ""}. ` + PISTA_CAMINAR : PISTA_CAMINAR, { segundos: 14 });
+  }));
+}
+/* ---------- la misión y las partes de la consola: 3d/mision.js ---------- */
+const etapas = porEtapas("panelConsola", [
+  { nombre: "1. Piezas", ver: ["#grupoPiezas", "#grupoAgujero", "#reto", "#btnReiniciar"] },
+  { nombre: "2. Color y capas", ver: ["#grupoCapas", "#grupoColor"] },
+  { nombre: "3. Sembrar", ver: ["#grupoNombre", "#btnSembrar", "#btnDescargar", "#btnQuitar"] }
+], { alCambiar: () => { if (mundo && vista === "consola") encuadrarConsola(400); } });
+let predijo = false; $("btnGirar").addEventListener("click", () => { if (prediccion) predijo = true; });
+const floresCerradas = new Set();
+crearMision({ clave: "livima_jardin3d", insignia: "Jardinero de las Espirales", pasos: [
+  { texto: "Predice los pétalos y gira", ayuda: "Aro de 54 y engranaje de 24: busca su MCD.", hecho: () => predijo, ir: () => { irAConsola(); etapas.ir(0); }, boton: "A la consola" },
+  { texto: "Cierra dos flores distintas", ayuda: "Cambia el aro o el engranaje y vuelve a predecir.", hecho: () => { capas.forEach(c => { if (c.hecha) floresCerradas.add(c.R + "/" + c.n); }); return floresCerradas.size >= 2; }, ir: () => { irAConsola(); etapas.ir(0); }, boton: "Cambiar" },
+  { texto: "Siembra tu flor con nombre", ayuda: "Queda en un cantero alrededor de la plaza.", hecho: () => sembradas.length >= 1, ir: () => { irAConsola(); etapas.ir(2); }, boton: "Sembrar" },
+  { texto: "Mira las piezas que se imprimen", ayuda: "En el taller están el aro y el engranaje de verdad.", hecho: () => vista === "piezas", ir: () => irAPiezas(), boton: "Al taller" }
+] });
+window.__estacion = { get mundo() { return mundo; }, get recorrido() { return recorrido; }, get capas() { return capas; }, get sembradas() { return sembradas; }, get ranuras() { return ranuras; },
+  irAConsola, irAPiezas, terminarYa: () => { const c = capaActiva(); girando = true; avanzar(9999); } };   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guía del Jardín de las Espirales, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/libro.css">
+<style>
+  /* el texto que presenta el recuadro del boceto no se separa de él al imprimir */
+  @media print{ .todas .pagina:has(.boceto){break-inside:avoid} }
+  /* color del grado: el libro y sus estilos están en 3d/libro.css */
+  :root{ --acento:#4A9B2E; --acento-hondo:#2F6E1C; --acento-suave:#EEF6E7; --acento-campo:rgba(74,155,46,.05); --acento-foco:rgba(74,155,46,.12); }
+  .formula{text-align:center;font-size:1.1em;padding:.6em;border:1.5px solid var(--acento);border-radius:.5em;background:var(--acento-suave)}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Atril de la guía junto al jardín de las espirales"></canvas>
+<a class="volver" id="volver" href="07-jardin-de-las-espirales-3d.html?desde=guia">Volver al jardín</a>
+
+<div id="libro" aria-label="Guía de la expedición El Jardín de las Espirales">
+  <div class="cara izq" id="caraIzq"></div>
+  <div class="cara der" id="caraDer"></div>
+  <div class="todas" id="todas"></div>
+</div>
+
+<nav class="mandos" aria-label="Pasar páginas">
+  <button class="btn" id="atras">Página anterior</button>
+  <span class="folio" id="folio" aria-live="polite"></span>
+  <button class="btn" id="adelante">Página siguiente</button>
+  <button class="btn principal" id="pdf">Guardar en PDF</button>
+</nav>
+
+<!-- las páginas de la guía: el mismo contenido del taller, una idea por página -->
+<template id="paginas">
+  <article class="pagina"><div class="portada">
+    <span class="grado">6° - Parada 7 de la expedición</span>
+    <div><h1>El Jardín de las Espirales</h1><div class="lema">Guía de la expedición: un engranaje que gira dentro de otro, y una flor que nace sola</div></div>
+    <img src="3d/mati.webp" alt="Mati, el que observa, con su lupa">
+    <div class="pie">LIVIMA - Laboratorios Vivos de Matemática y Arte<br>Institución Educativa Juan XXIII, Montería</div>
+  </div></article>
+
+  <article class="pagina">
+    <h2>Ficha del jardinero</h2>
+    <div class="campo"><label>Nombre: <input type="text"></label><label>Grado y grupo: <input type="text"></label><label>Fecha: <input type="text"></label></div>
+    <p>Un engranaje pequeño, girando dentro de uno grande, y de la nada nace una flor perfecta. Detrás de cada flor hay una regla escondida, y está en los dientes de las dos piezas.</p>
+    <div class="caja mati"><b>Pregunta orientadora:</b> ¿por qué una combinación de aro y engranaje da justo ese número de pétalos?</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">1</span>Observo</h2>
+    <p>Sal a mirar tu entorno con ojos de matemático. Busca espirales, remolinos o patrones que giran: el caparazón de un caracol, el centro de un girasol, el agua bajando por un desagüe, una pinta zenú, el remolino de tu propio cabello.</p>
+    <table>
+      <tr><th>¿Dónde la viste?</th><th>¿Cómo es? (ancha, cerrada, abierta)</th></tr>
+      <tr><td><input type="text" aria-label="Espiral 1, dónde"></td><td><input type="text" aria-label="Espiral 1, cómo es"></td></tr>
+      <tr><td><input type="text" aria-label="Espiral 2, dónde"></td><td><input type="text" aria-label="Espiral 2, cómo es"></td></tr>
+      <tr><td><input type="text" aria-label="Espiral 3, dónde"></td><td><input type="text" aria-label="Espiral 3, cómo es"></td></tr>
+    </table>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">2</span>Investigo</h2>
+    <p>Vas a experimentar con tres piezas: un <b>aro</b> fijo, un <b>engranaje</b> pequeño que gira adentro y un <b>agujero</b> donde va el lápiz. Antes de girar, predice cuántos pétalos saldrán. Prueba al menos 5 combinaciones:</p>
+    <table>
+      <tr><th>Aro</th><th>Engranaje</th><th>Agujero</th><th>Pétalos</th></tr>
+      <tr><td><input type="text" aria-label="Aro 1"></td><td><input type="text" aria-label="Engranaje 1"></td><td><input type="text" aria-label="Agujero 1"></td><td><input type="text" aria-label="Pétalos 1"></td></tr>
+      <tr><td><input type="text" aria-label="Aro 2"></td><td><input type="text" aria-label="Engranaje 2"></td><td><input type="text" aria-label="Agujero 2"></td><td><input type="text" aria-label="Pétalos 2"></td></tr>
+      <tr><td><input type="text" aria-label="Aro 3"></td><td><input type="text" aria-label="Engranaje 3"></td><td><input type="text" aria-label="Agujero 3"></td><td><input type="text" aria-label="Pétalos 3"></td></tr>
+      <tr><td><input type="text" aria-label="Aro 4"></td><td><input type="text" aria-label="Engranaje 4"></td><td><input type="text" aria-label="Agujero 4"></td><td><input type="text" aria-label="Pétalos 4"></td></tr>
+      <tr><td><input type="text" aria-label="Aro 5"></td><td><input type="text" aria-label="Engranaje 5"></td><td><input type="text" aria-label="Agujero 5"></td><td><input type="text" aria-label="Pétalos 5"></td></tr>
+    </table>
+    <div class="caja mati"><b>En el jardín 3D:</b> el espirógrafo es gigante y está en el piso. Desde la consola eliges el aro, el engranaje y el agujero, predices y lo ves girar mientras el lápiz traza la flor bajo tus pies.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">3</span>Descubro la matemática</h2>
+    <p>El número de pétalos no es casualidad. Se calcula así:</p>
+    <p class="formula"><b>Pétalos</b> = dientes del aro ÷ MCD (aro, engranaje)</p>
+    <div class="campo"><label>Verifica la fórmula con una de tus combinaciones: <input type="text"></label></div>
+    <p>¿Por qué el aro de 68 dientes da flores de 17 pétalos con casi cualquier engranaje, menos con uno? ¿Cuál es la excepción, y cuántos pétalos da? Pista: piensa en los divisores de 68 y de cada engranaje.</p>
+    <div class="campo"><label>Nuestra respuesta: <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2>Las vueltas del engranaje</h2>
+    <p>El lápiz no cierra la flor en la primera vuelta. El engranaje tiene que recorrer el aro por dentro varias veces hasta volver justo al punto de partida.</p>
+    <p class="formula"><b>Vueltas</b> = dientes del engranaje ÷ MCD (aro, engranaje)</p>
+    <p><b>Ejemplo resuelto:</b> aro de 54 y engranaje de 24. El MCD es 6. Pétalos: 54 ÷ 6 = 9. Vueltas: 24 ÷ 6 = 4.</p>
+    <p><b>Mi turno:</b> aro de 90 y engranaje de 36.</p>
+    <div class="campo"><label>MCD: <input type="text"></label><label>Pétalos: <input type="text"></label><label>Vueltas: <input type="text"></label></div>
+    <p>El aro de 68 da 17 pétalos con varios engranajes. Las vueltas te dicen cuál se usó.</p>
+    <div class="campo"><label>Con 17 pétalos y 9 vueltas, ¿cuál engranaje fue? <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">4</span>Creo, mi flor impresa</h2>
+    <p>Tu flor favorita va a dejar de ser digital: vas a trazarla con las piezas impresas en 3D.</p>
+    <div class="cartela">
+      <label>Aro: <input type="text"></label><label>Engranaje: <input type="text"></label>
+      <label>Agujero: <input type="text"></label><label>Color(es): <input type="text"></label>
+    </div>
+    <ol class="pasos">
+      <li>Verifica que el engranaje gire libre dentro del aro. En el taller de impresión del jardín 3D ves cada pieza real.</li>
+      <li>Fija el aro sobre tu superficie para que no se mueva y coloca el lápiz en el agujero elegido.</li>
+      <li>Gira el engranaje despacio, sin levantar el lápiz, hasta completar la vuelta.</li>
+      <li>Para superponer otra flor, cambia de engranaje o de agujero y repite sin mover el aro.</li>
+    </ol>
+  </article>
+
+  <article class="pagina">
+    <h2>Boceto de mi flor</h2>
+    <p class="etiqueta">Antes de trazar: ¿cuántos pétalos esperas? Dibuja una idea.</p>
+    <div class="boceto">Dibuja aquí en la hoja impresa</div>
+    <ul class="pasos">
+      <li>Mi flor está completa, sin líneas cortadas.</li>
+      <li>Escribí en mi obra qué aro y qué engranaje usé.</li>
+      <li>Mi Pasaporte tiene la reflexión de esta expedición.</li>
+    </ul>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">5</span>Socializo</h2>
+    <p>Prepara una frase corta para explicar tu obra en ExpoLIVIMA: qué combinación usaste y por qué el número de pétalos que obtuviste es el que es, con la fórmula de la fase 3. Después, reta a un compañero en El jardinero exacto.</p>
+    <div class="caja mati"><b>Mati:</b> cada flor que hiciste tiene una regla escondida: los dientes del aro divididos entre el MCD. Es lo que dice cuándo el lápiz vuelve justo al punto de partida. Eso también pasa en los engranajes de una bicicleta y en las ruedas de un reloj.</div>
+    <div class="campo"><label>¿Qué descubrí? <input type="text"></label></div>
+    <div class="campo"><label>¿Dónde más he visto esta matemática? <input type="text"></label></div>
+    <div class="campo"><label>¿Qué pregunta me quedó? <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2>Cómo reviso mi trabajo</h2>
+    <table>
+      <tr><th>Criterio</th><th>Aún no</th><th>En proceso</th><th>Logrado</th></tr>
+      <tr><td><b>Predecir</b></td><td>Giro sin predecir</td><td>Predigo al azar</td><td>Predigo los pétalos con la cuenta</td></tr>
+      <tr><td><b>El MCD</b></td><td>No sé qué es</td><td>Lo hallo con ayuda</td><td>Lo hallo y digo para qué sirve</td></tr>
+      <tr><td><b>Pétalos y vueltas</b></td><td>Los confundo</td><td>Calculo uno de los dos</td><td>Calculo los dos y explico la diferencia</td></tr>
+      <tr><td><b>Mi flor</b></td><td>Quedó incompleta</td><td>Cierra, sin anotar las piezas</td><td>Cierra, con aro, engranaje y agujero anotados</td></tr>
+      <tr><td><b>Socializo</b></td><td>No explico mi obra</td><td>Explico solo el diseño</td><td>Explico el diseño y la regla que lo forma</td></tr>
+    </table>
+  </article>
+</template>
+
+<script type="module">
+import { abrirLibro } from "./3d/libro.js";
+window.__guia = abrirLibro({ clave: "livima_jardin_guia", slot: 6, piso: { color: "#8BD46A", tinta: "#2F6E1C" } });   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

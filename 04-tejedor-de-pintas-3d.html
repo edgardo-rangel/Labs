@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tejedor de Pintas 3D, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script>
+  // el mapa y el pasaporte abren el juego y la guía con #juego y #guia: cada uno tiene su propio lugar
+  if (location.hash === "#juego") location.replace("04-tejedor-de-pintas-juego.html");
+  if (location.hash === "#guia") location.replace("04-tejedor-de-pintas-guia.html");
+</script>
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/estacion.css">
+<link rel="stylesheet" href="3d/paneles.css">
+<style>
+  /* color del grado y estilos del telar: lo común está en 3d/estacion.css */
+  :root{ --acento:#4A9B2E; --acento-hondo:#2f6f1c; --ocre:#C99A2E; }
+  .telar{gap:6px}
+  .telar .grupo{background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:5px 10px 7px;min-width:0}
+  .telar .grupo>span{display:block;font-size:13.5px;font-weight:700;color:var(--marino);margin-bottom:4px}
+  .hilos{display:flex;flex-wrap:wrap;gap:6px}
+  .hilo{width:40px;height:40px;border-radius:10px;border:3px solid #fff;outline:1.5px solid var(--linea);cursor:pointer;padding:0;font-size:10px;font-weight:700;color:#8a7a55}
+  .hilo[aria-pressed="true"]{outline:3px solid var(--marino)}
+  .hilo:focus-visible{outline:3px solid var(--accion);outline-offset:2px}
+  .reglas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  .reglas button{min-height:44px;border:1.5px solid var(--linea);background:#fff;border-radius:9px;padding:4px 4px;cursor:pointer;color:var(--tinta);font-size:13px;font-weight:600;line-height:1.15}
+  .reglas button[aria-pressed="true"]{border-color:var(--marino);background:#E8EEF8;box-shadow:inset 0 0 0 1.5px var(--marino)}
+  .reglas button:focus-visible{outline:3px solid var(--accion);outline-offset:1px}
+  .lectura{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid var(--ocre);border-radius:10px;padding:6px 12px;font-size:14px}
+  #franjaPanel{display:none;width:100%;height:auto;border-radius:6px;border:3px solid #8A6A44;background:#F0E7D2}
+  .telar input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--linea);border-radius:9px;padding:6px 10px;font-size:16px}
+  .encargo{background:#FFF6EA;border:1.5px solid #E9B27C;border-radius:12px;padding:7px 10px}
+  .encargo p{margin:0 0 5px;font-size:14px}
+  .encargo canvas{width:100%;height:auto;border-radius:6px;display:block;margin-bottom:6px}
+  .pintas{margin:0;padding:0;list-style:none;display:grid;gap:5px}
+  .pintas li{background:#fff;border:1.5px solid var(--linea);border-left:5px solid var(--ocre);border-radius:10px;padding:6px 10px;font-size:14.5px}
+  .pintas b{display:block;color:var(--marino)}
+  /* en el celular el telar queda arriba y el panel va por partes: mientras se teje, la franja se ve crecer en el panel */
+  @media (max-width:759px){
+    #franjaPanel{display:block;height:66px} .con-encargo :is(#filaAzar,#franjaPanel,#lectura,#btnVerSombrero){display:none}
+    .telar .grupo{padding:4px 8px 6px}
+    .telar .grupo>span{font-size:13px;margin-bottom:3px}
+    .lectura{font-size:13.5px;padding:5px 10px;line-height:1.35}
+    .fila.par{flex-wrap:nowrap}
+    #panelTelar label.grupo>span{display:none}
+    .encargo{padding:5px 8px} .encargo canvas{height:66px}
+  }
+  @media (max-width:350px){ .reglas{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  @media (min-width:760px){ #panelTelar .reglas{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  .ligera{position:fixed;inset:0;background:linear-gradient(#F3C58F,#F7E6CC 44%,#8FB866 44%,#7DA957)}
+  .ligera canvas{position:absolute;box-sizing:border-box;border:6px solid #8A6A44;border-radius:8px;background:#F0E7D2;touch-action:none;box-shadow:0 8px 20px #0003}
+  .ligera canvas.sombrero2d{border:0;border-radius:50%;background:none}
+  #panelRecorrido.dibujo{left:12px!important;right:12px!important;width:auto!important;transform:none!important;pointer-events:auto!important}
+  #panelRecorrido.dibujo .fila{display:flex;height:auto!important;width:auto!important} #panelRecorrido.dibujo .btn{position:static;flex:1 1 40%;box-shadow:none}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<script>
+  // al volver del juego o de la guía, el destello que se apaga es el mismo con el que se salió
+  { const desde = new URLSearchParams(location.search).get("desde"); if (desde === "juego") document.getElementById("velo").classList.add("arcade"); if (desde === "guia") document.getElementById("velo").classList.add("papel"); }
+</script>
+<script>
+  // si el 3D no arranca (navegador muy antiguo), no se queda la pantalla encendida: se ofrece la versión clásica
+  setTimeout(() => {
+    if (window.__listo) return;
+    document.getElementById("velo").classList.remove("on");
+    const p = document.createElement("p");
+    p.style.cssText = "position:fixed;inset:auto 16px 40% 16px;background:#fff;padding:16px;border-radius:12px;z-index:90;font:16px/1.4 system-ui";
+    p.innerHTML = 'Este navegador no pudo abrir la estación. <a href="?ligera=1">Abrir la vista ligera</a> o <a href="04-tejedor-de-pintas-hilo-de-los-zenu.html">el simulador clásico</a>.';
+    document.body.append(p);
+  }, 15000);
+</script>
+<canvas id="mundo" aria-label="Kiosco con techo de sombrero vueltiao a la orilla del río Sinú"></canvas>
+<div class="ligera" id="ligera" hidden></div>
+
+<header class="hud">
+  <a class="volver" href="index.html#g6" aria-label="Volver a la ronda">Volver<span class="largo">&nbsp;a la ronda</span></a>
+</header>
+
+<div class="globo" id="globo" role="status" hidden>
+  <p id="globoTexto"></p>
+  <button class="cerrar" id="globoCerrar" aria-label="Cerrar la pista">×</button>
+</div>
+<div class="aviso" id="aviso" role="alert" hidden></div>
+
+<!-- el telar: pintar el motivo y elegir la regla del friso -->
+<div class="barra telar" id="panelTelar" hidden>
+  <div class="grupo" id="grupoHilo"><span>Hilo de caña flecha</span><div class="hilos" id="hilos"></div></div>
+  <div class="grupo" id="grupoRegla"><span>Regla del friso</span><div class="reglas" role="group" aria-label="Regla del friso" id="reglas"></div></div>
+  <div class="encargo" id="encargo" hidden><p id="encargoTexto"></p><canvas id="encargoFranja" width="768" height="192" aria-label="La franja que te encargaron"></canvas><div class="fila par"><button class="btn" id="btnPistaEncargo">Dame una pista</button><button class="btn" id="btnDejarEncargo">Diseñar la mía</button></div></div>
+  <canvas id="franjaPanel" width="768" height="192" aria-label="Tu franja tejida"></canvas>
+  <p class="lectura" id="lectura" aria-live="polite"></p>
+  <div class="fila par" id="filaAzar">
+    <button class="btn" id="btnAzar">Motivo al azar</button>
+    <button class="btn" id="btnBorrar">Borrar todo</button>
+  </div>
+  <label class="grupo" id="grupoNombre" for="nombrePinta"><span>Nombre de tu pinta</span><input type="text" id="nombrePinta" maxlength="30" placeholder="Nombre de tu pinta (ej: Ola del Sinú)"></label>
+  <div class="fila">
+    <button class="btn" id="btnEncargo">Encargo: imita una franja</button>
+    <button class="btn" id="btnVerSombrero" aria-pressed="false">Ver mi pinta en el sombrero</button>
+    <button class="btn principal" id="btnDescargar">Descargar mi pinta</button>
+  </div>
+</div>
+
+<!-- el cartel de las pintas con historia, para leerlo con calma -->
+<div class="barra" id="panelCartel" hidden>
+  <ul class="pintas" id="listaPintas"></ul>
+  <p class="lectura">Busca una pinta en un sombrero de tu casa. ¿Qué regla repite: solo se corre, o también tiene espejo?</p>
+</div>
+
+<!-- mundo libre: el estudiante es Mati -->
+<div class="barra" id="panelRecorrido" hidden>
+  <div class="fila">
+    <button class="btn" id="btnVista" aria-pressed="true">Ver con mis ojos</button>
+    <button class="btn" id="btnSalto" hidden>Saltar</button>
+    <button class="btn principal" id="btnAccion">Ir al telar</button>
+  </div>
+  <div class="fila" id="lugaresDibujo" hidden>
+    <button class="btn principal" id="dibujoTelar">Tejer mi pinta</button>
+    <button class="btn" id="dibujoCartel">Pintas con historia</button>
+    <a class="btn" href="04-tejedor-de-pintas-juego.html">Ir al juego</a>
+    <a class="btn" href="04-tejedor-de-pintas-guia.html">Abrir la guía</a>
+  </div>
+</div>
+
+<noscript><p style="padding:80px 16px">Esta estación necesita JavaScript. Abre la versión clásica: 04-tejedor-de-pintas-hilo-de-los-zenu.html</p></noscript>
+
+<script type="module">
+import { THREE, hayWebGL, almacen, crearMundo, construirRonda, pisoDeParada, ALTO_PISO_PARADA, crearPortal, personajes, crearRecorrido } from "./3d/livima3d.js";
+import { texturaLetrero, conLuz, totemDeParada } from "./3d/piezas.js";
+import { crearRincon, crearCruce, rumboHacia } from "./3d/rincon.js";
+import { latir, crearMision, porEtapas } from "./3d/mision.js";
+import { HORAS, crearImagen } from "./3d/atmosfera.js";
+import { crearCalidad } from "./3d/calidad.js";
+import { segunColor, materia, relieveDe } from "./3d/materiales.js";
+import { azarFijo, variar, repetir, sembrarPalmas, ponerTaburetes } from "./3d/repetidos.js";
+import { botonConDosDedos, avisar, cabeza, crearPaneles, despejarVista, crearAjustes, ofrecerDibujada, recuerdaDibujada, abrirVersion } from "./3d/paneles.js";
+import { crearFisica } from "./3d/fisica.js";
+import { CON_DEDOS } from "./3d/dedos.js";
+import { contexto } from "./3d/sonido.js";
+
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2;
+const NAVY = "#1B3A6B";
+
+/* ---------- el motivo y las reglas del friso: las mismas del simulador clásico ---------- */
+// colores de la caña flecha: 0 es la fibra cruda, que hace de fondo y de borrador
+const HILOS = [
+  { hex: "#F0E7D2", nombre: "fibra cruda (borrar)" }, { hex: "#33312E", nombre: "negro" }, { hex: "#B5532A", nombre: "terracota" },
+  { hex: "#C99A2E", nombre: "ocre" }, { hex: "#1F6B5A", nombre: "verde" }, { hex: "#2B3A66", nombre: "azul" }
+];
+const N = 8;
+// un escalón en diagonal: no es simétrico de lado ni de arriba abajo, así cada regla teje una franja distinta
+const MOTIVO_INICIAL = ["22000000", "12200000", "11220000", "31122000", "33112200", "00000000", "00000000", "00000000"];
+// las pintas del cartel: su nombre y lo que representan
+const PINTAS = [["Flor de la cocorilla", "la fertilidad de la tierra"], ["Diente de ñeque", "la fuerza y la defensa"], ["La mariposa", "la metamorfosis"], ["Ojo de babilla", "la mirada de los caños"], ["Espiga del maíz", "la base de la vida Zenú"], ["Granito de arroz", "la cosecha"]];
+let motivo = MOTIVO_INICIAL.map(f => [...f].map(Number));
+const REGLAS = [
+  { id: "traslacion", nombre: "Traslación", corto: "Traslación", arriba: false, ida: false,
+    texto: "Tu motivo se corre a lo largo de la franja, sin girar ni voltearse. Eso es un friso. Todas las pintas del vueltiao hacen esto: por eso la trenza puede dar la vuelta." },
+  { id: "arriba", nombre: "Reflexión arriba y abajo", corto: "Arriba y abajo", arriba: true, ida: false,
+    texto: "Tu motivo se une con su reflejo: la franja se ve igual si la volteas por la línea del medio. Así es la pinta Las Flechas, según el estudio de Benjamín Puche Villadiego." },
+  { id: "ida", nombre: "Ida y vuelta", corto: "Ida y vuelta", arriba: false, ida: true,
+    texto: "Un motivo normal, el siguiente al espejo, y así sigue: va y vuelve como un vaivén. Busca una pinta así en un sombrero de tu casa." },
+  { id: "doble", nombre: "Doble simetría", corto: "Doble", arriba: true, ida: true,
+    texto: "Espejo arriba y abajo, y además ida y vuelta: la franja se refleja en dos direcciones. Un rombo tiene esos dos espejos, y con rombos se describe la pinta Flor del Limón." }
+];
+const estado = { hilo: 1, regla: "traslacion", nombre: "" };
+const reglaActual = () => REGLAS.find(r => r.id === estado.regla);
+const simetricoLados = () => motivo.every(f => f.every((v, c) => v === f[N - 1 - c]));
+const simetricoArriba = () => motivo.every((f, r) => f.every((v, c) => v === motivo[N - 1 - r][c]));
+// qué hilo va en la fila r, columna c de la repetición k
+function hiloEn(r, c, k, regla = reglaActual()) {
+  const col = regla.ida && k % 2 === 1 ? N - 1 - c : c;   // ida y vuelta: las repeticiones impares van al espejo
+  let v = motivo[r][col];
+  if (regla.arriba && v === 0) v = motivo[N - 1 - r][col];  // arriba y abajo: el motivo se une con su reflejo
+  return v;
+}
+
+/* ---------- los lienzos: el motivo del telar, la franja y la trenza del sombrero ---------- */
+const lienzo = (ancho, alto = ancho) => { const c = document.createElement("canvas"); c.width = ancho; c.height = alto; return c; };
+const LADO_MOTIVO = 512, lienzoMotivo = lienzo(LADO_MOTIVO);
+const REPS_FRANJA = 4, CELDA_FRANJA = 24, lienzoFranja = lienzo(N * CELDA_FRANJA * REPS_FRANJA, N * CELDA_FRANJA);
+// la trenza: dos repeticiones exactas, para que la ida y vuelta empate al dar la vuelta al sombrero
+const lienzoSombrero = lienzo(560); lienzoSombrero.className = "sombrero2d";
+const CELDA_TRENZA = 16, lienzoTrenza = lienzo(N * CELDA_TRENZA * 2, N * CELDA_TRENZA);
+
+// una casilla tejida: el color con la textura diagonal de la fibra
+function casilla(ctx, x, y, s, v) {
+  ctx.fillStyle = HILOS[v].hex; ctx.fillRect(x, y, s + 0.5, s + 0.5);
+  if (s < 6) return;
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, s, s); ctx.clip();
+  // caña flecha: las fibras cruzan en diagonal, una vez por encima y otra por debajo, y cada cruce deja su sombra
+  const sube = (Math.round(x / s) + Math.round(y / s)) % 2 === 0;
+  ctx.strokeStyle = v === 0 ? "rgba(130,98,48,.34)" : "rgba(255,255,255,.2)"; ctx.lineWidth = Math.max(1, s * 0.05);
+  for (let d = -s; d < s; d += s / 4) { ctx.beginPath(); if (sube) { ctx.moveTo(x + d, y + s); ctx.lineTo(x + d + s, y); } else { ctx.moveTo(x + d, y); ctx.lineTo(x + d + s, y + s); } ctx.stroke(); }
+  const orilla = ctx.createLinearGradient(x, y, sube ? x + s : x, sube ? y : y + s); orilla.addColorStop(0, "rgba(40,26,8,.26)"); orilla.addColorStop(0.22, "rgba(40,26,8,0)"); orilla.addColorStop(0.78, "rgba(40,26,8,0)"); orilla.addColorStop(1, "rgba(40,26,8,.26)");
+  ctx.fillStyle = orilla; ctx.fillRect(x, y, s, s);
+  ctx.restore();
+}
+function tejer(ctx, reps, celda, regla) {
+  for (let k = 0; k < reps; k++) for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) casilla(ctx, (k * N + c) * celda, r * celda, celda, hiloEn(r, c, k, regla));
+}
+function pintarMotivo() {
+  const ctx = lienzoMotivo.getContext("2d"), cs = LADO_MOTIVO / N;
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) casilla(ctx, c * cs, r * cs, cs, motivo[r][c]);
+  ctx.strokeStyle = "#cdbf9c"; ctx.lineWidth = 2;
+  for (let k = 0; k <= N; k++) { ctx.beginPath(); ctx.moveTo(k * cs, 0); ctx.lineTo(k * cs, LADO_MOTIVO); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, k * cs); ctx.lineTo(LADO_MOTIVO, k * cs); ctx.stroke(); }
+  if (reglaActual().arriba) {   // el eje del espejo, para que se vea dónde se refleja
+    ctx.save(); ctx.setLineDash([16, 10]); ctx.strokeStyle = "#6B3FA0"; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(0, LADO_MOTIVO / 2); ctx.lineTo(LADO_MOTIVO, LADO_MOTIVO / 2); ctx.stroke(); ctx.restore();
+  }
+  if (texMotivo) texMotivo.needsUpdate = true;
+}
+// el motivo solo, sin la fibra cruda: es la pieza que se corre y se voltea al mostrar la regla
+function piezaDelMotivo() {
+  const c = lienzo(N * CELDA_FRANJA), ctx = c.getContext("2d");
+  motivo.forEach((f, r) => f.forEach((v, k) => { if (v) casilla(ctx, k * CELDA_FRANJA, r * CELDA_FRANJA, CELDA_FRANJA, v); }));
+  return c;
+}
+// la regla en movimiento: cada copia sale de su vecina y llega a su puesto corriéndose o volteándose
+let animacionFranja = 0;
+function animarFranja() {
+  cancelAnimationFrame(animacionFranja);
+  const ctx = lienzoFranja.getContext("2d"), L = N * CELDA_FRANJA, pieza = piezaDelMotivo(), regla = reglaActual(), inicio = performance.now(), DURACION = 1700;
+  const cuadro = ahora => {
+    const p = Math.min(1, Math.max(0, ahora - inicio) / DURACION); if (p === 1) { pintarFranja(); return; }
+    ctx.fillStyle = HILOS[0].hex; ctx.fillRect(0, 0, L * REPS_FRANJA, L);
+    for (let k = 0; k < REPS_FRANJA; k++) {
+      const a = k ? Math.max(0, Math.min(1, p * 2.6 - k * 0.5)) : 1, e = a * a * (3 - 2 * a); if (!e) continue;
+      // el espejo de arriba y abajo se abre primero, y viaja con cada copia
+      const abre = regla.arriba ? 1 - 2 * Math.min(1, p * 3) : 1, lado = regla.ida && k % 2 ? 1 - 2 * e : 1;
+      ctx.save(); ctx.translate((k - 1 + (k ? e : 1)) * L + L / 2, L / 2); ctx.scale(lado || 0.001, 1);
+      if (regla.arriba) { ctx.save(); ctx.scale(1, abre || 0.001); ctx.drawImage(pieza, -L / 2, -L / 2); ctx.restore(); }
+      ctx.drawImage(pieza, -L / 2, -L / 2); ctx.restore();
+    }
+    if (texFranja) texFranja.needsUpdate = true;
+    animacionFranja = requestAnimationFrame(cuadro);
+  };
+  animacionFranja = requestAnimationFrame(cuadro);
+}
+function pintarFranja() {
+  cancelAnimationFrame(animacionFranja);
+  const ctx = lienzoFranja.getContext("2d"), anchoMotivo = N * CELDA_FRANJA;
+  tejer(ctx, REPS_FRANJA, CELDA_FRANJA, reglaActual());
+  // tu motivo, marcado; con ida y vuelta también su reflejo
+  ctx.save(); ctx.setLineDash([12, 8]); ctx.lineWidth = 5;
+  ctx.strokeStyle = "#1F8A8A"; ctx.strokeRect(3, 3, anchoMotivo - 6, lienzoFranja.height - 6);
+  if (reglaActual().ida) { ctx.strokeStyle = "#6B3FA0"; ctx.strokeRect(anchoMotivo + 3, 3, anchoMotivo - 6, lienzoFranja.height - 6); }
+  ctx.restore();
+  if (texFranja) texFranja.needsUpdate = true;
+  tejer(lienzoTrenza.getContext("2d"), 2, CELDA_TRENZA, reglaActual());
+  texTrenzas.forEach(t => { t.needsUpdate = true; });
+  const copia = $("franjaPanel").getContext("2d"); copia.drawImage(lienzoFranja, 0, 0, 768, 192);
+  if (usarLigera) pintarSombrero2D();
+}
+// el sombrero de la versión dibujada, visto desde arriba: la misma trenza doblada en aros
+function pintarSombrero2D() {
+  const L = 560, ctx = lienzoSombrero.getContext("2d"), m = L / 2, T = lienzoTrenza;
+  ctx.clearRect(0, 0, L, L); ctx.save(); ctx.translate(m, m);
+  ctx.fillStyle = "#26231F"; ctx.beginPath(); ctx.arc(0, 0, m - 1, 0, TAU); ctx.fill();
+  for (const [a, b] of [[208, 276], [146, 202], [86, 140]]) {
+    const vueltas = Math.max(1, Math.round(TAU * (a + b) / 2 / (2 * (b - a)))), tajos = Math.ceil(TAU * b / 2);
+    for (let k = 0; k < tajos; k++) { const u = k / tajos * vueltas % 1; ctx.save(); ctx.rotate(k / tajos * TAU); ctx.drawImage(T, Math.min(T.width - 2, u * T.width), 0, 2, T.height, -1.6, -b, 3.2, b - a); ctx.restore(); }
+  }
+  ctx.fillStyle = "#EFE3C2"; ctx.beginPath(); ctx.arc(0, 0, 80, 0, TAU); ctx.fill(); ctx.strokeStyle = "rgba(120,90,40,.35)"; ctx.lineWidth = 2;
+  for (let r = 12; r < 80; r += 11) { ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); }
+  ctx.restore();
+}
+function pintarTodo() { pintarMotivo(); pintarFranja(); leerFriso(); revisarEncargo(); }
+
+/* ---------- los encargos: primero se imita una franja, después se diseña la propia ---------- */
+const ENCARGOS = [
+  { motivo: ["00011000", "00111100", "01100110", "11000011", "00000000", "00000000", "00000000", "00000000"], regla: "traslacion", pista: "Es una montaña que solo se corre: usa Traslación y pinta las cuatro filas de arriba." },
+  { motivo: ["10000000", "11000000", "01100000", "00110000", "00000000", "00000000", "00000000", "00000000"], regla: "arriba", pista: "La mitad de abajo es el reflejo de la de arriba: pinta solo la escalera de arriba y usa Arriba y abajo." },
+  { motivo: ["20000000", "22000000", "02200000", "00220000", "00000000", "00000000", "00000000", "00000000"], regla: "doble", pista: "Tiene dos espejos: pinta la escalera terracota arriba a la izquierda y usa Doble." }
+].map(e => ({ ...e, motivo: e.motivo.map(f => [...f].map(Number)) }));
+let encargoSonado = -1, encargo = -1, encargosHechos = 0;
+// el tejido de una franja en dos repeticiones: con eso se comparan todas las reglas
+function tejidoDe(m, regla) {
+  const mio = motivo; motivo = m; const t = []; for (let k = 0; k < 2; k++) for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) t.push(hiloEn(r, c, k, regla)); motivo = mio; return t;
+}
+function abrirEncargo(k) {
+  if (motivo.map(f => f.join("")).join() === MOTIVO_INICIAL.join()) { motivo = Array.from({ length: N }, () => Array(N).fill(0)); encargo = k; pintarTodo(); }   // el motivo de muestra no cuenta como trabajo del estudiante
+  encargo = k; $("encargo").hidden = false; $("panelTelar").classList.add("con-encargo"); $("btnEncargo").hidden = true;
+  const E = ENCARGOS[k], regla = REGLAS.find(r => r.id === E.regla), mio = motivo, tela = lienzo(REPS_FRANJA * N * CELDA_FRANJA, N * CELDA_FRANJA);
+  motivo = E.motivo; tejer(tela.getContext("2d"), REPS_FRANJA, CELDA_FRANJA, regla); motivo = mio;
+  $("encargoFranja").getContext("2d").drawImage(tela, 0, 0, 768, 192); revisarEncargo(); if (paneles) { paneles.medir(); reencuadrar(300); }
+}
+function cerrarEncargo() { encargo = -1; $("encargo").hidden = true; $("panelTelar").classList.remove("con-encargo"); $("btnEncargo").hidden = false; if (paneles) { paneles.medir(); reencuadrar(300); } }
+function revisarEncargo() {
+  if (encargo < 0) return;
+  const E = ENCARGOS[encargo], pide = tejidoDe(E.motivo, REGLAS.find(r => r.id === E.regla)), va = tejidoDe(motivo, reglaActual());
+  const dibujadas = pide.filter(Boolean).length, buenas = pide.filter((v, i) => v && v === va[i]).length, sobran = va.filter((v, i) => v && v !== pide[i]).length;
+  if (buenas === dibujadas && !sobran) {
+    if (encargoSonado !== encargo) { encargoSonado = encargo; sonar(); }
+    encargosHechos = Math.max(encargosHechos, encargo + 1); const ultimo = encargo === ENCARGOS.length - 1;
+    $("encargoTexto").innerHTML = `<b>¡Encargo tejido!</b> La regla era ${reglaActual().nombre.toLowerCase()}. ${ultimo ? "Ya puedes diseñar tu propia pinta." : "Toca «Siguiente encargo»."}`; $("btnPistaEncargo").textContent = ultimo ? "Repetir los encargos" : "Siguiente encargo";
+  } else if (E.regla !== estado.regla && E.motivo.every((f, r) => f.every((v, c) => v === motivo[r][c]))) {
+    $("encargoTexto").innerHTML = `<b>Tu motivo ya está.</b> Ahora busca la regla que lo convierte en esta franja${panelAlLado() ? "" : ", en la parte 2"}.`; $("btnPistaEncargo").textContent = "Dame una pista";
+  } else { $("encargoTexto").innerHTML = `<b>Encargo ${encargo + 1} de ${ENCARGOS.length}.</b> Teje esta franja. Vas en ${buenas} de ${dibujadas} casillas${sobran ? `, y te sobran ${sobran}` : ""}.`; $("btnPistaEncargo").textContent = "Dame una pista"; }
+}
+
+function leerFriso() {
+  const r = reglaActual(); let extra = "";
+  if (r.ida && simetricoLados()) extra = " Ojo: tu motivo ya es simétrico de lado a lado, por eso la ida y vuelta se ve igual que la traslación.";
+  if (r.arriba && simetricoArriba()) extra += " Ojo: tu motivo ya era simétrico arriba y abajo, así que el espejo no le cambia nada.";
+  $("lectura").innerHTML = `<b>${r.nombre}:</b> ${r.texto}${extra ? `<span class="extra">${extra}</span>` : ""}`;
+}
+
+/* ---------- pintar con el dedo o el ratón sobre el telar ---------- */
+function puntoDelMotivo(evento) {   // en casillas: de 0 a 8 a lo ancho y a lo alto
+  if (usarLigera) {
+    const r = lienzoMotivo.getBoundingClientRect(), u = (evento.clientX - r.left) / r.width, v = (evento.clientY - r.top) / r.height;
+    return u < 0 || u > 1 || v < 0 || v > 1 ? null : [u * N, v * N];
+  }
+  const uv = mundo.uvBajoPuntero(evento, mallaMotivo);
+  return uv ? [uv.x * N, (1 - uv.y) * N] : null;
+}
+let pintando = false, cambioSinGuardar = false;
+let ultimoPunto = null;   // un dedo rápido salta cuadros: se teje también lo que quedó entre un punto y el siguiente
+function pintarEn(evento) {
+  const p = puntoDelMotivo(evento); if (!p) { ultimoPunto = null; return false; }
+  const a = pintando && ultimoPunto || p, pasos = Math.max(1, Math.ceil(Math.hypot(p[0] - a[0], p[1] - a[1]) * 3)); let cambio = false; ultimoPunto = p;
+  for (let i = 1; i <= pasos; i++) {
+    const c = Math.min(N - 1, Math.floor(a[0] + (p[0] - a[0]) * i / pasos)), r = Math.min(N - 1, Math.floor(a[1] + (p[1] - a[1]) * i / pasos));
+    if (motivo[r][c] !== estado.hilo) { motivo[r][c] = estado.hilo; cambio = true; }
+  }
+  if (cambio) { cambioSinGuardar = true; pintarTodo(); }
+  return true;
+}
+const sePinta = () => vista === "telar" && enfoque() !== "sombrero" && enfoque() !== "franja";
+function empezarAPintar(e) { if (!sePinta() || !pintarEn(e)) return false; pintando = true; $("globo").hidden = true; return true; }
+function soltarPincel() { if (!pintando) return; pintando = false; if (cambioSinGuardar) { cambioSinGuardar = false; guardar(); } }
+function conectarPintura() {
+  const s = usarLigera ? $("ligera") : $("mundo");
+  // el ratón y el lápiz pintan con eventos de puntero; el dedo, con los de toque: el iPhone corta los punteros a mitad de un trazo (ver 3d/dedos.js)
+  const conToque = e => CON_DEDOS && e.pointerType === "touch";
+  s.addEventListener("pointerdown", e => { if (!conToque(e) && empezarAPintar(e)) s.setPointerCapture(e.pointerId); });
+  s.addEventListener("pointermove", e => { if (pintando && !conToque(e)) pintarEn(e); });
+  for (const n of ["pointerup", "pointercancel"]) s.addEventListener(n, e => { if (!conToque(e)) soltarPincel(); });
+  let dedo = null; const elDedo = e => [...e.changedTouches].find(q => q.identifier === dedo);
+  s.addEventListener("touchstart", e => {
+    if (!sePinta()) return; const q = e.changedTouches[0];
+    if (e.cancelable && puntoDelMotivo(q)) e.preventDefault();
+    if (dedo === null && empezarAPintar(q)) dedo = q.identifier;
+  }, { passive: false });
+  s.addEventListener("touchmove", e => { const q = elDedo(e); if (!q) return; if (e.cancelable) e.preventDefault(); pintarEn(q); }, { passive: false });
+  for (const n of ["touchend", "touchcancel"]) addEventListener(n, e => { if (dedo !== null && (elDedo(e) || !e.touches.length)) { dedo = null; soltarPincel(); } }, { passive: true });
+}
+
+/* ---------- los controles del telar ---------- */
+HILOS.forEach((h, i) => {
+  const b = document.createElement("button"); b.type = "button"; b.className = "hilo"; b.style.background = h.hex; b.dataset.i = i;
+  b.setAttribute("aria-label", "Hilo " + h.nombre); if (i === 0) b.textContent = "borrar";
+  b.onclick = () => { estado.hilo = i; marcarHilo(); };
+  $("hilos").append(b);
+});
+function marcarHilo() { document.querySelectorAll("#hilos .hilo").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.i === estado.hilo))); }
+$("btnEncargo").onclick = () => abrirEncargo(encargosHechos % ENCARGOS.length);
+$("btnDejarEncargo").onclick = cerrarEncargo;
+$("btnPistaEncargo").onclick = () => { if ($("btnPistaEncargo").textContent === "Dame una pista") decirMati(ENCARGOS[encargo].pista, { segundos: 9 }); else { motivo = Array.from({ length: N }, () => Array(N).fill(0)); if (etapas) etapas.ir(0); abrirEncargo((encargo + 1) % ENCARGOS.length); pintarTodo(); guardar(); } };
+REGLAS.forEach(r => {
+  const b = document.createElement("button"); b.type = "button"; b.textContent = r.corto; b.dataset.regla = r.id; b.setAttribute("aria-label", r.nombre);
+  b.onclick = () => {
+    estado.regla = r.id; marcarRegla(); pintarTodo(); guardar(); animarFranja();
+  };
+  $("reglas").append(b);
+});
+function marcarRegla() { document.querySelectorAll("#reglas button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.regla === estado.regla))); }
+$("btnAzar").onclick = () => {
+  // un motivo con hilo en la mitad de arriba: así las reglas con espejo se notan
+  const colores = [1, 2, 3, 4, 5].sort(() => Math.random() - 0.5).slice(0, 2);
+  motivo = Array.from({ length: N }, (_, r) => Array.from({ length: N }, () => r < N / 2 + 1 && Math.random() < 0.42 ? colores[Math.random() < 0.6 ? 0 : 1] : 0));
+  pintarTodo(); guardar();
+};
+// borrar pide un segundo toque en la misma página: el visor no muestra ventanas de confirmación
+let borrarArmado = false;
+$("btnBorrar").onclick = () => {
+  if (!borrarArmado) { borrarArmado = true; $("btnBorrar").textContent = "Toca otra vez"; setTimeout(() => { borrarArmado = false; $("btnBorrar").textContent = "Borrar todo"; }, 3000); return; }
+  borrarArmado = false; $("btnBorrar").textContent = "Borrar todo";
+  motivo = Array.from({ length: N }, () => Array(N).fill(0));
+  pintarTodo(); guardar();
+};
+$("nombrePinta").oninput = () => { estado.nombre = $("nombrePinta").value.trim(); guardar(); };
+let pidioNombre = false;
+$("btnDescargar").onclick = () => {
+  if (!motivo.some(f => f.some(v => v))) { decirMati("Tu motivo está vacío. Pinta algunas casillas en el telar antes de descargar tu pinta.", { segundos: 6 }); return; }
+  if (!estado.nombre && !pidioNombre) {
+    pidioNombre = true; $("nombrePinta").focus();
+    decirMati("Ponle nombre a tu pinta, como hacen los Zenú, y vuelve a tocar «Descargar mi pinta».", { segundos: 6 });
+    return;
+  }
+  const nombre = estado.nombre || "Mi pinta", REPS = 8, CELDA = 18, franja = lienzo(N * CELDA * REPS, N * CELDA);
+  tejer(franja.getContext("2d"), REPS, CELDA, reglaActual());
+  const salida = lienzo(franja.width, franja.height + 70), ctx = salida.getContext("2d");
+  ctx.drawImage(franja, 0, 0);
+  ctx.fillStyle = NAVY; ctx.fillRect(0, franja.height, salida.width, 70);
+  ctx.fillStyle = "#fff"; ctx.font = "700 28px Georgia, serif"; ctx.textBaseline = "middle";
+  ctx.fillText(`${nombre} - ${reglaActual().nombre} - Tejedor de Pintas - LIVIMA`, 24, franja.height + 35);
+  salida.toBlob(blob => {
+    const enlace = document.createElement("a");
+    enlace.href = URL.createObjectURL(blob);
+    enlace.download = `${nombre.toLowerCase().replace(/[^a-z0-9áéíóúñ]+/gi, "-")}.png`;
+    document.body.appendChild(enlace); enlace.click(); enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(enlace.href), 4000);
+  });
+  decirMati(`<b>Insignia Tejedor de Pintas.</b> «${nombre}» ya da la vuelta al sombrero de la vitrina. Creaste un motivo y lo tejiste en una franja que se repite, con la matemática de los Zenú.`, { segundos: 10 });
+};
+
+/* ---------- guardar y recuperar lo hecho ---------- */
+const guardado = almacen("livima_tejedor3d");
+let yaAvisado = false;
+function guardar() {
+  const ok = guardado.guardar({ motivo, hilo: estado.hilo, regla: estado.regla, nombre: estado.nombre });
+  if (!ok && !yaAvisado) { yaAvisado = true; avisar("Este navegador no deja guardar: tu pinta sigue aquí, pero se perderá si cierras la página. Descárgala al terminar."); }
+}
+function recuperar() {
+  const previo = guardado.leer();
+  if (!previo || !Array.isArray(previo.motivo) || previo.motivo.length !== N) return false;
+  motivo = previo.motivo.map(f => Array.from({ length: N }, (_, c) => Math.min(HILOS.length - 1, Math.max(0, +f[c] || 0))));
+  if (REGLAS.some(r => r.id === previo.regla)) estado.regla = previo.regla;
+  if (Number.isInteger(previo.hilo)) estado.hilo = previo.hilo;
+  estado.nombre = typeof previo.nombre === "string" ? previo.nombre : "";
+  return true;
+}
+
+/* ---------- mensajes de Mati y avisos ---------- */
+let globoTimer = 0;
+function decirMati(html, { segundos = 0 } = {}) {
+  $("globoTexto").innerHTML = html; $("globo").hidden = false;
+  clearTimeout(globoTimer);
+  if (segundos) globoTimer = setTimeout(() => { $("globo").hidden = true; }, segundos * 1000);
+}
+$("globoCerrar").onclick = () => { $("globo").hidden = true; };
+
+/* ---------- sonido corto y suave ---------- */
+function tono(freq, t0, dur, vol, tipo = "sine") {
+  try {
+    const audio = contexto();
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + t0;
+    o.type = tipo; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur + 0.05);
+  } catch (error) { console.warn("LIVIMA: este navegador no dejó sonar el aviso", error); }
+}
+const sonar = () => { tono(523, 0, 0.12, 0.11); tono(659, 0.09, 0.12, 0.11); tono(784, 0.18, 0.2, 0.11); };
+
+/* ---------- el mundo 3D o la vista ligera ---------- */
+const pidenLigera = new URLSearchParams(location.search).has("ligera"), usarLigera = pidenLigera || !hayWebGL() || recuerdaDibujada();
+let mundo = null, recorrido = null, portal = null, R_MATI = null, guias = null, troncos = [];
+let rincon = null, cruce = null, texMotivo = null, texFranja = null, mallaMotivo = null;
+const texTrenzas = [], partesDelTecho = [];
+let fisica = null, paneles = null, despeje = null, etapas = null;   // fisica: por dónde se camina y qué estorba (3d/fisica.js)
+// un cuerpo macizo hasta cierta altura, medida desde el piso del kiosco
+const mueble = (x, z, ancho, fondo, alto, giro = 0) => fisica.caja(x, z, ancho, fondo, giro, [-1, Y + alto]), redondo = (x, z, r, alto = 9) => fisica.circulo(x, z, r, [-1, Y + alto]);
+
+// en la vista del telar la cámara mira desde arriba: el sombrero del techo se aparta para no tapar el motivo
+const verTecho = visible => partesDelTecho.forEach(p => { p.visible = visible; });
+const Y = ALTO_PISO_PARADA;
+// el kiosco: su techo es un sombrero vueltiao gigante, el ala sobre los horcones y la copa en el centro
+const KIOSCO = { x: 0, z: -0.6, postes: 3.4, ala: 4.7, copa: 1.25, cinta: 4.05, sube: 0.32, alero: 2.75, altoCopa: 1.7 };
+const TELAR = { x: -1.3, z: -1.25, ancho: 1.1, fondo: 0.9, alto: 0.86, motivo: 0.5, franja: 0.96 };
+const VITRINA = { x: 1.55, z: -1.15, alto: 0.95, ala: 0.78, copa: 0.33, altoCopa: 0.46 };
+const CARTEL = { x: -3.9, z: 2.5, giro: 0.6 };
+const PORTAL = { x: 1.8, z: 5.7 };
+const JUEGO = { x: 8.6, z: 0.2 };
+const ATRIL = { x: 7.0, z: 3.7 }, LOSA_JUEGO = 1.9;
+const SECADERO = { x: -4.35, z: -2.3, giro: 1.05, largo: 2.2, alto: 1.75 };
+const DESTINO_JUEGO = "04-tejedor-de-pintas-juego.html", DESTINO_GUIA = "04-tejedor-de-pintas-guia.html";
+const papel = mapa => new THREE.MeshStandardMaterial({ map: mapa, color: "#a2a2a2", roughness: 1, emissive: "#ffffff", emissiveMap: mapa, emissiveIntensity: 0.34 });
+function texturaDe(c, { repetir } = {}) {
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  if (repetir) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repetir); }
+  return t;
+}
+
+// la caña flecha del sombrero del techo: aros claros y oscuros con un zigzag propio (no copia ninguna pinta real)
+function texturaVueltiao({ franjas = 6 } = {}) {
+  const c = lienzo(512, 512), x = c.getContext("2d"), alto = 512 / franjas;
+  for (let f = 0; f < franjas; f++) {
+    const y0 = f * alto;
+    x.fillStyle = "#EFE3C2"; x.fillRect(0, y0, 512, alto);
+    if (f % 2) {
+      x.fillStyle = "#26231F"; x.fillRect(0, y0 + alto * 0.12, 512, alto * 0.76);
+      x.fillStyle = "#EFE3C2";
+      for (let k = 0; k < 16; k++) {   // rombos claros sobre el negro
+        const cx = k * 32 + 16, cy = y0 + alto / 2, s = alto * 0.3;
+        x.beginPath(); x.moveTo(cx, cy - s); x.lineTo(cx + s, cy); x.lineTo(cx, cy + s); x.lineTo(cx - s, cy); x.closePath(); x.fill();
+      }
+    } else {
+      x.fillStyle = "#26231F";
+      x.beginPath(); x.moveTo(0, y0 + alto * 0.7);
+      for (let k = 0; k <= 32; k++) x.lineTo(k * 16, y0 + (k % 2 ? alto * 0.3 : alto * 0.7));
+      x.lineTo(512, y0 + alto * 0.78); x.lineTo(0, y0 + alto * 0.78); x.closePath(); x.fill();
+    }
+  }
+  // las fibras finas de la trenza
+  x.strokeStyle = "rgba(120,90,40,.12)"; x.lineWidth = 1;
+  for (let k = -512; k < 512; k += 6) { x.beginPath(); x.moveTo(k, 512); x.lineTo(k + 512, 0); x.stroke(); }
+  return texturaDe(c, { repetir: [8, 1] });
+}
+
+/* El kiosco: ocho horcones y un sombrero vueltiao gigante por techo */
+function kiosco() {
+  const { M, malla, escena } = mundo, K = KIOSCO, madera = M("#7A5230");
+  for (let k = 0; k < 8; k++) {
+    const a = k * TAU / 8 + TAU / 16, x = K.x + Math.sin(a) * K.postes, z = K.z + Math.cos(a) * K.postes;
+    malla(new THREE.CylinderGeometry(0.1, 0.12, K.alero, 12), madera, x, Y + K.alero / 2, z);
+    malla(new THREE.CylinderGeometry(0.2, 0.24, 0.16, 8), M("#A8A296"), x, Y + 0.08, z);
+    redondo(x, z, 0.24);
+  }
+  const fibra = texturaVueltiao({ franjas: 7 }), copaTex = texturaVueltiao({ franjas: 5 });
+  copaTex.repeat.set(4, 1);
+  const deTrenza = (t, fuerza = 1.6) => new THREE.MeshStandardMaterial({ map: t, ...relieveDe(t, { fuerza }), side: THREE.DoubleSide });
+  const matAla = deTrenza(fibra), matCopa = deTrenza(copaTex);
+  // el ala: un cono casi plano que baja un poco hacia el borde, como el ala ancha del vueltiao
+  const ala = malla(new THREE.CylinderGeometry(K.copa, K.cinta, K.sube * (K.cinta - K.copa) / (K.ala - K.copa), 96, 1, true), matAla, K.x, Y + K.alero + K.sube * (1 - (K.cinta - K.copa) / (K.ala - K.copa) / 2), K.z);
+  // la última vuelta del ala lleva la pinta del estudiante: se ve al llegar y también desde abajo
+  const pinta = texturaDe(lienzoTrenza, { repetir: [Math.round(TAU * (K.ala + K.cinta) / 2 / (2 * (K.ala - K.cinta))), 1] }); texTrenzas.push(pinta);
+  const caida = K.sube * (K.ala - K.cinta) / (K.ala - K.copa);
+  const cinta = malla(new THREE.CylinderGeometry(K.cinta, K.ala, caida, 96, 1, true), new THREE.MeshStandardMaterial({ map: pinta, roughness: 0.85, side: THREE.DoubleSide, emissive: "#ffffff", emissiveMap: pinta, emissiveIntensity: 0.1 }), K.x, Y + K.alero + caida / 2, K.z);
+  partesDelTecho.push(cinta);
+  const borde = malla(new THREE.TorusGeometry(K.ala, 0.06, 6, 96), M("#26231F"), K.x, Y + K.alero, K.z); borde.rotation.x = Math.PI / 2;
+  const copa = malla(new THREE.CylinderGeometry(K.copa * 0.82, K.copa, K.altoCopa, 64, 1, true), matCopa, K.x, Y + K.alero + 0.32 + K.altoCopa / 2, K.z);
+  const tapa = malla(new THREE.CircleGeometry(K.copa * 0.82, 48), M("#EFE3C2", { roughness: 0.9 }), K.x, Y + K.alero + 0.32 + K.altoCopa, K.z); tapa.rotation.x = -Math.PI / 2;
+  // el aro de madera que recibe los horcones, por dentro del ala
+  const aro = malla(new THREE.TorusGeometry(K.postes, 0.07, 6, 64), M("#A9804F"), K.x, Y + K.alero - 0.02, K.z); aro.rotation.x = Math.PI / 2;
+  partesDelTecho.push(ala, borde, copa, tapa, aro);
+  // el nombre del lugar, colgado del aro hacia la llegada
+  const nombre = texturaLetrero(1024, 200, (x, w, h) => {
+    x.fillStyle = NAVY; x.fillRect(0, 0, w, h); x.fillStyle = "#C99A2E"; x.fillRect(0, h - 16, w, 16);
+    x.fillStyle = "#FBF6EA"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 92px Georgia, 'Times New Roman', serif";
+    x.fillText("Tejedor de Pintas", w / 2, h / 2 - 6);
+  });
+  const letrero = malla(new THREE.BoxGeometry(2.3, 0.45, 0.05), [M(NAVY), M(NAVY), M(NAVY), M(NAVY), conLuz(nombre), M(NAVY)], K.x, Y + K.alero + 0.3, K.z + K.ala + 0.04);
+  letrero.castShadow = false; partesDelTecho.push(letrero);   // va parado en el borde del ala: nadie se golpea la cabeza al entrar
+  // luz cálida bajo el sombrero: sin ella, el ala ancha deja el telar en sombra
+  const luz = new THREE.PointLight("#FFF1D6", mundo.CALIDAD_LIGERA ? 7 : 5, 7, 1.6); luz.position.set(K.x, Y + K.alero - 0.3, K.z); escena.add(luz);
+  // el sombrero es macizo: por debajo se camina y la cámara no lo atraviesa
+  fisica.superficie((x, z) => Math.hypot(x - K.x, z - K.z) <= K.ala, (x, z) => Y + K.alero + (Math.hypot(x - K.x, z - K.z) < K.copa ? K.sube + K.altoCopa : K.sube), { bajo: Y + K.alero - 0.12 });
+  estera();
+}
+
+// El piso del kiosco: una estera redonda de caña flecha. Su vuelta de afuera es la pinta del estudiante
+function estera() {
+  const K = KIOSCO, tex = texturaVueltiao({ franjas: 9 }); tex.repeat.set(6, 1);
+  const pinta = texturaDe(lienzoTrenza, { repetir: [Math.round(TAU * 2.85 / 1.0), 1] }); texTrenzas.push(pinta);
+  const aroPlano = (a, b, mat) => {
+    const g = new THREE.RingGeometry(a, b, 96, 1), p = g.attributes.position, u = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getY(i)); u.setXY(i, (i % 97) / 96, (r - a) / (b - a)); }
+    const m = mundo.malla(g, mat, K.x, Y + 0.056, K.z); m.rotation.x = -Math.PI / 2; m.castShadow = false; m.receiveShadow = true; return m;
+  };
+  const crudo = lienzo(256), c = crudo.getContext("2d"); c.fillStyle = "#DCC892"; c.fillRect(0, 0, 256, 256);
+  for (let f = 0; f < 16; f++) for (let k = 0; k < 16; k++) { c.fillStyle = (f + k) % 2 ? "rgba(255,246,214,.35)" : "rgba(120,86,34,.22)"; c.fillRect(k * 16, f * 16, 15, 15); }
+  const tejido = texturaDe(crudo, { repetir: [24, 4] });
+  aroPlano(0.02, 1.0, new THREE.MeshStandardMaterial({ map: tex, ...relieveDe(tex, { fuerza: 1.2 }) }));
+  aroPlano(1.0, 2.6, new THREE.MeshStandardMaterial({ map: tejido, ...relieveDe(tejido, { fuerza: 1.6 }) }));
+  aroPlano(2.6, 3.1, new THREE.MeshStandardMaterial({ map: pinta, roughness: 0.85 }));
+  aroPlano(3.1, 3.16, mundo.M("#26231F"));
+}
+
+/* El secadero: la caña flecha teñida cuelga al sol antes de trenzarse. Cada tira sale distinta y el viento la mueve */
+function secadero() {
+  const { M, malla, escena } = mundo, S = SECADERO, g = new THREE.Group(), azar = azarFijo(41), tiras = [], madera = M("#7A5230"), cos = Math.cos(S.giro), sen = Math.sin(S.giro);
+  g.position.set(S.x, Y, S.z); g.rotation.y = S.giro; escena.add(g);
+  const enMundo = (x, z) => [S.x + x * cos + z * sen, S.z - x * sen + z * cos];
+  for (const d of [-1, 1]) { malla(new THREE.CylinderGeometry(0.05, 0.06, S.alto + 0.15, 8), madera, d * S.largo / 2, (S.alto + 0.15) / 2, 0, g); }
+  for (const h of [S.alto, S.alto - 0.75]) malla(new THREE.CylinderGeometry(0.028, 0.028, S.largo + 0.2, 8), M("#A9804F"), 0, h, 0, g).rotation.z = Math.PI / 2;
+  const colores = ["#EFE3C2", "#33312E", "#EFE3C2", "#B5532A", "#C99A2E", "#33312E", "#1F6B5A", "#EFE3C2"];
+  for (const h of [S.alto, S.alto - 0.75]) for (let k = 0; k < 46; k++) {
+    const x = -S.largo / 2 + 0.14 + k * (S.largo - 0.28) / 45, [wx, wz] = enMundo(x, (azar() - 0.5) * 0.07);
+    tiras.push({ x: wx, y: Y + h, z: wz, giro: S.giro + (azar() - 0.5) * 0.7, s: [0.8 + azar() * 0.6, 0.72 + azar() * 0.32, 1], tono: variar(colores[Math.floor(k / 6 + (h < S.alto ? 3 : 0)) % colores.length], azar, 0.09) });
+  }
+  const tira = new THREE.PlaneGeometry(0.034, 0.62, 1, 5); tira.translate(0, -0.31, 0);
+  const mat = new THREE.MeshStandardMaterial({ color: "#ffffff", side: THREE.DoubleSide, roughness: 0.75 });
+  mat.onBeforeCompile = sh => { sh.uniforms.uViento = mundo.reloj.viento; sh.vertexShader = "uniform float uViento;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n#ifdef USE_INSTANCING\n vec3 raizT=(instanceMatrix*vec4(0.0,0.0,0.0,1.0)).xyz; transformed.z+=position.y*position.y*(0.10*sin(uViento*2.1+raizT.x*2.3+raizT.z*2.9)+0.05*sin(uViento*5.3+raizT.x*9.0));\n#endif"); };
+  mat.customProgramCacheKey = () => "tira";
+  repetir(escena, tira, mat, tiras);
+  fisica.caja(S.x, S.z, S.largo + 0.1, 0.24, S.giro, [-1, Y + S.alto + 0.1], { pasaVista: true });
+  // canastos con rollos de fibra ya raspada, al pie del secadero y del telar
+  const canastos = [], rollos = [];
+  for (const [x, z, s] of [[-3.0, -3.35, 1], [-2.45, -3.6, 0.8], [2.75, -2.6, 0.95]]) {
+    canastos.push({ x, y: Y + 0.05, z, giro: azar() * 6, s, tono: variar("#C79A5A", azar, 0.12) }); redondo(x, z, 0.27 * s, 0.75);
+    for (let k = 0; k < 7; k++) { const a = k * 0.9 + azar(), r = k ? 0.13 * s : 0; rollos.push({ x: x + Math.cos(a) * r, y: Y + 0.05 + (0.36 + azar() * 0.07) * s, z: z + Math.sin(a) * r, giro: azar() * 6, inclina: 1.2 + azar() * 0.7, s: s * (0.8 + azar() * 0.4), tono: variar(colores[Math.floor(azar() * colores.length)], azar, 0.1) }); }
+  }
+  const perfil = [[0, 0], [0.17, 0], [0.22, 0.14], [0.25, 0.3], [0.235, 0.4], [0.215, 0.4], [0.225, 0.3], [0.19, 0.1], [0, 0.08]].map(p => new THREE.Vector2(...p));
+  const mimbre = lienzo(128), c = mimbre.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, 128, 128);
+  for (let f = 0; f < 8; f++) for (let k = 0; k < 8; k++) { c.fillStyle = (f + k) % 2 ? "#e9dcc0" : "#a98f66"; c.fillRect(k * 16, f * 16, 16, 13); c.fillStyle = "#6d563a"; c.fillRect(k * 16, f * 16 + 13, 16, 3); }
+  const texM = texturaDe(mimbre, { repetir: [3, 1.6] });
+  repetir(escena, new THREE.LatheGeometry(perfil, 28), new THREE.MeshStandardMaterial({ map: texM, ...relieveDe(texM, { fuerza: 2 }), side: THREE.DoubleSide }), canastos);
+  repetir(escena, new THREE.TorusGeometry(0.075, 0.03, 8, 18), new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.75 }), rollos);
+  // los taburetes de quienes trenzan
+  const sillas = [[-2.75, -0.35, 2.2], [0.35, -2.55, 0.3]].map(([x, z, giro]) => ({ x, y: Y + 0.05, z, giro, tono: variar("#8A6238", azar, 0.1), cuero: variar("#C89B63", azar, 0.12) }));
+  ponerTaburetes(escena, sillas); sillas.forEach(p => fisica.caja(p.x, p.z - 0, 0.44, 0.46, p.giro, [-1, Y + 0.98], { pasaVista: true }));
+}
+// un cañaveral de caña flecha junto a la parada: tallos altos, hojas en abanico y penachos claros
+function canaveral() {
+  const azar = azarFijo(29), tallos = [], hojas = [], penachos = [];
+  for (const [cx, cz, n, radio] of [[-8.2, 0.6, 15, 1.3], [-7.4, 4.6, 10, 1.0], [4.6, -7.6, 13, 1.2]]) for (let k = 0; k < n; k++) {
+    const a = azar() * TAU, r = Math.sqrt(azar()) * radio, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, y = mundo.alturaLocal(x, z) - 0.05, alto = 2.5 + azar() * 1.5;
+    if (z < mundo.rioLocal(x) + 7) continue;
+    tallos.push({ x, y: y + alto / 2, z, s: [1, alto, 1], ladea: (azar() - 0.5) * 0.1, tono: variar("#A9B25E", azar, 0.14) });
+    for (let i = 0; i < 11; i++) hojas.push({ x, y: y + alto * (0.5 + i * 0.045), z, giro: (i % 2) * Math.PI + azar() * 0.7 + a, inclina: 0.35 + azar() * 0.35, s: [1, 0.8 + azar() * 0.5, 1], tono: variar("#6FA03C", azar, 0.16, 0.05) });
+    if (azar() < 0.75) for (let i = 0; i < 16; i++) penachos.push({ x, y: y + alto - 0.05 + i * 0.03, z, giro: i * 2.4 + azar(), inclina: 0.02 + azar() * 0.22, s: [0.55, 0.5 + azar() * 0.25, 0.55], tono: variar("#E9DDB6", azar, 0.16) });
+    if (k % 2 === 0) fisica.circulo(x, z, 0.09);
+  }
+  const hoja = new THREE.PlaneGeometry(0.075, 1.35, 2, 7), p = hoja.attributes.position;
+  for (let i = 0; i < p.count; i++) { const u = (p.getY(i) + 0.675) / 1.35; p.setXYZ(i, p.getX(i) * (1 - u * 0.92), u * 1.35 * (1 - u * u * 0.62), u * u * 0.62 + Math.abs(p.getX(i)) * 0.4); } hoja.computeVertexNormals();
+  const verde = mundo.conViento(new THREE.MeshStandardMaterial({ color: "#ffffff", side: THREE.DoubleSide, roughness: 0.6 }), { base: 0.3, lento: 0.05, rapido: 0.02 }); verde.customProgramCacheKey = () => "cana";
+  repetir(mundo.escena, new THREE.CylinderGeometry(0.022, 0.032, 1, 6), new THREE.MeshStandardMaterial({ roughness: 0.6 }), tallos);
+  repetir(mundo.escena, hoja, verde, hojas); repetir(mundo.escena, hoja, verde, penachos);
+}
+
+/* El telar: una mesa con el bastidor del motivo, la franja que va saliendo y el marco con la urdimbre */
+function telar() {
+  const { M, malla, escena } = mundo, T = TELAR, madera = M("#7A5230"), oscura = M("#5c3d22");
+  malla(new THREE.BoxGeometry(T.ancho, 0.06, T.fondo), madera, T.x, Y + T.alto, T.z);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => malla(new THREE.BoxGeometry(0.07, T.alto, 0.07), oscura, T.x + sx * (T.ancho / 2 - 0.07), Y + T.alto / 2, T.z + sz * (T.fondo / 2 - 0.07)));
+  mueble(T.x, T.z, T.ancho + 0.1, T.fondo + 0.1, 1.7);
+  const arriba = Y + T.alto + 0.04;
+  // el bastidor con el motivo de 8 x 8
+  texMotivo = texturaDe(lienzoMotivo);
+  malla(new THREE.BoxGeometry(T.motivo + 0.06, 0.03, T.motivo + 0.06), M("#A9804F"), T.x, arriba - 0.005, T.z - 0.12);
+  mallaMotivo = new THREE.Mesh(new THREE.PlaneGeometry(T.motivo, T.motivo), papel(texMotivo));
+  mallaMotivo.rotation.x = -Math.PI / 2; mallaMotivo.position.set(T.x, arriba + 0.013, T.z - 0.12); mallaMotivo.receiveShadow = true; escena.add(mallaMotivo);
+  // la franja que sale del telar hacia el estudiante, con cuatro repeticiones del motivo
+  texFranja = texturaDe(lienzoFranja);
+  const altoFranja = T.franja / REPS_FRANJA;
+  const franja = new THREE.Mesh(new THREE.PlaneGeometry(T.franja, altoFranja), papel(texFranja));
+  franja.rotation.x = -Math.PI / 2; franja.position.set(T.x, arriba + 0.004, T.z + T.motivo / 2 - 0.02 + altoFranja / 2); escena.add(franja);
+  // el marco del telar al fondo, con la urdimbre tensada
+  const zm = T.z - T.fondo / 2 + 0.04;
+  [-1, 1].forEach(s => malla(new THREE.BoxGeometry(0.06, 0.75, 0.06), oscura, T.x + s * (T.ancho / 2 - 0.05), arriba + 0.36, zm));
+  malla(new THREE.CylinderGeometry(0.035, 0.035, T.ancho, 10), madera, T.x, arriba + 0.72, zm).rotation.z = Math.PI / 2;
+  const hilos = [];
+  for (let k = 0; k < 22; k++) hilos.push(new THREE.Vector3(T.x - T.ancho / 2 + 0.12 + k * (T.ancho - 0.24) / 21, 0, zm));
+  const urdimbre = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.004, 0.004, 0.7, 4), M("#EFE3C2"), hilos.length), o = new THREE.Object3D();
+  hilos.forEach((p, i) => { o.position.set(p.x, arriba + 0.36, p.z); o.updateMatrix(); urdimbre.setMatrixAt(i, o.matrix); }); escena.add(urdimbre);
+  // rollos de caña flecha teñida junto al telar
+  HILOS.slice(1).forEach((h, k) => { const r = malla(new THREE.TorusGeometry(0.04, 0.016, 6, 16), M(h.hex, { roughness: 0.8 }), T.x + T.ancho / 2 - 0.06, arriba + 0.016, T.z - 0.36 + k * 0.1); r.rotation.x = Math.PI / 2; });
+}
+
+/* La vitrina: un sombrero vueltiao en su pedestal, con la franja del estudiante enrollada como trenza */
+function vitrina() {
+  const { M, malla, escena } = mundo, V = VITRINA;
+  malla(new THREE.CylinderGeometry(0.42, 0.5, V.alto, 24), M("#D8D2C4"), V.x, Y + V.alto / 2, V.z);
+  malla(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 24), M("#A9804F"), V.x, Y + V.alto + 0.025, V.z);
+  redondo(V.x, V.z, 0.68, 1.6);
+  const sombrero = new THREE.Group(); sombrero.position.set(V.x, Y + V.alto + 0.06, V.z); escena.add(sombrero);
+  const crudo = new THREE.MeshStandardMaterial({ color: "#EFE3C2", roughness: 0.9, side: THREE.DoubleSide });
+  const negro = new THREE.MeshStandardMaterial({ color: "#26231F", roughness: 0.9, side: THREE.DoubleSide });
+  // cada aro de trenza mapea la franja alrededor: u da la vuelta, v va de un borde al otro de la trenza
+  const trenza = (r1, r2, alto, y, vueltas) => {
+    const t = texturaDe(lienzoTrenza, { repetir: [vueltas, 1] }); texTrenzas.push(t);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, alto, 96, 1, true), new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, side: THREE.DoubleSide, emissive: "#ffffff", emissiveMap: t, emissiveIntensity: 0.12 }));
+    m.position.y = y; sombrero.add(m);
+  };
+  // cuántas veces cabe la trenza (dos motivos, el doble de largo que de ancho) en la vuelta de un aro
+  const vueltasDe = (radio, ancho) => Math.max(1, Math.round(TAU * radio / (2 * ancho)));
+  const aro = (r1, r2, alto, y, mat) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, alto, 96, 1, true), mat); m.position.y = y; sombrero.add(m); };
+  // el ala: aros de trenza separados por un hilo negro, del centro hacia afuera
+  const anchos = [[V.copa, V.copa + 0.15], [V.copa + 0.15, V.copa + 0.17], [V.copa + 0.17, V.copa + 0.3], [V.copa + 0.3, V.copa + 0.32], [V.copa + 0.32, V.ala]];
+  anchos.forEach(([a, b], k) => {
+    const y = 0.02 - (a - V.copa) * 0.05;
+    if (k % 2) aro(a, b, 0.006, y, negro);
+    else trenza(a, b, 0.006, y, vueltasDe((a + b) / 2, b - a));
+  });
+  // la copa: dos trenzas con un hilo negro en medio, y la tapa cruda
+  const h = V.altoCopa, r0 = V.copa, r1 = V.copa * 0.84;
+  const rEn = f => r0 + (r1 - r0) * f;
+  trenza(rEn(0.48), r0, h * 0.48, 0.04 + h * 0.24, vueltasDe(r0, h * 0.48));
+  aro(rEn(0.52), rEn(0.48), h * 0.04, 0.04 + h * 0.5, negro);
+  trenza(r1, rEn(0.52), h * 0.48, 0.04 + h * 0.76, vueltasDe(r1, h * 0.48));
+  const tapa = new THREE.Mesh(new THREE.CircleGeometry(r1, 48), crudo); tapa.rotation.x = -Math.PI / 2; tapa.position.y = 0.04 + h; sombrero.add(tapa);
+  sombrero.traverse(m => { if (m.isMesh) m.castShadow = true; });
+  mundo.alAnimar.push((t, dt) => { sombrero.rotation.y += dt * 0.35; });   // gira también en la vista del sombrero: así se ve que la pinta da la vuelta completa
+}
+
+// El cartel de las pintas con historia: solo sus nombres y lo que representan
+function cartel() {
+  const { M, malla, escena } = mundo, C = CARTEL;
+  const tex = texturaLetrero(768, 900, (x, w, h) => {
+    x.fillStyle = "#FBF6EA"; x.fillRect(0, 0, w, h);
+    x.fillStyle = NAVY; x.fillRect(0, 0, w, 120); x.fillStyle = "#C99A2E"; x.fillRect(0, 120, w, 12);
+    x.fillStyle = "#FBF6EA"; x.font = "700 60px Georgia, serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("Pintas con historia", w / 2, 62);
+    x.textAlign = "left";
+    PINTAS.forEach(([n, q], k) => {
+      const y = 200 + k * 102;
+      x.fillStyle = "#1d2733"; x.font = "700 40px Georgia, serif"; x.fillText(n, 48, y);
+      x.fillStyle = "#5B6573"; x.font = "500 32px 'Segoe UI', Arial, sans-serif"; x.fillText(q, 48, y + 42);
+    });
+    x.fillStyle = "#2F6E1C"; x.font = "italic 600 30px Georgia, serif"; x.textAlign = "center";
+    x.fillText("Ley 908 de 2004: el sombrero vueltiao,", w / 2, h - 82); x.fillText("Símbolo Cultural de la Nación", w / 2, h - 44);
+  });
+  const g = new THREE.Group(); g.position.set(C.x, Y, C.z); g.rotation.y = C.giro; escena.add(g);
+  [-0.55, 0.55].forEach(dx => malla(new THREE.BoxGeometry(0.08, 2.0, 0.08), M("#7A5230"), dx, 1.0, 0, g));
+  malla(new THREE.BoxGeometry(1.2, 1.4, 0.05), M("#7A5230"), 0, 1.25, -0.03, g);
+  const cara = malla(new THREE.PlaneGeometry(1.1, 1.29), conLuz(tex, 0.3), 0, 1.25, 0.0, g); cara.castShadow = false;
+  fisica.caja(C.x, C.z, 1.25, 0.18, C.giro, [-1, Y + 2.1]);
+}
+
+// el piso de la parada es un hexágono: la distancia a cada lado se mide sobre su normal
+const APOTEMA = 6 * Math.cos(Math.PI / 6), enElPiso = (x, z) => [0, 1, 2, 3, 4, 5].every(k => x * Math.sin(k * Math.PI / 3) + z * Math.cos(k * Math.PI / 3) <= APOTEMA);
+function construirSuelos(plaza) {
+  fisica = crearFisica({ limites: { xMin: -60, xMax: 60, zMin: -40, zMax: 60 }, permitido: (x, z) => z > mundo.rioLocal(x) + 7.5, terreno: (x, z) => mundo.alturaLocal(x, z) });   // se puede llegar a la playa, pero no meterse al río
+  plaza.userData.matas.forEach(m => fisica.circulo(...m)); troncos.forEach(t => fisica.circulo(...t));
+  fisica.superficie(enElPiso, Y + 0.05); fisica.circulo(PORTAL.x, PORTAL.z, 0.8); fisica.caja(-2.9, 7.2, 1.15, 0.45, 0.35);
+}
+// una baranda en los dos lados de la losa del juego que dan a la ladera
+function barandaDelMirador() {
+  const hierro = materia("metal", "#2E3036", { metros: true, roughness: 0.42, metalness: 0.85 }), D = LOSA_JUEGO * Math.SQRT2 - 0.1, y = 0.14, postes = [];
+  for (const s of [-1, 1]) {
+    const a = [JUEGO.x, JUEGO.z + s * D], b = [JUEGO.x + D, JUEGO.z], L = Math.hypot(b[0] - a[0], b[1] - a[1]), giro = Math.atan2(b[0] - a[0], b[1] - a[1]), cx = (a[0] + b[0]) / 2, cz = (a[1] + b[1]) / 2;
+    for (let k = 0; k <= 5; k++) postes.push({ x: a[0] + (b[0] - a[0]) * k / 5, y: y + 0.45, z: a[1] + (b[1] - a[1]) * k / 5, giro });
+    for (const [h, g] of [[0.9, 0.06], [0.5, 0.03]]) mundo.malla(new THREE.BoxGeometry(g, g, L), hierro, cx, y + h, cz).rotation.y = giro;
+    fisica.caja(cx, cz, 0.08, L, giro, [y - 0.6, y + 2], { pasaVista: true });
+  }
+  repetir(mundo.escena, new THREE.BoxGeometry(0.045, 0.9, 0.045), hierro, postes);
+}
+function construirEstacion() {
+  const plaza = pisoDeParada(mundo, { radio: 6, color: "#8BD46A", tinta: "#2F6E1C", huecos: [[335, 25]] });   // el jardín se abre hacia el rincón del juego
+  construirSuelos(plaza); barandaDelMirador();
+  kiosco(); secadero(); canaveral();
+  telar();
+  vitrina();
+  cartel();
+  portal = crearPortal(mundo, { x: PORTAL.x, z: PORTAL.z, giro: Math.atan2(-PORTAL.x, -PORTAL.z), color: "#8BD46A" });
+  totemDeParada(mundo, { x: -2.9, z: 7.2, giro: 0.35, grado: "6°", parada: 4, nombre: ["Tejedor de", "Pintas"], lema: ["El hilo", "de los Zenú"],
+    frase: ["Un motivo,", "una franja,", "una pinta"], acento: "#8BD46A", hondo: "#2F6E1C" });
+  rincon = crearRincon(mundo, OPCIONES_RINCON);
+  LUGARES.push(...rincon.lugares); rincon.circulos.forEach(c => fisica.circulo(...c)); fisica.superficie((x, z) => rincon.piso(x, z) !== null, (x, z) => rincon.piso(x, z));
+  // Mati, el mismo del mapa en 3D: es el estudiante
+  guias = personajes(mundo);
+  R_MATI = guias.crearPersonaje("mati"); R_MATI.raiz.visible = false;
+  mundo.alAnimar.push((tiempo, dt) => { if (!recorrido || !recorrido.activo) guias.animarPersonaje(R_MATI, tiempo, dt, 0); });
+}
+
+/* ---------- el rincón del juego y el atril: 3d/rincon.js ---------- */
+// en el libro del atril va un pedazo de franja tejida con el motivo de arranque
+function franjaDelAtril(x, cx, cy) {
+  const s = 15, base = MOTIVO_INICIAL.map(f => [...f].map(Number));
+  x.translate(cx - s * N, cy - s * N);
+  for (let fila = 0; fila < 2; fila++) for (let k = 0; k < 2; k++) for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const v = base[r][k % 2 ? N - 1 - c : c];
+    x.fillStyle = HILOS[v].hex; x.fillRect((k * N + c) * s, (fila * N + r) * s, s, s);
+  }
+  x.strokeStyle = NAVY; x.lineWidth = 4; x.strokeRect(0, 0, 2 * N * s, 2 * N * s);
+}
+const OPCIONES_RINCON = {
+  juego: { ...JUEGO, titulo: "El telar veloz", destino: DESTINO_JUEGO, tarjeta: "tu tarjeta de tejedor" },
+  guia: { ...ATRIL, destino: DESTINO_GUIA, grado: "6°", nombre: "Tejedor de Pintas", acento: "#4A9B2E", hondo: "#2F6E1C", dibujo: franjaDelAtril },
+  vistas: {
+    mostrar: v => mostrarPanel(v),
+    recorrer: inicio => irARecorrido(inicio),
+    avisar: texto => avisar(texto),
+    ocultarGlobo: () => { $("globo").hidden = true; },
+    cruzar: (destino, opciones) => cruzarPortal(destino, opciones)
+  }
+};
+
+/* ---------- las vistas de la estación ---------- */
+let vista = "llegada", verSombrero = false;
+const PANEL_DE = { telar: "panelTelar", cartel: "panelCartel", registro: "registro", guia: "panelGuia" };
+const panelAlLado = () => matchMedia("(min-width: 760px)").matches;
+// qué se mira con el telar abierto: en el celular, una cosa por parte; en pantalla ancha, el telar completo
+const enfoque = () => verSombrero ? "sombrero" : panelAlLado() ? "telar" : etapas && etapas.actual > 0 ? "franja" : "motivo";
+function mostrarPanel(nueva) {
+  vista = nueva;
+  if (recorrido && nueva !== "recorrido") recorrido.desactivar();
+  if (R_MATI) R_MATI.raiz.visible = nueva === "recorrido";
+  $("panelTelar").hidden = nueva !== "telar";
+  $("panelCartel").hidden = nueva !== "cartel";
+  $("panelRecorrido").hidden = nueva !== "recorrido";
+  if (rincon) rincon.mostrar(nueva);
+  latir();
+  if (nueva !== "telar") marcarVerSombrero(false);
+  ajustarLente();
+  if (paneles) paneles.mostrar(PANEL_DE[nueva]);
+  if (usarLigera) requestAnimationFrame(ponerLaminas);
+}
+// el telar se ve desde arriba, de forma perpendicular: el motivo y la franja se leen sin deformarse
+const LENTE_ARRIBA = 20, LENTE_NORMAL = 45;
+function ajustarLente() {
+  verTecho(vista !== "telar");
+  if (!mundo) return;
+  mundo.lente = vista === "telar" && !verSombrero ? LENTE_ARRIBA : LENTE_NORMAL; mundo.camara.updateProjectionMatrix();
+}
+// encuadra algo de tamaño [ancho, alto] visto desde "direccion". El lienzo ya mide solo el espacio libre: 3d/paneles.js
+function encuadrar(centro, [ancho, alto], direccion, ms = 900, cabe = null) {
+  const tanMedio = Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)), d = direccion.clone().normalize();
+  let distancia = Math.max(1.2, alto / (2 * tanMedio), ancho / (2 * tanMedio * mundo.camara.aspect)); if (cabe) distancia = cabe(centro, d, distancia);
+  return mundo.viajar(centro.clone().addScaledVector(d, distancia), centro, ms);
+}
+const DESDE_ARRIBA = new THREE.Vector3(0, 1, 0.001);   // un pelo hacia la llegada, para que la cámara sepa dónde es "arriba"
+const encuadrarTelar = ms => {
+  const T = TELAR, arriba = Y + T.alto + 0.06;
+  switch (enfoque()) {
+    case "sombrero": return encuadrar(new THREE.Vector3(VITRINA.x, Y + VITRINA.alto + 0.24, VITRINA.z), [VITRINA.ala * 2 + 0.15, 1.2], new THREE.Vector3(-0.3, 0.8, 1), ms);
+    case "motivo": return encuadrar(new THREE.Vector3(T.x, arriba, T.z - 0.12), [T.motivo + 0.08, T.motivo + 0.08], DESDE_ARRIBA, ms);
+    case "franja": return encuadrar(new THREE.Vector3(T.x, arriba, T.z + T.motivo / 2 + 0.06), [T.franja + 0.06, 0.36], DESDE_ARRIBA, ms);
+    default: return encuadrar(new THREE.Vector3(T.x, arriba, T.z + 0.04), [T.franja + 0.1, 0.95], DESDE_ARRIBA, ms);
+  }
+};
+const encuadrarCartel = ms => encuadrar(new THREE.Vector3(CARTEL.x, Y + 1.25, CARTEL.z), [1.25, 1.75], new THREE.Vector3(Math.sin(CARTEL.giro), 0.08, Math.cos(CARTEL.giro)), ms);
+function reencuadrar(ms) {
+  if (usarLigera) { ponerLaminas(); return; }
+  if (!mundo || vista === "recorrido") return;   // caminando, la cámara va detrás de Mati y se acomoda sola
+  if (vista === "telar") encuadrarTelar(ms); else if (vista === "cartel") encuadrarCartel(ms); else if (rincon) rincon.reencuadrar(vista, ms);
+}
+function marcarVerSombrero(activo) {
+  verSombrero = activo;
+  $("btnVerSombrero").setAttribute("aria-pressed", String(activo));
+  $("btnVerSombrero").textContent = activo ? "Volver al telar" : "Ver mi pinta en el sombrero";
+}
+$("btnVerSombrero").onclick = () => {
+  marcarVerSombrero(!verSombrero); ajustarLente(); reencuadrar(900);
+  if (verSombrero) decirMati("Así da la vuelta tu franja en el sombrero vueltiao. También va en el borde del kiosco y en la estera del piso.", { segundos: 7 });
+};
+// en la versión dibujada, las láminas llenan el espacio que deja el panel. La franja mide de alto un cuarto de su ancho
+function ponerLaminas() {
+  const f = enfoque(), laminas = vista === "cruce" ? [] : vista !== "telar" || f === "sombrero" ? [lienzoSombrero, lienzoFranja] : [lienzoMotivo, lienzoFranja];
+  const arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 8, panel = $(PANEL_DE[vista] || "panelRecorrido").getBoundingClientRect(), alLado = panel.width && panel.width < innerWidth - 40 && panel.left > 40;
+  const ancho = (alLado ? panel.left : innerWidth) - 24, alto = (alLado ? innerHeight : panel.top) - arriba - 12;
+  const altoFranja = Math.min(ancho / 4, alto * 0.34, 150), lado = Math.max(90, Math.min(ancho, 620, alto - altoFranja - 10)), y0 = arriba + Math.max(0, (alto - lado - altoFranja - 10) / 2);
+  if (laminas.some((c, i) => $("ligera").children[i] !== c) || $("ligera").children.length !== laminas.length) $("ligera").replaceChildren(...laminas);
+  laminas.forEach((c, i) => { const w = i ? altoFranja * 4 : lado; Object.assign(c.style, { width: w + "px", height: (i ? altoFranja : lado) + "px", left: 12 + (ancho - w) / 2 + "px", top: (i ? y0 + lado + 10 : y0) + "px" }); });
+}
+async function irATelar({ sombrero = !panelAlLado() && !!etapas && etapas.actual === 2 } = {}) {
+  mostrarPanel("telar"); marcarVerSombrero(sombrero); ajustarLente(); $("globo").hidden = true;
+  if (mundo) { mundo.soltarEncuadre(); mundo.camara.clearViewOffset(); await encuadrarTelar(700); }
+}
+async function irACartel() {
+  mostrarPanel("cartel"); $("globo").hidden = true;
+  if (mundo) { mundo.soltarEncuadre(); mundo.camara.clearViewOffset(); await encuadrarCartel(700); }
+}
+// cerrar un tablero, por la X o tocando por fuera: Mati queda de pie frente a lo que estaba mirando
+function cerrarTablero() {
+  $("globo").hidden = true;
+  if (usarLigera) { mostrarPanel("recorrido"); return; }
+  const y = Y + 0.05;
+  if (vista === "cartel") irARecorrido({ x: CARTEL.x + Math.sin(CARTEL.giro) * 1.3, y, z: CARTEL.z + Math.cos(CARTEL.giro) * 1.3, yaw: CARTEL.giro, ms: 700 });
+  else if (verSombrero) irARecorrido({ x: VITRINA.x - 0.25, y, z: VITRINA.z + 1.4, yaw: rumboHacia(0.25, -1.4), ms: 700 });
+  else irARecorrido({ x: TELAR.x + 0.1, y, z: TELAR.z + 1.35, yaw: rumboHacia(-0.1, -1.35), ms: 700 });
+}
+$("listaPintas").innerHTML = PINTAS.map(([n, q]) => `<li><b>${n}</b>${q[0].toUpperCase() + q.slice(1)}</li>`).join("");
+
+/* ---------- mundo libre: el estudiante camina como Mati ---------- */
+const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
+const PASO_EXTRA_TERCERA = 1.8;   // la cámara va 3,4 m detrás de Mati
+const PISTA_CAMINAR = (ES_TACTIL
+  ? "Eres Mati. Mueve la palanca para caminar y arrastra la pantalla para mirar."
+  : "Eres Mati. Camina con W, A, S, D o las flechas y mueve el ratón para mirar; con E usas lo que tienes cerca.")
+  + " Bajo el sombrero gigante está el telar: teje tu pinta.";
+// lo que hay cerca decide el botón principal, como los portales del mapa
+let cerca = null;
+const LUGARES = [
+  { id: "telar", x: TELAR.x, z: TELAR.z + 1.0, radio: 1.3, texto: "Tejer en el telar", accion: () => irATelar() },
+  { id: "vitrina", x: VITRINA.x, z: VITRINA.z + 0.9, radio: 1.2, texto: "Ver mi pinta en el sombrero", accion: () => irATelar({ sombrero: true }) },
+  { id: "cartel", x: CARTEL.x + 0.7, z: CARTEL.z + 0.5, radio: 1.05, texto: "Leer las pintas con historia", accion: () => irACartel() },
+  { id: "portal", x: PORTAL.x, z: PORTAL.z, radio: 1.6, texto: "Volver a la ronda", accion: () => cruzarPortal("index.html#g6") }
+  // el portal del juego y el atril se agregan al construir el rincón
+];
+function actualizarCerca(x, z, forzar = false) {
+  let nuevo = null;
+  for (const l of LUGARES) if (Math.hypot(x - l.x, z - l.z) < l.radio) { nuevo = l; break; }
+  if (nuevo === cerca && !forzar) return;
+  cerca = nuevo;
+  $("btnAccion").textContent = cerca ? cerca.texto + (ES_TACTIL ? "" : " (E)") : "Ir al telar";
+}
+botonConDosDedos($("btnAccion"), () => { $("globo").hidden = true; if (cerca) cerca.accion(); else irATelar(); });
+addEventListener("keydown", e => {
+  if (e.code !== "KeyE" || !recorrido || !recorrido.activo || !cerca || e.target.closest("input, textarea")) return;
+  e.preventDefault(); $("globo").hidden = true; cerca.accion();
+});
+let ultimaPos = { x: PORTAL.x, y: Y + 0.05, z: PORTAL.z - 2.3 };
+function moverMati({ x, y, z, rumbo, vel, tercera, dt }) {
+  ultimaPos = { x, y, z };
+  actualizarCerca(x, z);
+  R_MATI.raiz.visible = tercera;
+  R_MATI.raiz.position.set(x, y, z);
+  let giro = rumbo - R_MATI.raiz.rotation.y; giro = Math.atan2(Math.sin(giro), Math.cos(giro));
+  R_MATI.raiz.rotation.y += giro * Math.min(1, dt * 9);
+  guias.animarPersonaje(R_MATI, mundo.reloj.t, dt, vel);
+}
+botonConDosDedos($("btnVista"), () => {
+  const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras);
+  $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con mis ojos" : "Ver a Mati";
+  $("btnVista").blur();   // el foco vuelve a la escena: se sigue caminando sin tocar otra parte
+});
+$("btnSalto").hidden = !ES_TACTIL;
+botonConDosDedos($("btnSalto"), () => recorrido.saltar(), { alBajar: true });
+async function irARecorrido(inicio) {
+  if (!recorrido) return;
+  mostrarPanel("recorrido");
+  if (!inicio) inicio = { ...ultimaPos, yaw: recorrido.rumboVista, ms: 600 };
+  cerca = undefined; actualizarCerca(inicio.x, inicio.z, true);
+  await recorrido.activar(inicio);
+}
+/* ---------- el portal del juego, el atril y el cruce de portales (3d/rincon.js) ---------- */
+const cruzarPortal = (destino, opciones = {}) => cruce.cruzar(destino, { puerta: portal, ...opciones });
+document.querySelector(".hud .volver").addEventListener("click", e => { e.preventDefault(); cruzarPortal(e.currentTarget.getAttribute("href")); });
+
+/* ---------- arranque ---------- */
+const habiaAvance = recuperar();
+$("nombrePinta").value = estado.nombre;
+marcarHilo(); marcarRegla();
+etapas = porEtapas("panelTelar", [
+  { nombre: "1. Teje", ver: ["#encargo", "#grupoHilo", "#franjaPanel", "#filaAzar", "#btnEncargo"] },
+  { nombre: "2. Repite", ver: ["#encargo", "#grupoRegla", "#lectura", "#btnVerSombrero"] },
+  { nombre: "3. Nombra", ver: ["#grupoNombre", "#btnDescargar"] }
+], { alCambiar: k => { if (vista !== "telar") return; marcarVerSombrero(k === 2 && !panelAlLado()); ajustarLente(); if (paneles) paneles.medir(); reencuadrar(700); if (encargo >= 0) revisarEncargo(); if (k === 1) animarFranja(); } });
+function armarPaneles() {
+  paneles = crearPaneles({
+    tabla: { panelTelar: { titulo: "Mi pinta", cerrar: cerrarTablero }, panelCartel: { titulo: "Pintas con historia", cerrar: cerrarTablero },
+      registro: { titulo: "Portal del juego", cerrar: () => $("regSeguir").click() }, panelGuia: { titulo: "La guía", cerrar: () => $("guiaSeguir").click() } },
+    lienzo: $("mundo"), mundo: () => mundo, esTrabajo: e => sePinta() && !!puntoDelMotivo(e), alMedir: reencuadrar,
+    abrir: id => { const cual = Object.keys(PANEL_DE).find(k => PANEL_DE[k] === id); if (cual === "registro") rincon.abrirRegistro(); else if (cual === "guia") rincon.abrirGuia(); else if (cual === "cartel") irACartel(); else irATelar(); }
+  });
+}
+const antesDeCruzar = () => { $("globo").hidden = true; mostrarPanel("cruce"); if (recorrido) recorrido.desactivar(); };
+if (usarLigera) {
+  pintarTodo();
+  rincon = crearRincon(null, OPCIONES_RINCON);
+  cruce = crearCruce({ mundo: null, antes: antesDeCruzar });
+  $("mundo").hidden = true;
+  // en la versión dibujada no hay kiosco que caminar: el telar y el cartel se abren con botones
+  document.querySelectorAll("#btnVista,#btnSalto,#btnAccion").forEach(b => { b.hidden = true; }); $("lugaresDibujo").hidden = false; $("panelRecorrido").classList.add("dibujo"); $("ligera").hidden = false;
+  $("dibujoTelar").onclick = () => irATelar(); $("dibujoCartel").onclick = () => irACartel(); $("franjaPanel").style.display = "none";
+  $("velo").classList.remove("on");
+  if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D. Estás en la versión dibujada, con el mismo telar y la misma franja.");
+  else if (!pidenLigera) avisar("Sigues en la versión dibujada. Para volver al 3D, abre Ajustes.");
+  armarPaneles();
+  conectarPintura();
+  irATelar();
+  decirMati(habiaAvance ? "Aquí está tu pinta, tal como la dejaste." : "Pinta tu motivo en la cuadrícula, como un tejedor Zenú. Abajo lo ves repetirse a lo largo de la franja.", { segundos: 9 });
+} else {
+  // la hora de esta estación es el atardecer: la luz entra baja por entre los horcones y dora la caña flecha
+  try { mundo = crearMundo($("mundo"), { slot: 3, atmosfera: { hora: HORAS.atardecer, crearImagen, crearCalidad, segunColor, sembrarPalmas,
+    alRendirse: () => ofrecerDibujada({ motivo: "Tu equipo dibuja el 3D muy despacio.", guardarTodo: guardar, alSeguir: () => { mundo.calidad.seguirEn3D(); avisar("Sigues en 3D. Puedes cambiar en Ajustes cuando quieras."); } }) } }); }
+  catch (error) { console.error("El 3D no arrancó:", error); abrirVersion(true); throw error; }
+  $("mundo").addEventListener("webglcontextlost", e => { e.preventDefault(); ofrecerDibujada({ motivo: "El equipo cerró el 3D para liberar memoria.", guardarTodo: guardar }); });
+  const zonaLibre = (x, z) => x > -4 && x < 8 && z > 4 && z < 18;   // la salida del portal queda despejada
+  ({ troncos } = construirRonda(mundo, { zonaLibre }));
+  construirEstacion(); armarPaneles();
+  pintarTodo();
+  conectarPintura();
+  cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => { rincon.apagar(); irARecorrido(); } });
+  // bajo el sombrero la cámara va más cerca
+  recorrido = crearRecorrido(mundo, { fisica, alMoverse: moverMati, alRescatar: () => avisar("Mati quedó sin salida y volvió a un lugar despejado.", 5), distancia: p => Math.hypot(p.x - KIOSCO.x, p.z - KIOSCO.z) < KIOSCO.postes ? 2.8 : 3.4 });
+  // se sale por donde se entró: el portal del mapa, el del juego o el atril de la guía
+  const desde = new URLSearchParams(location.search).get("desde");
+  const { puerta, paso } = rincon.puertaDeLlegada(desde, portal);
+  mundo.colocar(puerta.centro.clone().addScaledVector(puerta.normal, -0.6), puerta.centro.clone().addScaledVector(puerta.normal, 4));
+  // se llega viendo a Mati desde atrás: un paso más lejos, para que la cámara no quede dentro del portal
+  const salida = puerta.centro.clone().addScaledVector(puerta.normal, paso + PASO_EXTRA_TERCERA);
+  requestAnimationFrame(() => requestAnimationFrame(async () => {
+    $("velo").classList.remove("on");
+    await irARecorrido({ x: salida.x, z: salida.z, yaw: Math.atan2(-puerta.normal.x, -puerta.normal.z), ms: 1500 });
+    if (!desde) decirMati(habiaAvance ? "Tu pinta sigue en el telar y en el sombrero, tal como la dejaste. " + PISTA_CAMINAR : PISTA_CAMINAR, { segundos: 14 });
+  }));
+}
+/* ---------- la misión: 3d/mision.js ---------- */
+const reglasVistas = new Set(); document.querySelectorAll("#reglas button").forEach(b => b.addEventListener("click", () => reglasVistas.add(b.dataset.regla)));
+let descargada = false; $("btnDescargar").addEventListener("click", () => { descargada = !!estado.nombre; });
+crearMision({ clave: "livima_tejedor3d", insignia: "Tejedor de Pintas", pasos: [
+  { texto: "Teje un encargo", ayuda: "Imita la franja: descubre su motivo y su regla.", hecho: () => encargosHechos >= 1, ir: () => { irATelar({ sombrero: false }); etapas.ir(0); abrirEncargo(encargosHechos % ENCARGOS.length); }, boton: "Al encargo" },
+  { texto: "Prueba tres reglas distintas", ayuda: "Mira qué le pasa a tu franja con cada una.", hecho: () => reglasVistas.size >= 3, ir: () => { irATelar({ sombrero: false }); etapas.ir(1); }, boton: "Ver reglas" },
+  { texto: "Diseña y nombra tu pinta", ayuda: "Como los Zenú: cada pinta tiene su nombre.", hecho: () => !!estado.nombre && motivo.some(f => f.some(Boolean)), ir: () => { etapas.ir(2); irATelar(); }, boton: "Nombrar" },
+  { texto: "Descarga tu pinta", ayuda: "Queda la franja completa, lista para la cinta del curso.", hecho: () => descargada, ir: () => { etapas.ir(2); irATelar(); }, boton: "Descargar" }
+] });
+// la lista de la misión también lleva su X y su Volver
+{ const lista = $("misionLista"), ficha = document.querySelector(".mision-ficha"), cerrar = () => { if (!lista.hidden) ficha.click(); }; const poner = () => { if (!lista.hidden && !lista.querySelector(".cabeza")) lista.prepend(cabeza("La misión", { volver: cerrar, cerrar })); }; new MutationObserver(poner).observe(lista, { childList: true, attributes: true }); addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); }); }
+crearAjustes({ mundo, recorrido, guardarTodo: guardar, dibujada: usarLigera });
+paneles.conMenus([$("misionLista"), document.querySelector(".ajustes")]);
+if (mundo) {
+  // Mati y Fibo se ven enteros mientras se camina: ni el mensaje ni los mandos les quedan encima
+  const cajaMati = new THREE.Box3(), cajaFibo = new THREE.Box3();
+  despeje = despejarVista({ THREE, mundo, activa: () => vista === "recorrido" && recorrido.activo && recorrido.tercera, cuerpos: () => {
+    const p = R_MATI.raiz.position; cajaMati.min.set(p.x - 0.28, p.y, p.z - 0.28); cajaMati.max.set(p.x + 0.28, p.y + 1.62, p.z + 0.28); const f = recorrido.fibo, l = [cajaMati];
+    if (f && f.visible) { cajaFibo.setFromCenterAndSize(f.position, new THREE.Vector3(0.5, 0.8, 0.5)); l.push(cajaFibo); } return l; } });
+}
+window.__estacion = { get paneles() { return paneles; }, get despeje() { return despeje; }, get vista() { return vista; }, get enfoque() { return enfoque(); }, get etapas() { return etapas; }, get rincon() { return rincon; }, get fisica() { return fisica; }, get cerca() { return cerca && cerca.id; }, LUGARES, ENCARGOS, cerrarTablero, irARecorrido, abrirEncargo, pintarTodo, get mundo() { return mundo; }, get recorrido() { return recorrido; }, get motivo() { return motivo; }, set motivo(m) { motivo = m; }, estado, irATelar, irACartel };   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Montería en Cifras 3D, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script>
+  // el mapa, el pasaporte y los códigos QR abren la guía con #guia
+  if (location.hash === "#juego") location.replace("06-monteria-en-cifras-juego.html");
+  if (location.hash === "#guia") location.replace("06-monteria-en-cifras-guia.html");
+</script>
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/estacion.css">
+<style>
+  /* color del grado (10°, Arte) y estilos de los paneles: lo común está en 3d/estacion.css */
+  :root{ --acento:#6B3FA0; --acento-hondo:#4F2D7A; }
+  .panel-mc{gap:6px}
+  .lectura{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid var(--acento);border-radius:10px;padding:5px 10px;font-size:13.5px}
+  .lectura.ok{border-left-color:#4A9B2E} .lectura.no{border-left-color:#D9701A}
+  .lectura:empty{display:none}
+  .chips{display:flex;flex-wrap:wrap;gap:4px}
+  .chips button{border:1.5px solid var(--linea);border-radius:999px;background:#fff;padding:3px 10px;font-size:12.5px;min-height:36px;cursor:pointer;color:var(--marino);font-weight:600}
+  .chips button[aria-pressed="true"]{background:var(--acento);border-color:var(--acento);color:#fff}
+  .conteo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px}
+  .conteo div{display:flex;align-items:center;gap:4px;background:#ffffffee;border:1.5px solid var(--linea);border-left:6px solid var(--c);border-radius:9px;padding:2px 4px 2px 8px}
+  .conteo span{flex:1;font-size:12px;font-weight:700;color:var(--marino);line-height:1.15}
+  .conteo b{min-width:24px;text-align:center;font-size:16px;color:var(--marino)}
+  .conteo button{width:34px;height:34px;border:1.5px solid var(--linea);border-radius:8px;background:#fff;font-size:18px;font-weight:800;color:var(--marino);cursor:pointer}
+  .conteo span small{display:block;font-weight:500;font-size:11.5px;color:var(--gris)}
+  .conteo div[data-caneca="verde"]{background:#EAF5E6}
+  .conteo div[data-caneca="negra"]{background:#E4E5E8}
+  .sup{background:#FFF6E8;border:1.5px solid #F0D2A6;border-radius:10px;padding:4px 8px;display:flex;flex-direction:column;gap:3px}
+  .sup p{margin:0;font-size:12px;color:#7a3f0c;font-weight:700}
+  .sup .chips button{min-height:30px;font-size:11.5px;padding:2px 8px}
+  .sup .chips button small{display:block;font-weight:500;font-size:10px;opacity:.85}
+  .sup .chips button[aria-pressed="true"]{background:#D9701A;border-color:#D9701A}
+  .estado{margin:0;font-size:12.5px;color:#23303F;background:#ffffffee;border-radius:8px;padding:3px 8px}
+  .tabla-caja{background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:4px;overflow-x:auto}
+  .tabla-caja table{border-collapse:collapse;width:100%;font-size:12.5px}
+  .tabla-caja th,.tabla-caja td{border:1px solid #E1D8EE;padding:3px 5px;text-align:center}
+  .tabla-caja th{background:#F3EEFA;color:var(--acento-hondo)}
+  .tabla-caja td:first-child{text-align:left}
+  .tabla-caja .punto{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+  .tabla-caja tr.moda td{background:#FFF6E8;font-weight:700}
+  .tabla-caja tr.total td{font-weight:700;background:#FBF8FF}
+  .cifras{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .cifras div{background:#F3EEFA;border:1.5px solid #D9CCEB;border-radius:8px;padding:3px 7px;font-size:11.5px;color:#3a2458}
+  .cifras b{display:block;font-size:17px;color:var(--acento-hondo)}
+  .cifras div.brecha b{color:#B5530F}
+  .fuente{margin:0;font-size:10.5px;color:#5d6675}
+  .nombre{width:100%;min-height:38px;border:1.5px solid var(--linea);border-radius:8px;padding:2px 8px;font-size:16px;background:#fff;box-sizing:border-box}
+  @media (max-width:759px){
+    .panel-mc{gap:4px}
+    .btn{min-height:40px;padding:4px 8px;font-size:13px}
+    .fila{gap:4px}
+    .fila .btn{flex:1 1 30%}
+    .chips button{min-height:32px;font-size:12px;padding:2px 9px}
+    .panel-mc .lectura{display:none}   /* en celular ese texto sale en el globo de Arte */
+    .conteo button{width:42px;height:42px;flex:none}
+    .conteo div{flex-wrap:wrap;justify-content:space-between;padding:4px 8px}
+    .conteo span{flex:1 1 100%;min-width:0;font-size:13px}
+    .conteo span small{display:none}   /* los ejemplos ocupaban tres renglones y tapaban la escena */
+    .ocultar-celular{display:none!important}
+  }
+  @media (min-width:760px){
+    .panel-mc{left:auto;right:max(12px,env(safe-area-inset-right,0px));transform:none;top:calc(60px + env(safe-area-inset-top,0px));bottom:auto;
+      width:390px;max-height:calc(100vh - 72px);overflow:auto;gap:6px}
+    .panel-mc .fila{flex-direction:column;align-items:stretch;gap:6px}
+    .panel-mc .btn{min-height:40px;font-size:14px;padding:6px 10px}
+  }
+  @media (max-width:759px) and (max-height:720px){ .panel-mc{max-height:calc(100vh - 230px);overflow:auto} }
+  .ligera{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;background:#ece8f3;padding:calc(64px + env(safe-area-inset-top,0px)) 12px 0}
+  .ligera canvas{height:auto;border-radius:16px;border:1.5px solid #d3c7e4;background:#FBFAF6}
+  .fuente{background:#ffffffee;border-radius:9px;padding:5px 10px;margin:0}
+  .codigo{margin:0;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;background:#ffffffee;border-radius:9px;padding:5px 10px;font-size:13px;font-weight:600;color:var(--marino)}
+  .codigo i{width:15px;height:15px;border-radius:4px;border:1.5px solid #9AA6B5}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<script>
+  // al volver de la guía, el destello que se apaga es el mismo con el que se salió
+  { const desde = new URLSearchParams(location.search).get("desde"); if (desde === "guia") document.getElementById("velo").classList.add("papel"); }
+</script>
+<script>
+  // si el 3D no arranca (navegador muy antiguo), no se queda la pantalla encendida: se ofrece la versión clásica
+  setTimeout(() => {
+    if (window.__listo) return;
+    document.getElementById("velo").classList.remove("on");
+    const p = document.createElement("p");
+    p.style.cssText = "position:fixed;inset:auto 16px 40% 16px;background:#fff;padding:16px;border-radius:12px;z-index:90;font:16px/1.4 system-ui";
+    p.innerHTML = 'Este navegador no pudo abrir la estación. <a href="?ligera=1">Abrir la vista ligera</a> o <a href="06-monteria-en-cifras.html">el simulador clásico</a>.';
+    document.body.append(p);
+  }, 15000);
+</script>
+<canvas id="mundo" aria-label="Plaza con un punto ecológico de seis canecas, una montaña de cien bloques de basura y una instalación gigante de columnas de datos"></canvas>
+<div class="ligera" id="ligera" hidden></div>
+
+<header class="hud">
+  <a class="volver" href="index.html#g10">Volver a la ronda</a>
+</header>
+
+<div class="globo" id="globo" role="status" hidden>
+  <p id="globoTexto"></p>
+  <button class="cerrar" id="globoCerrar" aria-label="Cerrar la pista">×</button>
+</div>
+<div class="aviso" id="aviso" role="alert" hidden></div>
+
+<!-- la montaña: la cifra que no cuadra -->
+<div class="barra panel-mc" id="panelMontana" hidden>
+  <div class="chips" role="group" aria-label="Qué muestra la montaña">
+    <button data-montana="ciudad" aria-pressed="true">La ciudad</button>
+    <button data-montana="mia" aria-pressed="false">Mi muestra</button>
+  </div>
+  <div class="cifras">
+    <div><b>485,8 t</b>de residuos al día, en 2022</div>
+    <div><b>32,6 t</b>aprovechadas al día (6,71%), en 2022</div>
+    <div><b>20%</b>meta municipal de reciclaje, sin cumplir</div>
+    <div><b>636</b>recicladores registrados</div>
+  </div>
+  <p class="fuente">Datos de 2022: Supercívicos, vía La Razón.co. Meta del 20%: Plan de Sostenibilidad Urbana. En 2025 la prensa habló de un 18%, sin confirmar por la Alcaldía. Tarea: consigue la cifra oficial de este año.</p>
+  <p class="lectura" id="montanaMsg" aria-live="polite"></p>
+  <div class="fila">
+    <button class="btn principal" data-ir="canecas">Ir a las canecas</button>
+    <button class="btn" data-ir="datos">Ver mi instalación</button>
+    <button class="btn" data-recorrer>Seguir caminando</button>
+  </div>
+</div>
+
+<!-- el punto ecológico: mi auditoría de residuos -->
+<div class="barra panel-mc" id="panelCanecas" hidden>
+  <p class="codigo"><i style="background:#F3F1EA"></i>Blanca: aprovechables <i style="background:#3F9B3A"></i>Verde: orgánicos <i style="background:#2B2D31"></i>Negra: el resto</p>
+  <div class="conteo" id="conteo" aria-label="Objetos por categoría"></div>
+  <div class="sup">
+    <p>Aparte: ¿qué plásticos de un solo uso encontraste?</p>
+    <div class="chips" id="supChips"></div>
+  </div>
+  <p class="estado" id="estadoAuditoria">Objetos clasificados: 0</p>
+  <p class="lectura" id="canecasMsg" aria-live="polite"></p>
+  <div class="fila">
+    <button class="btn" id="reiniciarAuditoria">Reiniciar mi auditoría</button>
+    <button class="btn principal" data-ir="datos">Ver mi instalación</button>
+    <button class="btn" data-ir="montana">Ir a la montaña</button>
+    <button class="btn" data-recorrer>Seguir caminando</button>
+  </div>
+</div>
+
+<!-- la instalación de datos: de conteo a estadística -->
+<div class="barra panel-mc" id="panelDatos" hidden>
+  <div class="tabla-caja"><table id="tablaFrec" aria-label="Tabla de frecuencias de mi auditoría"></table></div>
+  <div class="cifras">
+    <div><b id="miPct">-</b>mi % aprovechable</div>
+    <div class="brecha"><b id="miBrecha">-</b>mi brecha con la meta del 20%</div>
+  </div>
+  <input class="nombre ocultar-celular" id="tituloIn" type="text" maxlength="50" autocomplete="off" placeholder="Título de mi instalación, ej: Lo que tiramos" aria-label="Título de mi instalación">
+  <p class="lectura" id="datosMsg" aria-live="polite"></p>
+  <div class="fila">
+    <button class="btn" data-ir="canecas">Ir a las canecas</button>
+    <button class="btn" data-ir="montana">Ir a la montaña</button>
+    <button class="btn" data-recorrer>Seguir caminando</button>
+  </div>
+</div>
+
+<!-- mundo libre: el estudiante es Arte -->
+<div class="barra" id="panelRecorrido" hidden>
+  <div class="fila">
+    <button class="btn" id="btnVista" aria-pressed="true">Ver con mis ojos</button>
+    <button class="btn" id="btnSalto" hidden>Saltar</button>
+    <button class="btn principal" id="btnAccion">Clasificar mi basura</button>
+  </div>
+</div>
+
+<noscript><p style="padding:80px 16px">Esta estación necesita JavaScript. Abre la versión clásica: 06-monteria-en-cifras.html</p></noscript>
+
+<script type="module">
+import { THREE, hayWebGL, almacen, crearMundo, construirRonda, pisoDeParada, ALTO_PISO_PARADA, crearPortal, personajes, crearRecorrido } from "./3d/livima3d.js";
+import { texturaLetrero, conLuz, totemDeParada } from "./3d/piezas.js";
+import { crearRincon, crearCruce, rumboHacia } from "./3d/rincon.js";
+import { latir, crearMision, porEtapas, pedirPrediccion, cadaLatido } from "./3d/mision.js";
+
+const $ = id => document.getElementById(id);
+const NAVY = "#1B3A6B", TEAL = "#1F8A8A", NARANJA = "#D9701A", MORADO = "#6B3FA0", MORADO_CLARO = "#B79BE0", MORADO_HONDO = "#4F2D7A", VERDE = "#4A9B2E";
+const TAU = Math.PI * 2;
+const fmt = (v, d = 1) => v.toFixed(d).replace(".", ",");
+
+/* ---------- las categorías y los objetos del simulador clásico, iguales ---------- */
+// el código de colores de Colombia (Resolución 2184 de 2019): blanca, verde y negra. Los plásticos de un solo uso van en su propia lista, abajo
+const CANECA = { blanca: { nombre: "Blanca", hex: "#F3F1EA", tinta: "#1B3A6B", borde: "#9AA6B5" }, verde: { nombre: "Verde", hex: "#3F9B3A", tinta: "#FFFFFF", borde: "#3F9B3A" }, negra: { nombre: "Negra", hex: "#2B2D31", tinta: "#FFFFFF", borde: "#2B2D31" } };
+const CATEGORIAS = [
+  { id: "papel", nombre: "Papel y cartón", corto: "Papel", color: "#B07C36", pista: "Limpios y secos", aprovechable: true, caneca: "blanca" },
+  { id: "vidrio", nombre: "Vidrio", corto: "Vidrio", color: "#1F8A8A", pista: "Botellas, frascos", aprovechable: true, caneca: "blanca" },
+  { id: "otroplastico", nombre: "Plástico y envases", corto: "Plástico", color: "#6B3FA0", pista: "Botellas PET, tarros", aprovechable: true, caneca: "blanca" },
+  { id: "metal", nombre: "Metal", corto: "Metal", color: "#5C7FA8", pista: "Latas, tapas, alambre", aprovechable: true, caneca: "blanca" },
+  { id: "organico", nombre: "Orgánico", corto: "Orgánico", color: "#4A9B2E", pista: "Cáscaras, restos de fruta", aprovechable: true, caneca: "verde" },
+  { id: "otros", nombre: "No aprovechable", corto: "No aprov.", color: "#5b5f66", pista: "Servilletas, papel sucio, icopor", aprovechable: false, caneca: "negra" }
+];
+const OBJETOS_SUP = [
+  { id: "bolsa", nombre: "Bolsa plástica", ley: "Prohibida desde jul. 2024" },
+  { id: "pitillo", nombre: "Pitillo", ley: "Prohibido desde jul. 2024" },
+  { id: "mezclador", nombre: "Mezclador", ley: "Prohibido desde jul. 2024" },
+  { id: "copito", nombre: "Copito de algodón", ley: "Prohibido desde jul. 2024" },
+  { id: "vaso", nombre: "Vaso desechable", ley: "Prohibición prevista, 2030" },
+  { id: "cubiertos", nombre: "Cubiertos desechables", ley: "Prohibición prevista, 2030" },
+  { id: "empaque", nombre: "Empaque para llevar", ley: "Prohibición prevista, 2030" }
+];
+const META_RECICLAJE = 20, CIUDAD_ACTUAL = 6.71;   // % de la meta municipal y % real de 2022
+const MINIMO_INSIGNIA = 10;                        // objetos clasificados, como en el clásico
+
+/* ---------- estado ---------- */
+let conteos = {}; CATEGORIAS.forEach(c => { conteos[c.id] = 0; });
+let supMarcados = new Set(), modoMontana = "ciudad", titulo = "", insignia = false, vioDatos = false;
+const total = () => CATEGORIAS.reduce((s, c) => s + conteos[c.id], 0);
+const aprovechables = () => CATEGORIAS.filter(c => c.aprovechable).reduce((s, c) => s + conteos[c.id], 0);
+const miPct = () => total() ? aprovechables() / total() * 100 : 0;
+
+const guardado = almacen("livima_cifras3d");
+let yaAvisado = false, guardarTimer = 0;
+function guardar() {
+  clearTimeout(guardarTimer);
+  guardarTimer = setTimeout(() => {
+    const ok = guardado.guardar({ conteos, sup: [...supMarcados], titulo, insignia, vioDatos });
+    if (!ok && !yaAvisado) { yaAvisado = true; avisar("Este navegador no deja guardar: lo que hagas sigue aquí, pero se perderá si cierras la página."); }
+  }, 250);
+}
+function recuperar() {
+  const p = guardado.leer(); if (!p) return false;
+  if (p.conteos) CATEGORIAS.forEach(c => { const n = p.conteos[c.id]; if (Number.isInteger(n) && n >= 0 && n < 10000) conteos[c.id] = n; });
+  if (p.conteos && Number.isInteger(p.conteos.sup) && p.conteos.sup > 0) conteos.otros += p.conteos.sup;   // lo guardado cuando los de un solo uso eran una categoría
+  if (Array.isArray(p.sup)) supMarcados = new Set(p.sup.filter(id => OBJETOS_SUP.some(o => o.id === id)));
+  if (typeof p.titulo === "string") titulo = p.titulo.slice(0, 50);
+  insignia = p.insignia === true; vioDatos = p.vioDatos === true;
+  return true;
+}
+
+/* ---------- mensajes de Arte y avisos ---------- */
+let globoTimer = 0, avisoTimer = 0;
+const bajoLaBarra = () => `${document.querySelector(".hud").getBoundingClientRect().bottom + 8}px`;
+function decirArte(html, { segundos = 0 } = {}) {
+  $("globoTexto").innerHTML = html; $("globo").style.top = bajoLaBarra(); $("globo").hidden = false;
+  clearTimeout(globoTimer); if (segundos) globoTimer = setTimeout(() => { $("globo").hidden = true; }, segundos * 1000);
+}
+$("globoCerrar").onclick = () => { $("globo").hidden = true; };
+function avisar(texto) { $("aviso").textContent = texto; $("aviso").style.top = bajoLaBarra(); $("aviso").hidden = false; clearTimeout(avisoTimer); avisoTimer = setTimeout(() => { $("aviso").hidden = true; }, 4500); }
+const panelAlLado = () => matchMedia("(min-width: 760px)").matches;
+function mensaje(id, texto, ok, segundos = 10) {
+  const el = $(id); el.innerHTML = texto; el.className = "lectura" + (texto ? (ok ? " ok" : " no") : "");
+  if (texto && !panelAlLado()) decirArte(texto, { segundos });
+}
+function revisarInsignia() {
+  if (insignia || total() < MINIMO_INSIGNIA || !vioDatos) return;
+  insignia = true; guardar();
+  setTimeout(() => decirArte("🏅 <b>Insignia Estadístico del Territorio.</b> Convertiste un problema real de tu ciudad en una medida que puedes defender con números. Antes de presentar: ¿dónde más ves esta misma brecha entre una meta y la realidad?", { segundos: 15 }), panelAlLado() ? 500 : 6500);
+}
+
+/* ---------- la auditoría ---------- */
+function pintarConteo() {
+  $("conteo").replaceChildren(...CATEGORIAS.map(c => {
+    const d = document.createElement("div"); d.style.setProperty("--c", CANECA[c.caneca].borde); d.dataset.caneca = c.caneca;
+    d.innerHTML = `<span>${c.nombre}<small>${c.pista}</small></span><button aria-label="Restar un objeto de ${c.nombre}">−</button><b>${conteos[c.id]}</b><button aria-label="Sumar un objeto de ${c.nombre}">+</button>`;
+    const [menos, mas] = d.querySelectorAll("button"); menos.onclick = () => sumar(c.id, -1); mas.onclick = () => sumar(c.id, 1);
+    return d;
+  }));
+  $("estadoAuditoria").textContent = `Objetos clasificados: ${total()}` + (total() ? ` · aprovechables: ${aprovechables()} (${fmt(miPct())}%)` : "");
+}
+function sumar(id, d) {
+  const antes = conteos[id]; conteos[id] = Math.max(0, conteos[id] + d); if (conteos[id] === antes) return;
+  guardar(); pintarConteo(); actualizarTodo(id, d > 0);
+  const c = CATEGORIAS.find(x => x.id === id), n = total();
+  if (d > 0 && n === 1) mensaje("canecasMsg", `Primer objeto: ${c.nombre}. Sigue clasificando uno por uno, tocando + o la caneca de su categoría.`, true, 7);
+  else if (d > 0 && n === MINIMO_INSIGNIA) mensaje("canecasMsg", `Ya clasificaste ${n} objetos: tu muestra empieza a decir algo. Ve a la instalación de datos para ver la tabla y tu brecha con la meta.`, true, 9);
+  revisarInsignia();
+}
+function pintarSup() {
+  $("supChips").replaceChildren(...OBJETOS_SUP.map(o => {
+    const b = document.createElement("button"); b.setAttribute("aria-pressed", String(supMarcados.has(o.id)));
+    b.innerHTML = `${o.nombre}<small>${o.ley}</small>`;
+    b.onclick = () => {
+      supMarcados.has(o.id) ? supMarcados.delete(o.id) : supMarcados.add(o.id); guardar(); pintarSup();
+      const prohibidos = OBJETOS_SUP.filter(x => supMarcados.has(x.id) && x.ley.startsWith("Prohib")).length;
+      if (supMarcados.has(o.id)) mensaje("canecasMsg", `${o.nombre}: ${o.ley.toLowerCase()}.` + (prohibidos ? ` Llevas ${prohibidos} objeto${prohibidos > 1 ? "s" : ""} que la ley ya prohíbe y aún aparecen en la basura.` : ""), true, 7);
+      pintarCartel();
+    };
+    return b;
+  }));
+}
+$("reiniciarAuditoria").onclick = () => { CATEGORIAS.forEach(c => { conteos[c.id] = 0; }); supMarcados.clear(); guardar(); pintarConteo(); pintarSup(); actualizarTodo(); mensaje("canecasMsg", "Auditoría en cero: las canecas quedaron vacías.", true, 5); };
+
+/* ---------- de conteo a estadística ---------- */
+function pintarTablaFrec() {
+  const n = total(), max = Math.max(0, ...CATEGORIAS.map(c => conteos[c.id]));
+  $("tablaFrec").innerHTML = "<tr><th>Categoría</th><th>Cantidad</th><th>% del total</th></tr>" + CATEGORIAS.map(c => {
+    const k = conteos[c.id], moda = k > 0 && k === max;
+    return `<tr class="${moda ? "moda" : ""}"><td><span class="punto" style="background:${c.color}"></span>${c.nombre}${moda ? " (moda)" : ""}</td><td>${k}</td><td>${n ? fmt(k / n * 100) : "0,0"}%</td></tr>`;
+  }).join("") + `<tr class="total"><td>Total</td><td>${n}</td><td>100%</td></tr>`;
+  $("miPct").textContent = n ? fmt(miPct()) + "%" : "-";
+  const dif = miPct() - META_RECICLAJE; $("miBrecha").textContent = n ? (dif >= 0 ? "+" : "") + fmt(dif) + " pts" : "-";
+}
+function lecturaDatos() {
+  const n = total(); if (!n) return "Tu instalación está vacía. Ve a las canecas y clasifica los objetos de una bolsa de basura o de un tiempo fijo de observación.";
+  const max = Math.max(...CATEGORIAS.map(c => conteos[c.id])), modas = CATEGORIAS.filter(c => conteos[c.id] === max);
+  const p = miPct(), dif = p - META_RECICLAJE;
+  return `Cada columna es una categoría: la más alta es la moda (${modas.map(c => c.nombre).join(" y ")}). Tu muestra es ${fmt(p)}% aprovechable: ` +
+    (dif >= 0 ? `supera la meta del 20% por ${fmt(dif)} puntos, y está muy por encima del ${fmt(CIUDAD_ACTUAL, 2)}% que la ciudad aprovechó en 2022. Aprovechable no es lo mismo que aprovechado: ¿qué le falta a ese material para no terminar enterrado?` : `le faltan ${fmt(-dif)} puntos para la meta del 20%.`) +
+    (n < MINIMO_INSIGNIA ? ` Con solo ${n} objetos la muestra todavía es pequeña.` : "");
+}
+$("tituloIn").oninput = e => { titulo = e.target.value.slice(0, 50); guardar(); pintarCartel(); };
+
+/* ---------- el tablero de la montaña (en la plaza y en la vista ligera) ---------- */
+const lienzoCifras = document.createElement("canvas"); lienzoCifras.width = 1024; lienzoCifras.height = 600;
+let texCifras = null;
+function pintarTableroCifras() {
+  const g = lienzoCifras.getContext("2d"), W = 1024, H = 600;
+  g.fillStyle = "#FBF7EC"; g.fillRect(0, 0, W, H); g.strokeStyle = VERDE; g.lineWidth = 12; g.strokeRect(6, 6, W - 12, H - 12);
+  g.fillStyle = NAVY; g.font = "700 44px Georgia, serif"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText("La cifra que no cuadra", 40, 60);
+  g.fillStyle = "#3a4656"; g.font = "600 28px 'Segoe UI', Arial"; g.fillText("De cada 100 toneladas de basura de Montería, cada bloque es 1 tonelada:", 40, 112);
+  const filas = [["Lo que aprovechó la ciudad en 2022", CIUDAD_ACTUAL, VERDE], ["La meta municipal", META_RECICLAJE, "#C9A227"]];
+  if (total()) filas.push(["Lo aprovechable de mi muestra", miPct(), MORADO]);
+  filas.forEach(([t, v, col], k) => {
+    const y = 175 + k * 120, x0 = 40, w = W - 80;
+    g.fillStyle = "#23303F"; g.font = "700 30px 'Segoe UI', Arial"; g.fillText(t, x0, y);
+    g.fillStyle = "#ECE6D8"; g.fillRect(x0, y + 26, w, 46); g.fillStyle = col; g.fillRect(x0, y + 26, w * Math.min(100, v) / 100, 46);
+    g.fillStyle = "#23303F"; g.font = "800 34px 'Segoe UI', Arial"; g.textAlign = "right"; g.fillText(fmt(v, v === CIUDAD_ACTUAL ? 2 : 1) + "%", W - 44, y); g.textAlign = "left";
+  });
+  g.fillStyle = "#5d6675"; g.font = "600 22px 'Segoe UI', Arial"; g.fillText("Fuente: Supercívicos 2022 (vía La Razón.co); meta: Plan de Sostenibilidad Urbana, Alcaldía de Montería.", 40, H - 34);
+  if (texCifras) texCifras.needsUpdate = true;
+}
+function elegirMontana(m) {
+  modoMontana = m; document.querySelectorAll("[data-montana]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.montana === m)));
+  pintarMontana();
+  if (m === "ciudad") mensaje("montanaMsg", `La montaña tiene 100 bloques: es la basura de Montería repartida en 100 partes iguales. En 2022 solo se aprovecharon los ${fmt(CIUDAD_ACTUAL, 2)} bloques verdes; los dorados marcan lo que falta para llegar a la meta del 20%.`, true, 11);
+  else if (!total()) mensaje("montanaMsg", "Todavía no has clasificado nada. Ve a las canecas y vuelve: la montaña pintará en morado lo aprovechable de tu muestra.", false, 8);
+  else mensaje("montanaMsg", `Si toda la basura de la ciudad fuera como tu muestra, serían aprovechables ${fmt(miPct())} de los 100 bloques (en morado). En 2022 la ciudad aprovechó ${fmt(CIUDAD_ACTUAL, 2)}. Aprovechable es lo que se podría recuperar; aprovechado, lo que de verdad se recuperó.`, true, 10);
+}
+document.querySelectorAll("[data-montana]").forEach(b => b.onclick = () => elegirMontana(b.dataset.montana));
+
+function actualizarTodo(id, agregado) {
+  pintarTablaFrec(); pintarTableroCifras(); llenarCaneca(id, agregado); armarInstalacion(); pintarMontana(); pintarCartel();
+  if (usarLigera) dibujarLigera();
+}
+const propio = mt => { mt.userData.propio = true; return mt; };
+const material = o => propio(new THREE.MeshStandardMaterial(o));
+const luz = (mapa, fuerza) => propio(conLuz(mapa, fuerza));
+const GEOS = {}, MATS = {};
+const compartida = (k, crear) => { if (!GEOS[k]) { GEOS[k] = crear(); GEOS[k].userData.compartida = true; } return GEOS[k]; };
+const matDe = (color, o = {}) => { const k = color + JSON.stringify(o); if (!MATS[k]) MATS[k] = new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o }); return MATS[k]; };
+const caja = () => compartida("cajaU", () => new THREE.BoxGeometry(1, 1, 1));
+const cilindro = () => compartida("cilU", () => new THREE.CylinderGeometry(1, 1, 1, 12));
+function pieza(padre, geo, mat, sx, sy, sz, x, y, z) { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; padre.add(m); return m; }
+const bloque = (padre, mat, sx, sy, sz, x, y, z) => pieza(padre, caja(), mat, sx, sy, sz, x, y, z);
+const tubo = (padre, mat, r, alto, x, y, z) => pieza(padre, cilindro(), mat, r, alto, r, x, y + alto / 2, z);
+const EJE_Y = new THREE.Vector3(0, 1, 0);
+function vara(padre, mat, grosor, a, b) { const m = new THREE.Mesh(cilindro(), mat), v = b.clone().sub(a), L = v.length(); m.position.copy(a).addScaledVector(v, 0.5); m.scale.set(grosor, L, grosor); m.quaternion.setFromUnitVectors(EJE_Y, v.divideScalar(L)); m.castShadow = true; padre.add(m); return m; }
+function rotulo(lineas, { color = MORADO, ancho = 1.3, alto = 0.4 } = {}) {
+  const dibujar = (x, w, h, filas) => {
+    x.clearRect(0, 0, w, h); x.fillStyle = "#FBFAF6"; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 26); x.fill(); x.strokeStyle = color; x.lineWidth = 8; x.stroke();
+    x.textAlign = "center"; x.textBaseline = "middle";
+    filas.forEach((t, i) => { let tam = i ? 44 : 52; const fuente = () => `${i ? 700 : 600} ${tam}px ${i ? "'Segoe UI', Arial" : "Georgia, serif"}`; x.font = fuente(); while (x.measureText(t).width > w - 40 && tam > 22) { tam -= 2; x.font = fuente(); } x.fillStyle = i ? color : NAVY; x.fillText(t, w / 2, filas.length === 1 ? h / 2 : h * (0.34 + i * 0.36)); });
+  };
+  const tex = texturaLetrero(512, 160, (x, w, h) => dibujar(x, w, h, lineas));
+  const s = new THREE.Sprite(propio(new THREE.SpriteMaterial({ map: tex, transparent: true }))); s.scale.set(ancho, alto, 1); s.renderOrder = 5;
+  s.poner = filas => { const c = tex.image; dibujar(c.getContext("2d"), c.width, c.height, filas); tex.needsUpdate = true; };   // las estacas cambian su hora sin crear otra textura
+  return s;
+}
+
+/* ---------- texturas ---------- */
+function texturaRepetida(w, h, dibujar, rx, ry) { const t = texturaLetrero(w, h, dibujar); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4; return t; }
+const ladrillo = (rx, ry) => texturaRepetida(256, 128, (x, w, h) => { x.fillStyle = "#E8DDCB"; x.fillRect(0, 0, w, h); for (let fi = 0; fi < 4; fi++) for (let c = -1; c < 5; c++) { x.fillStyle = ["#A9583A", "#B76546", "#9E4F33"][(fi + c + 6) % 3]; x.fillRect(c * 64 + (fi % 2) * 32 + 3, fi * 32 + 3, 58, 26); } }, rx, ry);
+const tablas = (rx, ry) => texturaRepetida(128, 128, (x, w, h) => { x.fillStyle = "#A87A4F"; x.fillRect(0, 0, w, h); for (let c = 0; c < 4; c++) { x.fillStyle = `rgba(0,0,0,${0.04 + (c % 2) * 0.06})`; x.fillRect(c * 32, 0, 32, h); x.fillStyle = "rgba(40,25,10,.55)"; x.fillRect(c * 32, 0, 2, h); } for (let k = 0; k < 16; k++) { x.strokeStyle = "rgba(60,35,15,.12)"; x.beginPath(); const cx = Math.random() * w; x.moveTo(cx, 0); x.bezierCurveTo(cx + 3, h / 3, cx - 3, h * 2 / 3, cx + 1, h); x.stroke(); } }, rx, ry);
+const teja = (rx, ry) => texturaRepetida(128, 128, (x, w, h) => { x.fillStyle = "#8E3A24"; x.fillRect(0, 0, w, h); for (let fi = 0; fi < 4; fi++) for (let c = -1; c < 5; c++) { const cx = c * 32 + (fi % 2) * 16 + 16, cy = fi * 32, g = x.createLinearGradient(cx - 16, 0, cx + 16, 0); g.addColorStop(0, "#9C4128"); g.addColorStop(0.5, "#C8603C"); g.addColorStop(1, "#8A3621"); x.fillStyle = g; x.beginPath(); x.moveTo(cx - 15, cy); x.lineTo(cx + 15, cy); x.lineTo(cx + 15, cy + 26); x.quadraticCurveTo(cx, cy + 34, cx - 15, cy + 26); x.closePath(); x.fill(); } }, rx, ry);
+const baldosaHidraulica = (rx, ry) => texturaRepetida(256, 256, (x, w) => {
+  x.fillStyle = "#EFE4CC"; x.fillRect(0, 0, w, w);
+  x.fillStyle = "#6B3FA0"; [[0, 0], [w, 0], [0, w], [w, w]].forEach(([cx, cy]) => { x.beginPath(); x.arc(cx, cy, w * 0.26, 0, TAU); x.fill(); });
+  x.fillStyle = "#EFE4CC"; [[0, 0], [w, 0], [0, w], [w, w]].forEach(([cx, cy]) => { x.beginPath(); x.arc(cx, cy, w * 0.14, 0, TAU); x.fill(); });
+  // una onda que cruza la baldosa de lado a lado
+  x.strokeStyle = "#1F6F6B"; x.lineWidth = 12; x.beginPath(); for (let px = 0; px <= w; px += 4) { const y = w / 2 - Math.sin(px / w * TAU) * w * 0.18; px ? x.lineTo(px, y) : x.moveTo(px, y); } x.stroke();
+  x.strokeStyle = "rgba(40,30,20,.35)"; x.lineWidth = 3; x.strokeRect(1.5, 1.5, w - 3, w - 3);
+}, rx, ry);
+const estuco = (rx, ry) => texturaRepetida(256, 256, (x, w) => { x.fillStyle = "#EFE6D2"; x.fillRect(0, 0, w, w); for (let k = 0; k < 900; k++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? "120,100,70" : "255,255,255"},${Math.random() * 0.08})`; x.fillRect(Math.random() * w, Math.random() * w, 3, 3); } }, rx, ry);
+const rejilla = (rx, ry) => texturaRepetida(64, 64, (x, w) => { x.fillStyle = "#1A1F1E"; x.fillRect(0, 0, w, w); x.fillStyle = "#3C4644"; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { x.beginPath(); x.arc(8 + i * 16, 8 + j * 16, 5, 0, TAU); x.fill(); } }, rx, ry);
+const adoquin = (rx, ry) => texturaRepetida(256, 256, (x, w) => {
+  x.fillStyle = "#6E4A36"; x.fillRect(0, 0, w, w);
+  const tonos = ["#B86A4B", "#A65D41", "#C27955", "#9C553C"], l = w / 4, a = w / 8;
+  for (let fy = -1; fy < 9; fy++) for (let fx = -1; fx < 5; fx++) { x.fillStyle = tonos[(fx * 3 + fy * 5 + 16) % 4]; x.fillRect(fx * l + (fy % 2) * a + 2, fy * a + 2, l - 4, a - 4); }
+}, rx, ry);
+// más pisos, para que cada estación tenga el suyo
+const granito = (rx, ry) => texturaRepetida(256, 256, (x, w) => {   // losetas cuadradas de granito gris, con su junta
+  x.fillStyle = "#6F6A62"; x.fillRect(0, 0, w, w); const l = w / 4;
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { x.fillStyle = ["#A8A39A", "#B3AEA4", "#9D978D", "#ADA89E"][(i * 3 + j * 7) % 4]; x.fillRect(i * l + 2, j * l + 2, l - 4, l - 4); }
+  for (let k = 0; k < 1400; k++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? "40,38,35" : "235,230,220"},${0.15 + Math.random() * 0.25})`; x.fillRect(Math.random() * w, Math.random() * w, 1.5, 1.5); }
+}, rx, ry);
+const baldosaSol = (rx, ry) => texturaRepetida(256, 256, (x, w) => {   // baldosa de cemento con un sol de ocho rayos
+  const c = w / 2; x.fillStyle = "#F1E6CC"; x.fillRect(0, 0, w, w);
+  x.fillStyle = "#D9701A"; for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; x.beginPath(); x.moveTo(c + Math.cos(a - 0.2) * 34, c + Math.sin(a - 0.2) * 34); x.lineTo(c + Math.cos(a) * 112, c + Math.sin(a) * 112); x.lineTo(c + Math.cos(a + 0.2) * 34, c + Math.sin(a + 0.2) * 34); x.fill(); }
+  x.fillStyle = "#F2B705"; x.beginPath(); x.arc(c, c, 36, 0, TAU); x.fill();
+  x.fillStyle = "#8E3A24"; [[0, 0], [w, 0], [0, w], [w, w]].forEach(([cx, cy]) => { x.beginPath(); x.moveTo(cx, cy - 40); x.lineTo(cx + 40, cy); x.lineTo(cx, cy + 40); x.lineTo(cx - 40, cy); x.fill(); });
+  x.strokeStyle = "rgba(40,30,20,.35)"; x.lineWidth = 3; x.strokeRect(1.5, 1.5, w - 3, w - 3);
+}, rx, ry);
+const damero = (rx, ry) => texturaRepetida(256, 256, (x, w) => {   // baldosa de plaza de mercado: rombos terracota y crema
+  x.fillStyle = "#EFE4CC"; x.fillRect(0, 0, w, w); const l = w / 4;
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { if ((i + j) % 2) continue; x.fillStyle = "#B5532E"; x.fillRect(i * l, j * l, l, l); }
+  x.fillStyle = "#1B3A6B"; for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { x.beginPath(); x.arc(i * l, j * l, 9, 0, TAU); x.fill(); }
+  x.strokeStyle = "rgba(40,30,20,.3)"; x.lineWidth = 2; for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(i * l, 0); x.lineTo(i * l, w); x.moveTo(0, i * l); x.lineTo(w, i * l); x.stroke(); }
+}, rx, ry);
+const espiga = (rx, ry) => texturaRepetida(256, 256, (x, w) => {   // ladrillo en espina de pescado
+  x.fillStyle = "#6E4A36"; x.fillRect(0, 0, w, w); const u = w / 8, tonos = ["#B86A4B", "#A65D41", "#C27955", "#9C553C", "#B0624A"];
+  let k = 0;
+  for (let i = -2; i < 10; i++) for (let j = -2; j < 10; j++) {
+    const ox = i * u * 2 + (j % 2) * u, oy = j * u; x.fillStyle = tonos[(k++) % 5];
+    if ((i + j) % 2) x.fillRect(ox + 1.5, oy + 1.5, u * 2 - 3, u - 3); else x.fillRect(ox + 1.5, oy + 1.5, u - 3, u * 2 - 3);
+  }
+}, rx, ry);
+const laja = (rx, ry) => texturaRepetida(256, 256, (x, w) => {   // piedra laja irregular, con juntas de mortero
+  x.fillStyle = "#8F8576"; x.fillRect(0, 0, w, w);
+  const n = 5, pts = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const borde = i === 0 || j === 0 || i === n || j === n; pts.push([i * w / n + (borde ? 0 : (Math.sin(i * 7.1 + j * 3.3) * 14)), j * w / n + (borde ? 0 : (Math.cos(i * 4.7 + j * 5.9) * 14))]); }
+  const P = (i, j) => pts[i * (n + 1) + j];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], cx = q.reduce((a, p) => a + p[0], 0) / 4, cy = q.reduce((a, p) => a + p[1], 0) / 4;
+    x.fillStyle = ["#C9BBA0", "#B8A98E", "#D3C6AC", "#A99A80", "#C2AE8C"][(i * 3 + j * 2) % 5]; x.beginPath();
+    q.forEach(([px, py], k) => { const sx = cx + (px - cx) * 0.9, sy = cy + (py - cy) * 0.9; k ? x.lineTo(sx, sy) : x.moveTo(sx, sy); }); x.closePath(); x.fill();
+  }
+}, rx, ry);
+const terrazo = (rx, ry) => texturaRepetida(256, 256, (x, w) => {   // granito pulido con esquirlas de colores
+  x.fillStyle = "#EDE6D8"; x.fillRect(0, 0, w, w);
+  const col = ["#6B3FA0", "#1F8A8A", "#D9701A", "#4A9B2E", "#8a6d3b", "#9A968D", "#2B2620"];
+  for (let k = 0; k < 520; k++) { const px = (k * 97.3) % w, py = (k * 61.7 + (k % 13) * 17) % w, r = 1.5 + (k % 5); x.fillStyle = col[k % col.length]; x.globalAlpha = 0.55 + (k % 3) * 0.15; x.beginPath(); x.moveTo(px, py - r); x.lineTo(px + r, py + r * 0.4); x.lineTo(px - r * 0.8, py + r); x.fill(); }
+  x.globalAlpha = 1; x.strokeStyle = "rgba(60,50,40,.25)"; x.lineWidth = 2; x.strokeRect(1, 1, w - 2, w - 2);
+}, rx, ry);
+// los caminos de adoquín con su bordillo: siguen el terreno, para que nada quede suelto sobre el pasto
+let TEX_CAMINO = null;
+function camino(puntos, ancho = 2.2) {
+  if (!TEX_CAMINO) TEX_CAMINO = adoquin(1, 1);
+  const g = new THREE.Group(); mundo.escena.add(g);
+  const borde = new THREE.MeshStandardMaterial({ color: "#D8D0C0", roughness: 0.85 });
+  for (let k = 0; k < puntos.length - 1; k++) {
+    const [ax, az] = puntos[k], [bx, bz] = puntos[k + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(2, Math.ceil(L / 0.6));
+    const ux = (bx - ax) / L, uz = (bz - az) / L, px = -uz, pz = ux;   // a lo largo y de lado
+    const tira = (desde, hasta, alto) => {
+      const pos = [], uv = [], idx = [];
+      for (let i = 0; i <= n; i++) for (let j = 0; j <= 1; j++) {
+        const t = i / n, s = desde + (hasta - desde) * j, x = ax + ux * L * t + px * s, z = az + uz * L * t + pz * s;
+        pos.push(x, mundo.alturaLocal(x, z) + alto, z); uv.push(s / 1.6, L * t / 1.6);
+      }
+      for (let i = 0; i < n; i++) { const a = i * 2, b = a + 1, c = a + 2, d = a + 3; idx.push(a, b, c, b, d, c); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+      return geo;
+    };
+    const suelo = new THREE.Mesh(tira(-ancho / 2, ancho / 2, 0.05), new THREE.MeshStandardMaterial({ map: TEX_CAMINO, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 }));
+    suelo.receiveShadow = true; g.add(suelo);
+    [-1, 1].forEach(lado => { const b = new THREE.Mesh(tira(lado * ancho / 2 - (lado > 0 ? 0.14 : 0), lado * ancho / 2 + (lado < 0 ? 0.14 : 0), 0.09), borde); b.receiveShadow = true; g.add(b); });
+  }
+  return g;
+}
+function nivelarTerreno(cx, cz, ancho, fondo) {
+  const m = []; for (const fx of [-0.5, -0.25, 0, 0.25, 0.5]) for (const fz of [-0.5, -0.25, 0, 0.25, 0.5]) m.push(mundo.alturaLocal(cx + fx * ancho, cz + fz * fondo));
+  const y = Math.max(...m) + 0.12; return { y, caida: y - Math.min(...m) + 0.3 };
+}
+function farol(g, x, y, z, alto = 2.8) {
+  const negro = matDe("#23272F", { roughness: 0.5 });
+  tubo(g, negro, 0.06, alto, x, y, z);
+  pieza(g, compartida("baseF", () => new THREE.CylinderGeometry(0.15, 0.19, 0.32, 8)), negro, 1, 1, 1, x, y + 0.16, z);
+  pieza(g, compartida("vidrioF", () => new THREE.CylinderGeometry(0.14, 0.1, 0.34, 6)), matDe("#FFE7A8", { emissive: "#FFD27A", emissiveIntensity: 0.9 }), 1, 1, 1, x, y + alto + 0.14, z);
+  pieza(g, compartida("tapaF", () => new THREE.ConeGeometry(0.2, 0.2, 6)), negro, 1, 1, 1, x, y + alto + 0.4, z);
+}
+function banca(g, x, y, z, giro) {
+  const b = new THREE.Group(); b.position.set(x, y, z); b.rotation.y = giro; g.add(b);
+  const madera = matDe("#8A5A32", { roughness: 0.75 }), hierro = matDe("#2E3036", { roughness: 0.45, metalness: 0.3 });
+  for (let k = 0; k < 4; k++) bloque(b, madera, 1.6, 0.04, 0.09, 0, 0.45, -0.16 + k * 0.11);
+  for (let k = 0; k < 3; k++) bloque(b, madera, 1.6, 0.09, 0.03, 0, 0.62 + k * 0.12, -0.25);
+  [-0.65, 0.65].forEach(px => { bloque(b, hierro, 0.05, 0.45, 0.05, px, 0.225, 0.12); bloque(b, hierro, 0.05, 0.85, 0.05, px, 0.42, -0.24); });
+}
+let TEX_VUELTIAO = null;
+function sombrero() {
+  if (!TEX_VUELTIAO) TEX_VUELTIAO = texturaLetrero(256, 256, (x, w) => { x.fillStyle = "#EDE2C6"; x.fillRect(0, 0, w, w); for (let r = w / 2; r > 8; r -= 9) { x.strokeStyle = (r / 9 | 0) % 2 ? "#1E1A17" : "#EDE2C6"; x.lineWidth = 5; x.beginPath(); x.arc(w / 2, w / 2, r, 0, TAU); x.stroke(); } });
+  const s = new THREE.Group(), m = matDe("#EDE2C6", { map: TEX_VUELTIAO, roughness: 0.9 });
+  s.add(new THREE.Mesh(compartida("ala", () => new THREE.CylinderGeometry(0.27, 0.27, 0.012, 32)), m));
+  const copa = new THREE.Mesh(compartida("copa", () => new THREE.CylinderGeometry(0.1, 0.12, 0.13, 20)), m); copa.position.y = 0.07; s.add(copa);
+  return s;
+}
+function banderines(g, a, b, colores = ["#6B3FA0", "#D9701A", "#1F8A8A", "#F2B705", "#B5532A"]) {
+  vara(g, matDe("#3A2A1C"), 0.012, a, b); const L = a.distanceTo(b), k = Math.floor(L / 0.45);
+  const geo = compartida("banderin", () => new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-0.14, 0), new THREE.Vector2(0.14, 0), new THREE.Vector2(0, -0.3)])));
+  for (let i = 1; i < k; i++) { const t = i / k, p = a.clone().lerp(b, t); p.y -= Math.sin(t * Math.PI) * 0.35; const m = new THREE.Mesh(geo, matDe(colores[i % colores.length], { side: THREE.DoubleSide })); m.position.copy(p); m.lookAt(p.x + (b.z - a.z), p.y, p.z - (b.x - a.x)); g.add(m); }
+}
+// columna torneada, como las de los kioscos de retreta
+const geoColumna = () => compartida("columna", () => new THREE.LatheGeometry([[0.13, 0], [0.13, 0.12], [0.09, 0.18], [0.08, 0.5], [0.1, 0.62], [0.07, 0.8], [0.07, 1.8], [0.1, 1.92], [0.08, 2.02], [0.13, 2.1], [0.13, 2.2]].map(([r, y]) => new THREE.Vector2(r, y)), 14));
+
+
+/* ---------- el mundo 3D o la vista ligera ---------- */
+const usarLigera = new URLSearchParams(location.search).has("ligera") || !hayWebGL();
+let mundo = null, recorrido = null, portal = null, R_ARTE = null, guias = null, troncos = [], rincon = null, cruce = null;
+const circulos = [], obstaculos = [];
+const PISO = ALTO_PISO_PARADA + 0.02;
+const PORTAL = { x: -6.4, z: 5.0 };            // a un lado: así no se mete entre la cámara y las canecas
+const ATRIL = { x: 6.2, z: 5.6 };
+const MONTANA = { x: -12.5, z: 2.8 }, GIRO_MONTANA = 0.45;
+const INST = { x: 12.5, z: 2.8 }, GIRO_INST = -0.45;
+const DESTINO_GUIA = "06-monteria-en-cifras-guia.html";
+const JUEGO = { x: 7, y: 1.1, z: 10.4, giro: -2.4 };   // el portal del juego, de frente a la plaza
+const DESTINO_JUEGO = "06-monteria-en-cifras-juego.html";
+const Z_CANECAS = -0.8, PASO_CANECAS = 1.5;
+let MONTANA_Y = 0, INST_Y = 0;
+const enGrupo = (c, giro, lx, lz) => { const co = Math.cos(giro), si = Math.sin(giro); return { x: c.x + lx * co + lz * si, z: c.z - lx * si + lz * co }; };
+const dirGrupo = (giro, lx, ly, lz) => { const co = Math.cos(giro), si = Math.sin(giro); return new THREE.Vector3(lx * co + lz * si, ly, -lx * si + lz * co); };
+function plazoleta(c, R, mapa, colorBorde = "#8C7A66") {
+  const nv = nivelarTerreno(c.x, c.z, R * 2, R * 2);
+  const z = new THREE.Mesh(new THREE.CylinderGeometry(R, R + 0.12, nv.caida, 48), [material({ color: colorBorde, roughness: 0.9 }), material({ color: "#ffffff", map: mapa, roughness: 0.65 }), material({ color: colorBorde })]);
+  z.position.set(c.x, nv.y - nv.caida / 2, c.z); z.receiveShadow = true; mundo.escena.add(z);
+  const b = new THREE.Mesh(new THREE.TorusGeometry(R - 0.05, 0.07, 6, 64), matDe("#D8D0C0", { roughness: 0.8 })); b.rotation.x = Math.PI / 2; b.position.set(c.x, nv.y + 0.02, c.z); mundo.escena.add(b);
+  return nv.y;
+}
+
+/* ---------- el punto ecológico: seis canecas con los colores oficiales, que se llenan con lo que clasificas ---------- */
+const MAX_EN_CANECA = 18;   // objetos que caben a la vista; el número del letrero sigue contando
+let CANECAS = [], cayendo = [];
+const GEO_OBJETO = {
+  papel: () => new THREE.BoxGeometry(0.17, 0.04, 0.13),
+  vidrio: () => new THREE.CylinderGeometry(0.035, 0.05, 0.2, 10),
+  organico: () => new THREE.IcosahedronGeometry(0.065, 0),
+  metal: () => new THREE.CylinderGeometry(0.05, 0.05, 0.13, 14),
+  otroplastico: () => new THREE.CylinderGeometry(0.045, 0.045, 0.22, 10),
+  otros: () => new THREE.DodecahedronGeometry(0.06, 0)
+};
+const TONOS_OBJETO = { papel: ["#C8A46A", "#E8DCC2", "#B08850"], vidrio: ["#3FA59A", "#7FC6B5", "#2C7C6E"], organico: ["#E2C34A", "#7DA640", "#B5652E"], metal: ["#C9CED4", "#C0392B", "#8E99A6"], otroplastico: ["#B9A3E3", "#D6E8F2", "#8E63C9"], otros: ["#8A8A8A", "#5D6675", "#B0A89A"] };
+function letreroCaneca(c, n) {   // el afiche de la pared: qué va en esa caneca y cuántos objetos lleva
+  return (x, w, h) => {
+    x.fillStyle = "#FBF8F0"; x.fillRect(0, 0, w, h); x.fillStyle = CANECA[c.caneca].hex; x.fillRect(0, 0, w, 46); if (c.caneca === "blanca") { x.strokeStyle = "#9AA6B5"; x.lineWidth = 4; x.strokeRect(2, 2, w - 4, 44); }
+    x.fillStyle = CANECA[c.caneca].tinta; x.font = "800 28px 'Segoe UI', Arial"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(`Caneca ${CANECA[c.caneca].nombre.toLowerCase()}`, w / 2, 24);
+    x.fillStyle = NAVY; let tam = 38; x.font = `800 ${tam}px 'Segoe UI', Arial`; while (x.measureText(c.nombre).width > w - 20 && tam > 22) { tam -= 2; x.font = `800 ${tam}px 'Segoe UI', Arial`; } x.fillText(c.nombre, w / 2, 84);
+    x.fillStyle = "#4b5563"; x.font = "600 22px 'Segoe UI', Arial"; x.fillText(c.pista, w / 2, 122, w - 20);
+    x.fillStyle = c.color; x.font = "800 92px Georgia, serif"; x.fillText(String(n), w / 2, 200);
+  };
+}
+function posObjeto(k) { const a = k * 2.39996, r = 0.15 * Math.sqrt(((k * 0.618) % 1)), y = 0.1 + k * 0.05; return [Math.cos(a) * r, y, Math.sin(a) * r]; }   // con muchos objetos el montón asoma sobre el borde
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _sObj = new THREE.Vector3(2.1, 2.1, 2.1), _col = new THREE.Color();
+function crearPunto() {
+  const g = new THREE.Group(); g.position.set(0, PISO, 0); mundo.escena.add(g);
+  const madera = matDe("#7A4E2C", { roughness: 0.6 }), maderaClara = matDe("#9C6B42", { roughness: 0.6 }), metal = matDe("#5E6670", { metalness: 0.5, roughness: 0.4 });
+  // la tarima de tablas, la pared de estuco con zócalo de ladrillo y la pérgola
+  const tarima = new THREE.Mesh(new THREE.BoxGeometry(10, 0.12, 2.2), [madera, madera, material({ color: "#ffffff", map: tablas(6, 2), roughness: 0.8 }), madera, madera, madera]);
+  tarima.position.set(0, 0.06, Z_CANECAS - 0.1); tarima.receiveShadow = true; g.add(tarima);
+  const pared = new THREE.Mesh(new THREE.BoxGeometry(10, 2.3, 0.22), [material({ color: "#EFE6D2" }), material({ color: "#EFE6D2" }), material({ color: "#EFE6D2" }), material({ color: "#EFE6D2" }), material({ color: "#ffffff", map: estuco(5, 1.2), roughness: 0.9 }), material({ color: "#EFE6D2" })]);
+  pared.position.set(0, 1.27, Z_CANECAS - 1.15); pared.castShadow = pared.receiveShadow = true; g.add(pared);
+  const zocalo = new THREE.Mesh(new THREE.BoxGeometry(10.04, 0.5, 0.26), material({ color: "#ffffff", map: ladrillo(6, 0.5), roughness: 0.9 })); zocalo.position.set(0, 0.37, Z_CANECAS - 1.15); g.add(zocalo);
+  [-4.9, -1.65, 1.65, 4.9].forEach(x => tubo(g, madera, 0.08, 3.0, x, 0.12, Z_CANECAS + 0.95));
+  // pérgola de listones: da sombra y deja ver desde arriba lo que hay en las canecas
+  bloque(g, madera, 10.4, 0.16, 0.14, 0, 3.05, Z_CANECAS + 0.95); bloque(g, madera, 10.4, 0.16, 0.14, 0, 3.05, Z_CANECAS - 1.15);
+  for (let k = 0; k < 12; k++) bloque(g, maderaClara, 0.08, 0.1, 2.6, -5.1 + k * 0.927, 3.18, Z_CANECAS - 0.1);
+  const tex = texturaLetrero(1024, 160, (x, w, h) => { x.fillStyle = VERDE; x.fillRect(0, 0, w, h); x.strokeStyle = "#F4EEDF"; x.lineWidth = 8; x.strokeRect(10, 10, w - 20, h - 20); x.fillStyle = "#FFFFFF"; x.font = "800 74px Georgia, serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("Punto ecológico", w / 2, h / 2 + 3); });
+  const letrero = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.53), propio(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }))); letrero.position.set(0, 2.62, Z_CANECAS - 1.03); g.add(letrero);
+  // las canecas
+  const perfil = [new THREE.Vector2(0, 0), new THREE.Vector2(0.27, 0), new THREE.Vector2(0.29, 0.04), new THREE.Vector2(0.34, 0.96), new THREE.Vector2(0.37, 1.0)];
+  const cuerpo = compartida("caneca", () => new THREE.LatheGeometry(perfil, 32, 0.55, TAU - 1.1));   // con una ventana al frente, para ver cómo se llena
+  CATEGORIAS.forEach((c, i) => {
+    const cg = new THREE.Group(); cg.position.set(-3.75 + i * PASO_CANECAS, 0.12, Z_CANECAS); g.add(cg);
+    const m = new THREE.Mesh(cuerpo, propio(new THREE.MeshStandardMaterial({ color: CANECA[c.caneca].hex, roughness: 0.45, side: THREE.DoubleSide }))); m.castShadow = true; m.receiveShadow = true; cg.add(m);
+    const borde = new THREE.Mesh(compartida("bordeCaneca", () => new THREE.TorusGeometry(0.365, 0.03, 8, 32)), matDe("#2B2620", { roughness: 0.5 })); borde.rotation.x = Math.PI / 2; borde.position.y = 1.0; cg.add(borde);
+    const tapa = new THREE.Group(); tapa.position.set(0, 1.02, -0.37); tapa.rotation.x = -1.95; cg.add(tapa);   // la tapa abierta hacia atrás, con su bisagra
+    pieza(tapa, compartida("tapa", () => new THREE.CylinderGeometry(0.39, 0.39, 0.04, 32)), matDe(CANECA[c.caneca].hex, { roughness: 0.45 }), 1, 1, 1, 0, 0, 0.37);
+    [-1, 1].forEach(s => pieza(cg, compartida("rueda", () => new THREE.CylinderGeometry(0.07, 0.07, 0.05, 14)), metal, 1, 1, 1, s * 0.27, 0.07, -0.25).rotation.z = Math.PI / 2);
+    const texL = texturaLetrero(320, 260, letreroCaneca(c, conteos[c.id]));
+    const afiche = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.81), propio(new THREE.MeshStandardMaterial({ map: texL, roughness: 0.6 }))); afiche.position.set(cg.position.x, 1.62, Z_CANECAS - 1.035); g.add(afiche);
+    [-0.55, 0.55].forEach(a => { const v = pieza(cg, compartida("marcoVentana", () => new THREE.BoxGeometry(0.035, 0.94, 0.035)), matDe("#2B2620"), 1, 1, 1, Math.sin(a) * 0.32, 0.5, Math.cos(a) * 0.32); v.rotation.z = Math.sin(a) * 0.06; });
+    const objetos = new THREE.InstancedMesh(compartida("obj_" + c.id, GEO_OBJETO[c.id]), new THREE.MeshStandardMaterial({ roughness: 0.5, transparent: c.id === "vidrio" || c.id === "otroplastico", opacity: 0.85 }), MAX_EN_CANECA);
+    objetos.count = 0; objetos.castShadow = true; objetos.frustumCulled = false;   // empieza vacía: sin esto se calcula su esfera con cero objetos y nunca se dibuja
+    cg.add(objetos);
+    for (let k = 0; k < MAX_EN_CANECA; k++) objetos.setColorAt(k, _col.set(TONOS_OBJETO[c.id][k % 3]));
+    const zona = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.3, 12), propio(new THREE.MeshBasicMaterial({ visible: false }))); zona.position.y = 0.6; zona.userData.categoria = c.id; cg.add(zona);
+    CANECAS.push({ c, grupo: cg, objetos, texL, zona });
+    circulos.push([cg.position.x, Z_CANECAS, 0.45]);
+  });
+  obstaculos.push({ x: 0, z: Z_CANECAS - 1.15, ancho: 10.1, fondo: 0.35 });
+  [-4.9, -1.65, 1.65, 4.9].forEach(x => circulos.push([x, Z_CANECAS + 0.95, 0.15]));
+  CATEGORIAS.forEach(c => llenarCaneca(c.id));
+}
+function llenarCaneca(id, agregado = false) {
+  if (!CANECAS.length) return;
+  if (!id) { CATEGORIAS.forEach(c => llenarCaneca(c.id)); return; }
+  const k = CANECAS.find(x => x.c.id === id), n = conteos[id], visibles = Math.min(n, MAX_EN_CANECA);
+  for (let j = 0; j < visibles; j++) { const [x, y, z] = posObjeto(j); _e.set(j * 1.3, j * 2.1, j * 0.7); _q.setFromEuler(_e); _v.set(x, y, z); _m.compose(_v, _q, _sObj); k.objetos.setMatrixAt(j, _m); }
+  k.objetos.count = visibles; k.objetos.instanceMatrix.needsUpdate = true; if (k.objetos.instanceColor) k.objetos.instanceColor.needsUpdate = true;
+  if (agregado && n <= MAX_EN_CANECA) cayendo.push({ k, j: n - 1, t: 0 });
+  letreroCaneca(k.c, n)(k.texL.image.getContext("2d"), k.texL.image.width, k.texL.image.height); k.texL.needsUpdate = true;
+}
+
+/* ---------- la montaña de 100 bloques: la basura de Montería en partes iguales ---------- */
+const NIVELES = [7, 5, 4, 3, 1], LADO_B = 0.48, PASO_B = 0.5;   // 49 + 25 + 16 + 9 + 1 = 100 bloques
+let MONTE = null, FRACCION = null, CARTEL_M = null, ORDEN_BLOQUES = [];
+function crearMontana() {
+  MONTANA_Y = plazoleta(MONTANA, 4.4, laja(4, 4));
+  const g = new THREE.Group(); g.position.set(MONTANA.x, MONTANA_Y, MONTANA.z); g.rotation.y = GIRO_MONTANA; mundo.escena.add(g);
+  const centros = [];
+  NIVELES.forEach((lado, nivel) => { for (let i = 0; i < lado; i++) for (let j = 0; j < lado; j++) centros.push({ x: (i - (lado - 1) / 2) * PASO_B - 0.9, y: LADO_B / 2 + 0.02 + nivel * PASO_B, z: (j - (lado - 1) / 2) * PASO_B }); });
+  // los bloques que se ven primero (arriba y al frente) son los que se pintan
+  ORDEN_BLOQUES = centros.map((c, k) => ({ ...c, k })).sort((a, b) => (b.y - a.y) || (b.z - a.z) || (a.x - b.x));
+  MONTE = new THREE.InstancedMesh(compartida("fardo", () => new THREE.BoxGeometry(LADO_B, LADO_B, LADO_B)), new THREE.MeshStandardMaterial({ roughness: 0.85 }), 100);
+  MONTE.castShadow = MONTE.receiveShadow = true; g.add(MONTE);
+  ORDEN_BLOQUES.forEach((c, k) => { _e.set(0, ((k * 37) % 7 - 3) * 0.03, 0); _q.setFromEuler(_e); _v.set(c.x, c.y, c.z); _m.compose(_v, _q, _s); MONTE.setMatrixAt(k, _m); });
+  const cintas = new THREE.InstancedMesh(compartida("cinta", () => new THREE.BoxGeometry(LADO_B + 0.01, 0.04, LADO_B + 0.01)), matDe("#2B2620", { roughness: 0.6 }), 100);
+  ORDEN_BLOQUES.forEach((c, k) => { _v.set(c.x, c.y, c.z); _q.identity(); _m.compose(_v, _q, _s); cintas.setMatrixAt(k, _m); }); g.add(cintas);
+  FRACCION = new THREE.Mesh(compartida("fraccion", () => { const b = new THREE.BoxGeometry(1, LADO_B + 0.012, LADO_B + 0.012); b.translate(0.5, 0, 0); return b; }), propio(new THREE.MeshStandardMaterial({ color: VERDE, roughness: 0.8 }))); g.add(FRACCION);
+  // el tablero con las cifras de la ciudad
+  texCifras = new THREE.CanvasTexture(lienzoCifras); texCifras.colorSpace = THREE.SRGBColorSpace; texCifras.anisotropy = 8;
+  const BW = 2.6, BH = BW * 600 / 1024, tb = new THREE.Group(); tb.position.set(2.25, 0, 0.3); tb.rotation.y = -0.35; g.add(tb);
+  [-BW / 2, BW / 2].forEach(x => tubo(tb, matDe("#5A3E2B"), 0.06, 1.0 + BH, x, 0, -0.05));
+  bloque(tb, matDe("#8A5A32"), BW + 0.16, BH + 0.16, 0.06, 0, 1.0 + BH / 2, -0.05);
+  const pant = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), propio(new THREE.MeshStandardMaterial({ map: texCifras, roughness: 0.8, emissive: "#ffffff", emissiveMap: texCifras, emissiveIntensity: 0.15 }))); pant.position.set(0, 1.0 + BH / 2, -0.015); tb.add(pant);
+  CARTEL_M = rotulo(["100 bloques", "la basura de un día"], { color: VERDE, ancho: 1.6, alto: 0.5 }); CARTEL_M.position.set(-0.9, NIVELES.length * PASO_B + 0.6, 0); g.add(CARTEL_M);
+  farol(g, -3.4, 0, 2.2); farol(g, 3.4, 0, 2.4); banca(g, -2.6, 0, -2.8, Math.PI);
+  const p = enGrupo(MONTANA, GIRO_MONTANA, -0.9, 0); circulos.push([p.x, p.z, 2.3]);
+  [-BW / 2, BW / 2].forEach(x => { const q = enGrupo(MONTANA, GIRO_MONTANA, 2.25 + x * Math.cos(-0.35), 0.3 - x * Math.sin(-0.35)); circulos.push([q.x, q.z, 0.2]); });
+  pintarMontana(); pintarTableroCifras();
+}
+function pintarMontana() {
+  if (!MONTE) { if (usarLigera) dibujarLigera(); return; }
+  const mia = modoMontana === "mia", valor = mia ? miPct() : CIUDAD_ACTUAL, enteros = Math.floor(valor), resto = valor - enteros;
+  for (let k = 0; k < 100; k++) {
+    let col = ["#55534D", "#4A4A44", "#605C52"][k % 3];
+    if (k < enteros) col = mia ? "#8E63C9" : VERDE;
+    else if (!mia && k < META_RECICLAJE) col = "#D9B23E";
+    MONTE.setColorAt(k, _col.set(col));
+  }
+  MONTE.instanceColor.needsUpdate = true;
+  const c = ORDEN_BLOQUES[Math.min(99, enteros)];
+  FRACCION.visible = resto > 0.01 && enteros < 100; FRACCION.material.color.set(mia ? "#8E63C9" : VERDE);
+  FRACCION.position.set(c.x - LADO_B / 2 - 0.006, c.y, c.z); FRACCION.scale.x = resto * (LADO_B + 0.012);
+  CARTEL_M.poner(mia ? ["Mi muestra", `${fmt(valor)} de 100 aprovechables`] : ["La ciudad", `${fmt(CIUDAD_ACTUAL, 2)} de 100 se reciclan`]);
+}
+
+/* ---------- mi instalación de datos a escala real ---------- */
+const ALTO_MAX = 2.4, LADO_COL = 0.72, R_COL = 1.55;
+let COLUMNAS = [], CARTEL_I = null, CORONA = null;
+function crearInstalacion() {
+  INST_Y = plazoleta(INST, 4.4, terrazo(6, 6));
+  const g = new THREE.Group(); g.position.set(INST.x, INST_Y, INST.z); g.rotation.y = GIRO_INST; mundo.escena.add(g);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.5, 0.25, 48), matDe("#E7E2D5", { roughness: 0.9 })); base.position.y = 0.125; base.castShadow = base.receiveShadow = true; g.add(base);
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(2.42, 0.04, 6, 64), matDe("#B8862E", { metalness: 0.7, roughness: 0.3 })); aro.rotation.x = Math.PI / 2; aro.position.y = 0.25; g.add(aro);
+  CATEGORIAS.forEach((c, i) => {
+    const a = i / CATEGORIAS.length * TAU + Math.PI / 2, x = Math.cos(a) * R_COL, z = Math.sin(a) * R_COL;
+    const col = new THREE.Mesh(compartida("columna", () => { const b = new THREE.BoxGeometry(LADO_COL, 1, LADO_COL); b.translate(0, 0.5, 0); return b; }), propio(new THREE.MeshStandardMaterial({ color: c.color, roughness: 0.55 })));
+    col.position.set(x, 0.25, z); col.castShadow = col.receiveShadow = true; g.add(col);
+    const tapa = new THREE.Mesh(compartida("tapaCol", () => new THREE.BoxGeometry(LADO_COL + 0.06, 0.06, LADO_COL + 0.06)), matDe("#F4EEDF", { roughness: 0.5 })); g.add(tapa);
+    const rot = rotulo([c.corto, "0"], { color: c.color, ancho: 0.82, alto: 0.26 }); g.add(rot);
+    COLUMNAS.push({ c, col, tapa, rot, x, z });
+  });
+  CORONA = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 8, 24), matDe("#E8C547", { metalness: 0.6, roughness: 0.3, emissive: "#B8862E", emissiveIntensity: 0.2 })); CORONA.rotation.x = Math.PI / 2; g.add(CORONA);
+  // el cartel con el título de mi obra, mi % aprovechable y mi brecha
+  CARTEL_I = new THREE.Group(); CARTEL_I.position.set(0, 0, 3.15); g.add(CARTEL_I);
+  [-0.95, 0.95].forEach(x => tubo(CARTEL_I, matDe("#5A3E2B"), 0.04, 1.25, x, 0, 0));
+  CARTEL_I.userData.tex = texturaLetrero(1024, 300, () => {});
+  const tc = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.62), propio(new THREE.MeshStandardMaterial({ map: CARTEL_I.userData.tex, roughness: 0.6 }))); tc.position.set(0, 1.2, 0.02); CARTEL_I.add(tc);
+  bloque(CARTEL_I, matDe("#8A5A32"), 2.2, 0.7, 0.04, 0, 1.2, -0.01);
+  farol(g, -3.4, 0, 1.8); farol(g, 3.4, 0, 1.8); banca(g, 0, 0, -3.2, Math.PI);
+  circulos.push([INST.x, INST.z, 2.6]);
+  [-0.95, 0.95].forEach(x => { const p = enGrupo(INST, GIRO_INST, x, 3.15); circulos.push([p.x, p.z, 0.2]); });
+  armarInstalacion(); pintarCartel();
+}
+function armarInstalacion() {
+  if (!COLUMNAS.length) { if (usarLigera) dibujarLigera(); return; }
+  const max = Math.max(1, ...CATEGORIAS.map(c => conteos[c.id])), n = total();
+  let alta = null;
+  COLUMNAS.forEach(k => {
+    const v = conteos[k.c.id], h = Math.max(0.03, v / max * ALTO_MAX);
+    k.objetivo = h; if (k.col.scale.y === 1 && !k.iniciada) { k.col.scale.y = h; k.iniciada = true; }
+    k.rot.poner([k.c.corto, n ? `${v} · ${fmt(v / n * 100)}%` : "0"]);
+    if (v > 0 && v === max && !alta) alta = k;
+  });
+  CORONA.visible = !!alta; if (alta) CORONA.userData.columna = alta;
+}
+function pintarCartel() {
+  if (!CARTEL_I) return;
+  const t = CARTEL_I.userData.tex, c = t.image, x = c.getContext("2d"), w = c.width, h = c.height, n = total();
+  x.fillStyle = "#FBF7EC"; x.fillRect(0, 0, w, h); x.strokeStyle = MORADO; x.lineWidth = 12; x.strokeRect(6, 6, w - 12, h - 12);
+  x.textAlign = "center"; x.textBaseline = "middle";
+  let tam = 66; x.font = `italic 700 ${tam}px Georgia, serif`; const txt = titulo || "Mi instalación de datos"; while (x.measureText(txt).width > w - 60 && tam > 32) { tam -= 4; x.font = `italic 700 ${tam}px Georgia, serif`; }
+  x.fillStyle = titulo ? NAVY : "#6c5a85"; x.fillText(txt, w / 2, 80);
+  x.fillStyle = "#23303F"; x.font = "700 40px 'Segoe UI', Arial";
+  x.fillText(n ? `${n} objetos · ${fmt(miPct())}% aprovechable` : "Clasifica tu basura en las canecas", w / 2, 170);
+  if (n) { const dif = miPct() - META_RECICLAJE; x.fillStyle = dif >= 0 ? VERDE : "#B5530F"; x.fillText(`Brecha con la meta del 20%: ${dif >= 0 ? "+" : ""}${fmt(dif)} puntos`, w / 2, 236); }
+  t.needsUpdate = true;
+}
+
+/* ---------- tocar en el mundo: una caneca suma un objeto ---------- */
+const rayo = new THREE.Raycaster(), punto = new THREE.Vector2();
+let tocado = null;
+function tocarEnElMundo(e) {
+  if (!mundo || vista !== "canecas") return;
+  const r = $("mundo").getBoundingClientRect(); punto.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  rayo.setFromCamera(punto, mundo.camara);
+  const golpes = rayo.intersectObjects(CANECAS.map(k => k.zona), false); if (golpes.length) sumar(golpes[0].object.userData.categoria, 1);
+}
+$("mundo").addEventListener("pointerdown", e => { tocado = { x: e.clientX, y: e.clientY }; });
+$("mundo").addEventListener("pointerup", e => { if (tocado && Math.hypot(e.clientX - tocado.x, e.clientY - tocado.y) < 8) tocarEnElMundo(e); tocado = null; });
+
+function construirEstacion() {
+  pisoDeParada(mundo, { radio: 6, color: MORADO_CLARO, tinta: MORADO_HONDO, huecos: [[350, 56], [126, 188]] });
+  TEX_CAMINO = laja(1, 1);   // cada estación con su propio piso
+  camino([[5.4, 1.6], [8.4, 2.4]], 2.4); camino([[-5.4, 1.6], [-8.4, 2.4]], 2.4); camino([[4.4, 4.0], [5.8, 5.2]], 2.0);
+  crearPunto(); crearMontana(); crearInstalacion();
+  portal = crearPortal(mundo, { x: PORTAL.x, z: PORTAL.z, giro: Math.atan2(-PORTAL.x, -PORTAL.z), color: MORADO_CLARO });
+  totemDeParada(mundo, { x: -2.6, z: 7.6, giro: 0.35, grado: "10°", parada: 6, nombre: ["Montería", "en Cifras"], lema: ["Una meta y una realidad:", "mide la brecha"],
+    frase: ["% = parte ÷ total × 100"], acento: MORADO_CLARO, hondo: MORADO_HONDO });
+  rincon = crearRincon(mundo, OPCIONES_RINCON);
+  LUGARES.push(...rincon.lugares);
+  guias = personajes(mundo);
+  R_ARTE = guias.crearPersonaje("arte"); R_ARTE.raiz.visible = false;
+  mundo.alAnimar.push((tiempo, dt) => {
+    if (!recorrido || !recorrido.activo) guias.animarPersonaje(R_ARTE, tiempo, dt, 0);
+    for (let i = cayendo.length - 1; i >= 0; i--) {
+      const f = cayendo[i]; f.t = Math.min(1, f.t + dt * 2.5); const [x, y, z] = posObjeto(f.j);
+      _e.set(f.j * 1.3 + f.t * 4, f.j * 2.1, f.j * 0.7); _q.setFromEuler(_e); _v.set(x, y + (1 - f.t * f.t) * 1.4, z); _m.compose(_v, _q, _sObj);
+      f.k.objetos.setMatrixAt(f.j, _m); f.k.objetos.instanceMatrix.needsUpdate = true; if (f.t >= 1) cayendo.splice(i, 1);
+    }
+    COLUMNAS.forEach(k => { if (k.objetivo === undefined) return; k.col.scale.y += (k.objetivo - k.col.scale.y) * Math.min(1, dt * 5); const top = 0.25 + k.col.scale.y; k.tapa.position.set(k.x, top + 0.03, k.z); k.rot.position.set(k.x, top + 0.45, k.z); });
+    if (CORONA && CORONA.visible) { const k = CORONA.userData.columna; CORONA.position.set(k.x, 0.25 + k.col.scale.y + 0.14 + Math.sin(tiempo * 2) * 0.04, k.z); CORONA.rotation.z = tiempo * 0.8; }
+  });
+}
+
+/* ---------- el atril de la guía: 3d/rincon.js y el portal del juego ---------- */
+function figuraDelAtril(x, cx, cy) {
+  [["#8a6d3b", 0.6], ["#1F8A8A", 0.35], ["#4A9B2E", 1], ["#D9701A", 0.8], ["#6B3FA0", 0.5], ["#8a8a8a", 0.25]].forEach(([c, v], i) => { x.fillStyle = c; x.fillRect(cx - 150 + i * 52, cy + 80 - v * 150, 40, v * 150); });
+  x.strokeStyle = "#1B3A6B"; x.lineWidth = 3; x.beginPath(); x.moveTo(cx - 160, cy + 80); x.lineTo(cx + 160, cy + 80); x.stroke();
+  x.fillStyle = "#1B3A6B"; x.font = "italic 700 28px Georgia, serif"; x.textAlign = "center"; x.fillText("6,71% contra 20%", cx, cy + 120);
+}
+const OPCIONES_RINCON = {
+  juego: { ...JUEGO, titulo: "La ruta de las canecas", destino: DESTINO_JUEGO, tarjeta: "tu tarjeta" },
+  guia: { ...ATRIL, destino: DESTINO_GUIA, grado: "10°", nombre: "Montería en Cifras", acento: MORADO, hondo: MORADO_HONDO, dibujo: figuraDelAtril },
+  vistas: { mostrar: v => mostrarPanel(v), recorrer: inicio => irARecorrido(inicio), avisar: texto => avisar(texto), ocultarGlobo: () => { $("globo").hidden = true; }, cruzar: (destino, opciones) => cruzarPortal(destino, opciones) }
+};
+
+/* ---------- las vistas de la estación ---------- */
+let vista = "llegada";
+const PANELES = { montana: "panelMontana", canecas: "panelCanecas", datos: "panelDatos", recorrido: "panelRecorrido" };
+function mostrarPanel(nueva) {
+  vista = nueva;
+  if (recorrido && nueva !== "recorrido") recorrido.desactivar();
+  if (R_ARTE && nueva !== "recorrido") R_ARTE.raiz.visible = false;
+  Object.entries(PANELES).forEach(([v, id]) => { $(id).hidden = v !== nueva; });
+  if (rincon) rincon.mostrar(nueva);
+  latir();
+}
+function encuadrar(panelId, centro, tam, direccion, ms = 900) {
+  const panel = $(panelId).getBoundingClientRect(), arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 6;
+  const libre = panelAlLado() ? { x0: 0, x1: Math.max(innerWidth * 0.3, panel.left - 12), y0: arriba, y1: innerHeight } : { x0: 0, x1: innerWidth, y0: arriba, y1: Math.max(arriba + innerHeight * 0.22, panel.top - 8) };
+  const tanMedio = Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)), aspecto = innerWidth / innerHeight;
+  const fraccionAncho = (libre.x1 - libre.x0) / innerWidth, fraccionAlto = (libre.y1 - libre.y0) / innerHeight, [tamAncho, tamAlto] = tam;
+  const distancia = Math.max(1.2, tamAlto / (fraccionAlto * 2 * tanMedio), tamAncho / (fraccionAncho * 2 * tanMedio * aspecto));
+  const nx = ((libre.x0 + libre.x1) / innerWidth) - 1, ny = 1 - ((libre.y0 + libre.y1) / innerHeight);
+  const mitadAlto = distancia * tanMedio, mitadAncho = mitadAlto * aspecto, d = direccion.clone().normalize();
+  const arribaPantalla = Math.abs(d.y) > 0.99 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
+  const derecha = new THREE.Vector3().crossVectors(arribaPantalla, d).normalize(), sube = new THREE.Vector3().crossVectors(d, derecha).normalize();
+  const mira = centro.clone().add(derecha.multiplyScalar(-nx * mitadAncho)).add(sube.multiplyScalar(-ny * mitadAlto));
+  return mundo.viajar(mira.clone().addScaledVector(d, distancia), mira, ms);
+}
+const encuadrarCanecas = ms => encuadrar("panelCanecas", new THREE.Vector3(0, PISO + 1.1, Z_CANECAS - 0.2), [9.4, 3.8], new THREE.Vector3(0, 1.25, 1), ms);
+const encuadrarMontana = ms => { const c = enGrupo(MONTANA, GIRO_MONTANA, 0.5, 0.2); return encuadrar("panelMontana", new THREE.Vector3(c.x, MONTANA_Y + 1.5, c.z), [6.6, 3.6], dirGrupo(GIRO_MONTANA, 0, 0.45, 1), ms); };
+const encuadrarDatos = ms => { const c = enGrupo(INST, GIRO_INST, 0, 0.6); return encuadrar("panelDatos", new THREE.Vector3(c.x, INST_Y + 1.5, c.z), [7.0, 5.2], dirGrupo(GIRO_INST, 0, 0.7, 1), ms); };
+const ENCUADRES = { canecas: encuadrarCanecas, montana: encuadrarMontana, datos: encuadrarDatos };
+addEventListener("resize", () => { if (usarLigera) { ajustarLigera(); return; } if (mundo && ENCUADRES[vista]) ENCUADRES[vista](0); });
+
+async function irA(cual) {
+  mostrarPanel(cual); $("globo").hidden = true;
+  if (cual === "canecas") { pintarConteo(); pintarSup(); mensaje("canecasMsg", total() ? `Llevas ${total()} objetos. Sigue tocando + o la caneca de cada objeto que saques de tu bolsa.` : "Elige una bolsa de basura (de tu casa o del salón) o un tiempo fijo de observación. Saca los objetos uno por uno y toca la caneca de su categoría, o su botón +.", true, 9); }
+  if (cual === "datos") { vioDatos = true; guardar(); pintarTablaFrec(); $("tituloIn").value = titulo; mensaje("datosMsg", lecturaDatos(), true, 11); revisarInsignia(); }
+  if (cual === "montana") elegirMontana(modoMontana);
+  if (usarLigera) { dibujarLigera(); $("ligera").replaceChildren(lienzoLigera); $("ligera").hidden = false; ajustarLigera(); return; }
+  mundo.soltarEncuadre(); await ENCUADRES[cual]();
+}
+document.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => irA(b.dataset.ir));
+
+/* ---------- la vista ligera ---------- */
+const lienzoLigera = document.createElement("canvas"); lienzoLigera.width = 900; lienzoLigera.height = 560;
+function dibujarLigera() {
+  if (!usarLigera) return;
+  const g = lienzoLigera.getContext("2d"), W = 900, H = 560; g.fillStyle = "#FBFAF6"; g.fillRect(0, 0, W, H);
+  g.textAlign = "center"; g.textBaseline = "middle";
+  if (vista === "montana") {
+    const mia = modoMontana === "mia", valor = mia ? miPct() : CIUDAD_ACTUAL, lado = 46, x0 = W / 2 - lado * 5, y0 = 30;
+    for (let k = 0; k < 100; k++) {
+      const x = x0 + (k % 10) * lado, y = y0 + Math.floor(k / 10) * lado;
+      g.fillStyle = k < Math.floor(valor) ? (mia ? "#8E63C9" : VERDE) : (!mia && k < META_RECICLAJE ? "#D9B23E" : "#5A5852"); g.fillRect(x + 2, y + 2, lado - 4, lado - 4);
+      if (k === Math.floor(valor) && valor % 1 > 0.01) { g.fillStyle = mia ? "#8E63C9" : VERDE; g.fillRect(x + 2, y + 2, (lado - 4) * (valor % 1), lado - 4); }
+    }
+    g.fillStyle = NAVY; g.font = "700 26px 'Segoe UI', Arial"; g.fillText(mia ? `Mi muestra: ${fmt(valor)} de 100 aprovechables` : `La ciudad recicla ${fmt(CIUDAD_ACTUAL, 2)} de cada 100 toneladas (meta: 20)`, W / 2, H - 40);
+    return;
+  }
+  const n = total(), max = Math.max(1, ...CATEGORIAS.map(c => conteos[c.id])), bw = 110, gap = 30, x0 = (W - (bw * 6 + gap * 5)) / 2, base = H - 90, alto = H - 180;
+  g.fillStyle = NAVY; g.font = "700 28px Georgia, serif"; g.fillText(vista === "datos" ? (titulo || "Mi instalación de datos") : `Mi auditoría: ${n} objetos`, W / 2, 34);
+  CATEGORIAS.forEach((c, i) => {
+    const v = conteos[c.id], h = v / max * alto, x = x0 + i * (bw + gap);
+    g.fillStyle = c.color; g.fillRect(x, base - h, bw, h);
+    g.fillStyle = "#23303F"; g.font = "800 24px 'Segoe UI', Arial"; if (v) g.fillText(String(v), x + bw / 2, base - h - 18);
+    g.font = "600 18px 'Segoe UI', Arial"; g.fillText(c.corto, x + bw / 2, base + 24);
+  });
+  g.strokeStyle = "#C9C2B5"; g.lineWidth = 2; g.beginPath(); g.moveTo(x0 - 10, base); g.lineTo(W - x0 + 10, base); g.stroke();
+  if (n) { g.fillStyle = "#5d6675"; g.font = "600 20px 'Segoe UI', Arial"; g.fillText(`Aprovechable: ${fmt(miPct())}% · meta de la ciudad: 20%`, W / 2, H - 28); }
+}
+function ajustarLigera() {
+  const panel = Object.values(PANELES).map($).find(p => !p.hidden && p.id !== "panelRecorrido"); if ($("ligera").hidden || !panel) return;
+  const arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 10, r = panel.getBoundingClientRect();
+  const fondo = panelAlLado() ? innerHeight - 12 : r.top - 10, ancho = panelAlLado() ? r.left - 24 : innerWidth - 24;
+  lienzoLigera.style.width = Math.max(110, Math.min(ancho, (fondo - arriba) * 900 / 560, 900)) + "px";
+  $("ligera").style.paddingTop = arriba + "px"; if (panelAlLado()) $("ligera").style.paddingRight = (innerWidth - r.left + 12) + "px";
+}
+
+/* ---------- mundo libre: el estudiante camina como Arte ---------- */
+const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
+const PASO_EXTRA_TERCERA = 1.8;
+const PISTA_CAMINAR = (ES_TACTIL ? "Eres Arte. Mueve la palanca para caminar y arrastra la pantalla para mirar." : "Eres Arte. Camina con W, A, S, D o las flechas y mueve el ratón para mirar; con E usas lo que tienes cerca.")
+  + " En el centro está el punto ecológico; a un lado, la montaña de la basura de Montería, y al otro, tu instalación de datos.";
+let cerca = null;
+const pMon = enGrupo(MONTANA, GIRO_MONTANA, 0, 3.2), pIns = enGrupo(INST, GIRO_INST, 0, 3.9);
+const LUGARES = [
+  { id: "canecas", x: 0, z: 1.6, radio: 2.6, texto: "Clasificar mi basura", accion: () => irA("canecas") },
+  { id: "montana", x: pMon.x, z: pMon.z, radio: 2.4, texto: "Ver la montaña de la ciudad", accion: () => irA("montana") },
+  { id: "datos", x: pIns.x, z: pIns.z, radio: 2.4, texto: "Ver mi instalación de datos", accion: () => irA("datos") },
+  { id: "portal", x: PORTAL.x, z: PORTAL.z, radio: 1.6, texto: "Volver a la ronda", accion: () => cruzarPortal("index.html#g10") }
+];
+function actualizarCerca(x, z, forzar = false) {
+  let nuevo = null; for (const l of LUGARES) if (Math.hypot(x - l.x, z - l.z) < l.radio) { nuevo = l; break; }
+  if (nuevo === cerca && !forzar) return; cerca = nuevo;
+  $("btnAccion").textContent = cerca ? cerca.texto + (ES_TACTIL ? "" : " (E)") : "Clasificar mi basura";
+}
+$("btnAccion").onclick = () => { $("globo").hidden = true; if (cerca) cerca.accion(); else irA("canecas"); };
+addEventListener("keydown", e => { if (e.code !== "KeyE" || !recorrido || !recorrido.activo || !cerca || e.target.closest("input, textarea, select")) return; e.preventDefault(); $("globo").hidden = true; cerca.accion(); });
+let ultimaPos = { x: 0, z: 0 };
+function moverArte({ x, y, z, rumbo, vel, tercera, dt }) {
+  ultimaPos = { x, z }; actualizarCerca(x, z);
+  R_ARTE.raiz.visible = tercera; R_ARTE.raiz.position.set(x, y, z);
+  let giro = rumbo - R_ARTE.raiz.rotation.y; giro = Math.atan2(Math.sin(giro), Math.cos(giro)); R_ARTE.raiz.rotation.y += giro * Math.min(1, dt * 9);
+  guias.animarPersonaje(R_ARTE, mundo.reloj.t, dt, vel);
+}
+$("btnVista").onclick = () => { const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras); $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con mis ojos" : "Ver a Arte"; $("btnVista").blur(); };
+$("btnSalto").hidden = !ES_TACTIL; $("btnSalto").onclick = () => recorrido.saltar();
+async function irARecorrido(inicio) { if (!recorrido) return; mostrarPanel("recorrido"); cerca = undefined; actualizarCerca(inicio ? inicio.x : ultimaPos.x, inicio ? inicio.z : ultimaPos.z, true); await recorrido.activar(inicio); }
+document.querySelectorAll("[data-recorrer]").forEach(b => b.onclick = () => {
+  $("globo").hidden = true;
+  const l = LUGARES.find(x => x.id === vista) || LUGARES[0], dest = vista === "montana" ? MONTANA : vista === "datos" ? INST : { x: 0, z: Z_CANECAS };
+  irARecorrido({ x: l.x, z: l.z, yaw: rumboHacia(dest.x - l.x, dest.z - l.z), ms: 700 });
+});
+
+/* ---------- el atril y el cruce de portales (3d/rincon.js) ---------- */
+const cruzarPortal = (destino, opciones = {}) => cruce.cruzar(destino, { puerta: portal, ...opciones });
+document.querySelector(".hud .volver").addEventListener("click", e => { e.preventDefault(); cruzarPortal(e.currentTarget.getAttribute("href")); });
+
+/* ---------- arranque ---------- */
+const habiaAvance = recuperar();
+pintarConteo(); pintarSup(); pintarTablaFrec(); pintarTableroCifras(); $("tituloIn").value = titulo;
+$("globo").hidden = true;
+const antesDeCruzar = () => { $("globo").hidden = true; mostrarPanel("cruce"); if (recorrido) recorrido.desactivar(); };
+if (usarLigera) {
+  rincon = crearRincon(null, OPCIONES_RINCON);
+  cruce = crearCruce({ mundo: null, antes: antesDeCruzar });
+  $("mundo").hidden = true;
+  document.querySelectorAll("[data-recorrer]").forEach(b => { b.hidden = true; });
+  $("velo").classList.remove("on");
+  if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D: estás en la vista ligera, con los mismos controles.");
+  irA("canecas");
+} else {
+  mundo = crearMundo($("mundo"), { slot: 5 });
+  const zonaLibre = (x, z) => Math.hypot(x - JUEGO.x, z - JUEGO.z) < 4.5 || Math.hypot(x, z) < 11.5 || Math.hypot(x - MONTANA.x, z - MONTANA.z) < 7 || Math.hypot(x - INST.x, z - INST.z) < 7 || Math.hypot(x - ATRIL.x, z - ATRIL.z) < 3 || Math.hypot(x - PORTAL.x, z - PORTAL.z) < 3 || (x > -6 && x < 1 && z > 5 && z < 11);
+  ({ troncos } = construirRonda(mundo, { zonaLibre }));
+  construirEstacion();
+  cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => irARecorrido() });
+  recorrido = crearRecorrido(mundo, {
+    limites: { xMin: -60, xMax: 60, zMin: -40, zMax: 60 },
+    permitido: (x, z) => z > mundo.rioLocal(x) + 7.5,
+    piso: (x, z) => {
+      if (Math.abs(x) < 5 && z > Z_CANECAS - 1.2 && z < Z_CANECAS + 1.0) return PISO + 0.12;   // la tarima del punto ecológico
+      if (Math.hypot(x, z) < 5.4) return ALTO_PISO_PARADA;
+      if (Math.hypot(x - MONTANA.x, z - MONTANA.z) < 4.4) return MONTANA_Y;
+      if (Math.hypot(x - INST.x, z - INST.z) < 4.4) return INST_Y;
+      const enLaLosa = rincon.piso(x, z); if (enLaLosa !== null) return enLaLosa;
+      return mundo.alturaLocal(x, z);
+    },
+    alMoverse: moverArte, obstaculos,
+    circulos: (circulos.push(...troncos, [PORTAL.x, PORTAL.z, 0.8], ...rincon.circulos), circulos)
+  });
+  const desde = new URLSearchParams(location.search).get("desde");
+  const { puerta, paso: pasoLlegada } = rincon.puertaDeLlegada(desde, portal);
+  mundo.colocar(puerta.centro.clone().addScaledVector(puerta.normal, -0.6), puerta.centro.clone().addScaledVector(puerta.normal, 4));
+  const salida = puerta.centro.clone().addScaledVector(puerta.normal, pasoLlegada + PASO_EXTRA_TERCERA);
+  requestAnimationFrame(() => requestAnimationFrame(async () => {
+    $("velo").classList.remove("on");
+    await irARecorrido({ x: salida.x, z: salida.z, yaw: Math.atan2(-puerta.normal.x, -puerta.normal.z), ms: 1500 });
+    if (!desde) decirArte(habiaAvance ? "Tu auditoría sigue como la dejaste. " + PISTA_CAMINAR : ES_TACTIL ? "Eres Arte. Mueve la palanca para caminar. En 2022 Montería aprovechó apenas el 6,71% de sus residuos, y la meta es el 20%. ¿Cómo va tu basura?" : "En 2022 Montería aprovechó apenas el 6,71% de sus residuos, cuando la meta es el 20%. Esa brecha es un problema que puedes medir tú mismo: audita tu propia basura y conviértela en una instalación de datos. " + PISTA_CAMINAR, { segundos: 15 });
+  }));
+}
+/* ---------- la misión y la predicción: 3d/mision.js ---------- */
+porEtapas("panelCanecas", [
+  { nombre: "1. Clasifica", ver: [".codigo", "#conteo"] },
+  { nombre: "2. Un solo uso", ver: [".sup", "#reiniciarAuditoria"] }
+], { alCambiar: () => { if (mundo) dispatchEvent(new Event("resize")); } });
+const TOL_PREDICCION = 10;   // puntos
+const apuesta = pedirPrediccion({ panel: "panelCanecas", antesDe: ".codigo", despues: true, caso: () => "bolsa", activa: () => vista === "canecas",
+  pregunta: "de cada 100 cosas de tu basura, ¿cuántas se podrían aprovechar?", unidad: "de 100", real: () => miPct(), acierta: (d, r) => Math.abs(d - r) <= TOL_PREDICCION,
+  comenta: (dijo, r, ok) => `Creías ${fmt(dijo, 0)} de 100 y tu muestra da <b>${fmt(r)}</b>. ${ok ? "¡Muy cerca!" : dijo < r ? "Se podría aprovechar más de lo que pensabas." : "Se aprovecha menos de lo que pensabas."}` });
+cadaLatido(() => { if (apuesta.estado === "espera" && total() >= MINIMO_INSIGNIA) apuesta.revelar(); });
+crearMision({ clave: "livima_cifras3d", insignia: "Estadístico del Territorio", pasos: [
+  { texto: "Mira la cifra de la ciudad", ayuda: "Cien bloques: ¿cuántos se aprovecharon en 2022?", hecho: () => vista === "montana", ir: () => irA("montana"), boton: "A la montaña" },
+  { texto: "Predice y clasifica diez objetos", ayuda: "Blanca, verde o negra, uno por uno.", hecho: () => total() >= MINIMO_INSIGNIA, ir: () => irA("canecas"), boton: "Clasificar" },
+  { texto: "Lee tu tabla y tu brecha", ayuda: "Busca la moda y compárate con la meta del 20%.", hecho: () => vioDatos && total() >= MINIMO_INSIGNIA, ir: () => irA("datos"), boton: "Ver datos" },
+  { texto: "Ponle título a tu instalación", ayuda: "Un título que haga pensar a quien la vea.", hecho: () => !!titulo.trim(), ir: () => irA("datos"), boton: "Titular" }
+] });
+window.__estacion = { get mundo() { return mundo; }, get recorrido() { return recorrido; },
+  get estado() { return { conteos: { ...conteos }, total: total(), pct: miPct(), sup: [...supMarcados], insignia, vioDatos, titulo, modoMontana }; },
+  irA, sumar, montana: elegirMontana };   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

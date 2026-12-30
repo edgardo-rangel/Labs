@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guía de El compás del porro, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/libro.css">
+<style>
+  /* el texto que presenta el recuadro del boceto no se separa de él al imprimir */
+  @media print{ .todas .pagina:has(.boceto){break-inside:avoid} }
+  /* color del grado: el libro y sus estilos están en 3d/libro.css */
+  :root{ --acento:#1F8A8A; --acento-hondo:#16696A; --acento-suave:#E2F1F0; --acento-campo:rgba(31,138,138,.05); --acento-foco:rgba(31,138,138,.12); }
+  .caja.yine{border:1.5px solid var(--acento);background:var(--acento-suave);color:#174a4a}
+  .caja.yine b{color:var(--acento-hondo)}
+  .formula{text-align:center;font-size:1.05em;padding:.6em;border:1.5px solid var(--acento);border-radius:.5em;background:var(--acento-suave)}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Atril de la guía junto a la plaza de la pista de baldosas"></canvas>
+<a class="volver" id="volver" href="06-el-compas-del-porro-3d.html?desde=guia">Volver a la plaza</a>
+
+<div id="libro" aria-label="Guía de la expedición El compás del porro">
+  <div class="cara izq" id="caraIzq"></div>
+  <div class="cara der" id="caraDer"></div>
+  <div class="todas" id="todas"></div>
+</div>
+
+<nav class="mandos" aria-label="Pasar páginas">
+  <button class="btn" id="atras">Página anterior</button>
+  <span class="folio" id="folio" aria-live="polite"></span>
+  <button class="btn" id="adelante">Página siguiente</button>
+  <button class="btn principal" id="pdf">Guardar en PDF</button>
+</nav>
+
+<!-- las páginas de la guía: el mismo contenido del taller, una idea por página -->
+<template id="paginas">
+  <article class="pagina"><div class="portada">
+    <span class="grado">8° - Parada 6 de la expedición</span>
+    <div><h1>El compás del porro</h1><div class="lema">Guía de la expedición: el tiempo de la música también se mide</div></div>
+    <img src="3d/yine.webp" alt="Yine, la que mide">
+    <div class="pie">LIVIMA - Laboratorios Vivos de Matemática y Arte<br>Institución Educativa Juan XXIII, Montería</div>
+  </div></article>
+
+  <article class="pagina">
+    <h2>Ficha del equipo</h2>
+    <div class="campo"><label>Nombre: <input type="text"></label><label>Grado y grupo: <input type="text"></label></div>
+    <div class="campo"><label>Mi equipo: <input type="text"></label><label>Fecha: <input type="text"></label></div>
+    <p><b>Misión:</b> crear e interpretar una intervención rítmica de cuatro compases para acompañar un porro, explicar una decisión artística y mostrar cómo organizaron su tiempo. No necesitan saber música.</p>
+    <p>Trabajen en equipos de 3 y alternen los roles en cada fase: quien escucha y marca el pulso, quien edita y quien registra.</p>
+    <div class="caja yine"><b>Pregunta orientadora:</b> ¿cómo podemos crear una respuesta al porro que exprese una intención y se mantenga en el tiempo de la música?</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">1</span>Observo, escucho el porro</h2>
+    <p>Escuchen «Todo junto», el fragmento de «Porro Bonito» de Adriana Lucía. Después escuchen «Solo el golpe» y «Solo la melodía». Marquen con el pie un pulso regular, como un paso que se repite. No intenten copiar todos los golpes.</p>
+    <p><b>Para escuchar con atención:</b> el pulso es la referencia regular; el ritmo es la manera de repartir sonidos y pausas sobre ese tiempo.</p>
+    <div class="campo"><label>¿Qué escuché en cada capa? <input type="text"></label></div>
+    <div class="campo"><label>¿Qué lugar, celebración o emoción relaciono con este porro? <input type="text"></label></div>
+    <div class="caja yine"><b>En la plaza 3D:</b> en el kiosco de la banda pelayera, al sonar cada capa se iluminan los instrumentos que la tocan.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">2</span>Investigo, pruebo y comparo</h2>
+    <p>Cada fila de la pista es un compás de dos pulsos, partido en ocho casillas iguales. Toquen una baldosa varias veces: espera (·), golpe (●), golpe destacado (★).</p>
+    <ol class="pasos">
+      <li>Marquen golpes en las casillas 1 y 5 del primer compás, repítanlo en los cuatro y escúchenlo con el pulso de apoyo. Guarden esa versión A.</li>
+      <li>En el segundo y el cuarto compás, muevan un golpe, añadan otro o destaquen uno. Escuchen la nueva versión y luego A.</li>
+      <li>Bajen la velocidad de 100 a 80 pulsos por minuto y observen qué cambia.</li>
+    </ol>
+    <div class="campo"><label>¿Qué cambiamos entre A y la nueva versión, y qué efecto produjo? <input type="text"></label></div>
+    <div class="campo"><label>Al bajar la velocidad, ¿cambió el número de golpes, su posición o la duración? <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">3</span>Descubro la matemática</h2>
+    <p>Usamos el compás de 2/4: dos pulsos de negra por compás. Una negra es 1/4 de redonda. «2/4» no son dos segundos: los segundos dependen de la velocidad.</p>
+    <table>
+      <tr><th>Lo que observas</th><th>Parte del compás</th><th>Valor respecto a la redonda</th></tr>
+      <tr><td>1 casilla</td><td>1/8</td><td>1/16</td></tr>
+      <tr><td>1 pulso: 4 casillas</td><td>1/2</td><td>1/4</td></tr>
+      <tr><td>1 compás: 8 casillas</td><td>1 completo</td><td>2/4 = 8/16</td></tr>
+    </table>
+    <p>Cuenten los golpes de cada compás. Si hay 3 casillas marcadas de 8, la proporción es 3/8.</p>
+    <div class="campo"><label>Compás 1: <input type="text"></label><label>2: <input type="text"></label><label>3: <input type="text"></label><label>4: <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2>Las figuras y el tren del compás</h2>
+    <p>Cada figura ocupa un tiempo: la negra, 4 casillas; la corchea, 2; la semicorchea, 1; la blanca, 8. La negra con puntillo ocupa 6, porque 1/4 + 1/8 = 3/8. El silencio de negra ocupa 4 casillas sin golpe.</p>
+    <p class="formula">1/4 + 1/4 = 2/4<br>1/4 + 1/8 + 1/8 = 2/4</p>
+    <div class="campo"><label>a) 3/8 + ___ = 2/4 <input type="text"></label><label>b) 1/4 + 1/16 + ___ = 2/4 <input type="text"></label></div>
+    <p><b>Reto de proporción:</b> a 100 pulsos por minuto, un pulso dura 60 ÷ 100 = 0,6 segundos. ¿Cuánto duran un compás y una frase de cuatro compases? ¿Y a 80 pulsos por minuto?</p>
+    <div class="campo"><label>Mis cálculos: <input type="text"></label></div>
+    <div class="caja yine"><b>En la plaza 3D:</b> en el tren del compás cada figura es un vagón de largo proporcional a su tiempo. El compás está completo cuando el tren cabe justo en el andén.</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Cuando el compás tiene tres</h2>
+    <p>El porro de esta guía va en 2/4. El vals va en <b>3/4</b>: tres negras por compás, o sea 12 casillas. El número de arriba dice cuántas negras caben.</p>
+    <table>
+      <tr><th>Figura</th><th>Casillas</th><th>Parte de un compás de 3/4</th></tr>
+      <tr><td>Blanca con puntillo</td><td>12</td><td>completo</td></tr>
+      <tr><td>Blanca</td><td>8</td><td>2/3</td></tr>
+      <tr><td>Negra</td><td>4</td><td>1/3</td></tr>
+      <tr><td>Corchea</td><td>2</td><td><input type="text" aria-label="Corchea en 3/4"></td></tr>
+    </table>
+    <p><b>Ejemplo resuelto:</b> una blanca deja libre una negra, porque 2/4 + 1/4 = 3/4.</p>
+    <div class="campo"><label>3/8 + ___ = 3/4 <input type="text"></label><label>1/4 + 1/8 + ___ = 3/4 <input type="text"></label></div>
+    <div class="campo"><label>¿Por qué una negra es la mitad de un compás de 2/4 y la tercera parte de uno de 3/4? <input type="text"></label></div>
+    <div class="caja yine"><b>Para practicar:</b> en La banda del desfile, el 3/4 llega en el nivel 8.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">4</span>Creo, compongo y reviso</h2>
+    <ol class="pasos">
+      <li><b>Decidan la intención:</b> celebración, calma, expectativa u otra. Escríbanla.</li>
+      <li><b>Diseñen cuatro compases</b> con una repetición reconocible y un contraste. Pueden repetir los compases 1 y 3 y variar el 4 como cierre.</li>
+      <li><b>Guarden A antes de cambiar</b> y revisen al menos una decisión después de escuchar.</li>
+      <li><b>Ensayen con palmas</b> sobre el porro de referencia, siguiendo su pulso.</li>
+      <li><b>Pónganle título</b> y descarguen el mapa rítmico.</li>
+    </ol>
+    <div class="campo"><label>¿Qué repetimos y dónde está el contraste? <input type="text"></label></div>
+    <div class="campo"><label>¿Qué cambió entre la primera versión y la final? <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2>Boceto de nuestro mapa rítmico</h2>
+    <p class="etiqueta">Ensáyenlo primero en la pista de baldosas de la plaza 3D.</p>
+    <div class="boceto">Dibuja aquí en la hoja impresa</div>
+    <div class="cartela">
+      <label>Título de la creación: <input type="text"></label>
+      <label>Intención: <input type="text"></label>
+      <label>Velocidad (pulsos por minuto): <input type="text"></label>
+    </div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">5</span>Socializo, compartimos la interpretación</h2>
+    <p>Presenten el título, interpreten su intervención con el porro de referencia y expliquen una decisión artística. Luego muestren una relación matemática que les ayudó a organizar el tiempo.</p>
+    <p>Un equipo escucha a otro y ofrece una observación concreta: «Reconocí la repetición cuando…» o «El contraste se sintió en…».</p>
+    <div class="campo"><label>Comentario que recibimos y ajuste que proponemos: <input type="text"></label></div>
+    <div class="caja mati"><b>Fibo, el que no se detiene:</b> pregunta a alguien de tu familia por un porro que recuerde: nombre, intérprete y ocasión en que se escucha. Si puedes hablar con un músico, muéstrale tu mapa y pregúntale qué ajustaría.</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Cómo reviso mi proceso</h2>
+    <table>
+      <tr><th>Criterio</th><th>Necesito apoyo</th><th>En proceso</th><th>Puedo explicarlo</th></tr>
+      <tr><td><b>Escucha</b></td><td>No distingo pulso y ritmo</td><td>Los distingo con ayuda</td><td>Explico cómo dialoga mi intervención con el porro</td></tr>
+      <tr><td><b>Decisión artística</b></td><td>No tengo una intención</td><td>Tengo una intención sin repetición o contraste</td><td>Explico una repetición, un contraste y su intención</td></tr>
+      <tr><td><b>Experimentación</b></td><td>No comparo versiones</td><td>Comparo sin justificar</td><td>Justifico un cambio después de escuchar</td></tr>
+      <tr><td><b>Matemática</b></td><td>Confundo casilla, pulso y compás</td><td>Los distingo con ayuda</td><td>Explico una equivalencia y una proporción con su unidad</td></tr>
+      <tr><td><b>Colaboración</b></td><td>No asumo roles</td><td>Asumo un rol</td><td>Participo en los roles y aporto una mejora</td></tr>
+    </table>
+  </article>
+</template>
+
+<script type="module">
+import { abrirLibro } from "./3d/libro.js";
+window.__guia = abrirLibro({ clave: "livima_porro_guia", slot: 5, piso: { color: "#5FD0CC", tinta: "#16696A" } });   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

@@ -1,0 +1,1584 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El compás del porro 3D, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script>
+  // el mapa, el pasaporte y los códigos QR abren el juego y la guía con #juego y #guia: cada uno tiene su propio lugar
+  if (location.hash === "#juego") location.replace("06-el-compas-del-porro-juego.html");
+  if (location.hash === "#guia") location.replace("06-el-compas-del-porro-guia.html");
+</script>
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/estacion.css">
+<link rel="stylesheet" href="3d/paneles.css">
+<style>
+  /* color del grado (8°, Yine) y estilos de los paneles: lo común está en 3d/estacion.css */
+  :root{ --acento:#1F8A8A; --acento-hondo:#16696A; }
+  .panel-po{gap:6px}
+  .capas{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  .capas button{border:1.5px solid var(--linea);border-radius:10px;background:#fff;padding:5px 6px;font-size:13px;min-height:52px;cursor:pointer;color:var(--marino);font-weight:700;line-height:1.15}
+  .capas.uno button{min-height:44px}
+  .capas button small{display:block;font-weight:500;color:var(--gris);font-size:11.5px}
+  .capas button[aria-pressed="true"]{background:var(--acento);border-color:var(--acento);color:#fff}
+  .capas button[aria-pressed="true"] small{color:#E2F1F0}
+  .lectura{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid var(--acento);border-radius:10px;padding:5px 10px;font-size:13.5px}
+  .lectura.ok{border-left-color:#4A9B2E} .lectura.no{border-left-color:#D9701A}
+  .lectura:empty{display:none}
+  .nombre{width:100%;min-height:36px;border:1.5px solid var(--linea);border-radius:8px;padding:2px 8px;font-size:16px;background:#fff;box-sizing:border-box}
+  .rejilla{display:grid;gap:3px;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:5px}
+  .fila-c{display:grid;grid-template-columns:22px repeat(4,1fr) 6px repeat(4,1fr);gap:3px;align-items:center}
+  .fila-c b{font-size:11px;color:var(--gris);text-align:center}
+  .celda{min-height:32px;border-radius:7px;border:1.5px solid #cfd8d6;background:#EEF1EC;font:700 16px system-ui;color:#53636a;cursor:pointer;padding:0;position:relative}
+  .celda small{position:absolute;left:3px;top:1px;font-size:8.5px;font-weight:500;color:#8a959b}
+  .celda[data-v="1"]{background:#206B78;border-color:#206B78;color:#fff}
+  .celda[data-v="2"]{background:#A84B14;border-color:#A84B14;color:#fff}
+  .celda[data-v="1"] small,.celda[data-v="2"] small{color:#ffffffaa}
+  .celda.suena{outline:3px solid #F7D774;outline-offset:1px}
+  .control{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:3px 10px}
+  .control label{font-size:12px;font-weight:700;color:var(--marino);display:flex;flex-direction:column;gap:1px}
+  .control input[type=range]{width:100%;accent-color:var(--acento);margin:0}
+  .control .chk{flex-direction:row;align-items:center;gap:5px;font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:4px}
+  .chips button{border:1.5px solid var(--linea);border-radius:999px;background:#fff;padding:3px 10px;font-size:12.5px;min-height:34px;cursor:pointer;color:var(--marino);font-weight:600}
+  .chips button:disabled{opacity:.45;cursor:default}
+  .chips button[aria-pressed="true"]{background:var(--acento);border-color:var(--acento);color:#fff}
+  .estado{margin:0;font-size:12.5px;color:#23303F;background:#ffffffee;border-radius:8px;padding:3px 8px}
+  .notas textarea{width:100%;box-sizing:border-box;border:1.5px solid var(--linea);border-radius:8px;padding:4px 8px;font:14px system-ui;min-height:52px;resize:vertical}
+  .notas label{font-size:12px;font-weight:700;color:var(--marino)}
+  .figuras{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+  .figuras button{border:1.5px solid var(--linea);border-radius:9px;background:#fff;padding:3px 4px;cursor:pointer;color:var(--marino);font-weight:700;font-size:12px;min-height:44px;line-height:1.1}
+  .figuras button span{display:block;font-size:17px}
+  .figuras button small{display:block;font-weight:500;color:var(--gris);font-size:11px}
+  .figuras button:disabled{opacity:.4;cursor:default}
+  .llevas{margin:0;font-size:13px;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:4px 10px}
+  .llevas.lleno{border-color:#7BC08F;background:#E6F4EA}
+  @media (max-width:759px){
+    .panel-po{gap:4px}
+    .capas button{min-height:46px;font-size:12px}
+    .celda{min-height:28px;font-size:14px}
+    .btn{min-height:40px;padding:4px 8px;font-size:13px}
+    .fila{gap:4px}
+    .fila .btn{flex:1 1 30%}
+    .chips button{min-height:30px;font-size:11.5px;padding:2px 8px}
+    .figuras button{min-height:40px}
+    .panel-po .lectura{display:none}   /* en celular ese texto sale en el globo de Yine */
+    .ocultar-celular{display:none}
+  }
+  @media (min-width:760px){
+    .panel-po{left:auto;right:max(12px,env(safe-area-inset-right,0px));transform:none;top:calc(60px + env(safe-area-inset-top,0px));bottom:auto;
+      width:370px;max-height:calc(100vh - 72px);overflow:auto;gap:6px}
+    .panel-po .fila{flex-direction:column;align-items:stretch;gap:6px}
+    .panel-po .btn{min-height:40px;font-size:14px;padding:6px 10px}
+  }
+  .ligera{position:fixed;inset:0;background:#F6D6B0;overflow:hidden}
+  .ligera canvas{position:absolute;display:block}
+  .ver-compas{display:none}
+  .celda[data-v="2"]{font-size:20px}
+  .vagones{display:flex;gap:4px;min-height:48px}
+  .vagones span{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:9px;color:#fff;font-weight:700;font-size:13px;line-height:1.05;min-width:0;transition:transform .08s}
+  .vagones span b{font-size:18px}
+  .vagones span.suena{transform:translateY(-3px) scale(1.05);outline:3px solid #F7D774}
+  .vagones span.hueco{background:#ffffffd9!important;border:2px dashed var(--linea);color:var(--gris)}
+  /* en la versión dibujada, cerrar un tablero muestra los lugares de la plaza */
+  #panelRecorrido.dibujo{left:12px!important;right:12px!important;width:auto!important;transform:none!important;pointer-events:auto!important}
+  #panelRecorrido.dibujo .fila{display:flex;height:auto!important;width:auto!important} #panelRecorrido.dibujo .btn{position:static;flex:1 1 40%;box-shadow:none}
+  @media (max-width:759px){
+    .ver-compas{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+    .ver-compas button{min-height:44px;border:1.5px solid var(--linea);border-radius:10px;background:#fff;color:var(--marino);font-weight:700;font-size:13px;line-height:1.15;padding:3px 2px;cursor:pointer}
+    .ver-compas button small{display:block;letter-spacing:1px;font-size:11px;color:var(--gris);white-space:nowrap}
+    .ver-compas button[aria-pressed="true"]{background:var(--acento);border-color:var(--acento);color:#fff}
+    .ver-compas button[aria-pressed="true"] small{color:#E2F1F0}
+    .fila-c{display:none}
+    .fila-c.a-la-vista{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+    .fila-c.a-la-vista b,.fila-c.a-la-vista>span{display:none}
+    .fila-c.a-la-vista .celda{min-height:48px;font-size:20px}
+    .celda[data-v="2"]{font-size:25px}
+    .celda small{font-size:11px;left:6px;top:3px}
+  }
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<script>
+  // al volver del juego o de la guía, el destello que se apaga es el mismo con el que se salió
+  { const desde = new URLSearchParams(location.search).get("desde"); if (desde === "juego") document.getElementById("velo").classList.add("arcade"); if (desde === "guia") document.getElementById("velo").classList.add("papel"); }
+</script>
+<script>
+  // si el 3D no arranca (navegador muy antiguo), no se queda la pantalla encendida: se ofrece la versión clásica
+  setTimeout(() => {
+    if (window.__listo) return;
+    document.getElementById("velo").classList.remove("on");
+    const p = document.createElement("p");
+    p.style.cssText = "position:fixed;inset:auto 16px 40% 16px;background:#fff;padding:16px;border-radius:12px;z-index:90;font:16px/1.4 system-ui";
+    p.innerHTML = 'Este navegador no pudo abrir la estación en 3D. <a href="?ligera=1">Abrir la vista ligera</a> o <a href="06-el-compas-del-porro.html">el simulador clásico</a>.';
+    document.body.append(p);
+  }, 15000);
+</script>
+<canvas id="mundo" aria-label="Plaza a la orilla del río Sinú con una pista de baldosas que se encienden y un bombo gigante, un kiosco de banda pelayera y una estación de tren del compás"></canvas>
+<div class="ligera" id="ligera" hidden></div>
+
+<header class="hud">
+  <a class="volver" href="index.html#g8" aria-label="Volver a la ronda">Volver<span class="largo">&nbsp;a la ronda</span></a>
+</header>
+
+<div class="globo" id="globo" role="status" hidden>
+  <p id="globoTexto"></p>
+  <button class="cerrar" id="globoCerrar" aria-label="Cerrar la pista">×</button>
+</div>
+<div class="aviso" id="aviso" role="alert" hidden></div>
+
+<!-- el kiosco de la banda: escuchar el porro real -->
+<div class="barra panel-po" id="panelBanda" hidden>
+  <div class="capas" role="group" aria-label="Capas del porro">
+    <button data-capa="golpe" aria-pressed="false">Solo el golpe<small>bombo y redoblante</small></button>
+    <button data-capa="melodia" aria-pressed="false">Solo la melodía<small>vientos de la banda</small></button>
+    <button data-capa="todo" aria-pressed="false">Todo junto<small>la mezcla completa</small></button>
+  </div>
+  <div class="capas uno" role="group" aria-label="Escuchar un instrumento">
+    <button data-toca="Bombo" aria-pressed="false">Bombo</button><button data-toca="Redoblante" aria-pressed="false">Redoblante</button><button data-toca="Platillos" aria-pressed="false">Platillos</button>
+    <button data-toca="Clarinete" aria-pressed="false">Clarinete</button><button data-toca="Trompeta" aria-pressed="false">Trompeta</button><button data-toca="Bombardino" aria-pressed="false">Bombardino</button>
+  </div>
+  <p class="estado" id="bandaEstado">Toca una capa o un instrumento. Empieza por «Todo junto».</p>
+  <p class="lectura" id="bandaMsg" aria-live="polite"></p>
+  <div class="fila">
+    <button class="btn principal" data-ir="pista">Crear mi intervención en la pista</button>
+    <button class="btn" data-ir="tren">Ir al tren del compás</button>
+  </div>
+</div>
+
+<!-- la pista de baldosas: el taller de creación -->
+<div class="barra panel-po" id="panelPista" hidden>
+  <input class="nombre ocultar-celular" id="pwTitulo" type="text" maxlength="65" placeholder="Título de la creación, ej: Una tarde de porro" aria-label="Título de la creación">
+  <div class="ver-compas" id="verCompas" role="group" aria-label="Compás que estás escribiendo"></div>
+  <div class="rejilla" id="rejilla" aria-label="Cuatro compases de ocho casillas: toca una casilla para cambiarla"></div>
+  <div class="control" id="controlTempo">
+    <label for="pwTempo">Velocidad de ensayo: <span><b id="pwTempoOut">100</b> pulsos por minuto</span><input type="range" id="pwTempo" min="60" max="170" step="5" value="100"></label>
+    <label class="chk"><input type="checkbox" id="pwPulso" checked> Pulso de apoyo</label>
+  </div>
+  <div class="chips" id="filaTocar">
+    <button id="pwTocar">▶ Escuchar</button>
+    <button id="pwRepetir">Repetir compás 1</button>
+    <button id="pwVaciar">Vaciar</button>
+    <button id="pwDeshacer" disabled>Deshacer</button>
+    <button id="pwGuardarA">Guardar A</button>
+    <button id="pwTocarA" disabled>Escuchar A</button>
+    <button id="pwRecuperarA" disabled>Recuperar A</button>
+  </div>
+  <p class="estado" id="pwEstado" role="status" aria-live="polite">Toca unas baldosas del primer compás: · espera, ● golpe, ★ golpe destacado.</p>
+  <p class="lectura" id="pwMate" aria-live="polite"></p>
+  <div class="notas ocultar-celular">
+    <label for="pwIntencion">¿Qué quieres expresar?</label>
+    <textarea id="pwIntencion" maxlength="500" placeholder="Quiero que se sienta… Para lograrlo, repetí… y cambié…"></textarea>
+    <label for="pwRevision">¿Qué cambiaste después de escuchar?</label>
+    <textarea id="pwRevision" maxlength="500" placeholder="Antes… Después… Lo cambié porque…"></textarea>
+  </div>
+  <div class="fila">
+    <button class="btn principal" id="pwMapa">Descargar el mapa rítmico</button>
+    <button class="btn" data-ir="banda">Escuchar el porro</button>
+  </div>
+</div>
+
+<!-- el tren del compás: figuras y dictado -->
+<div class="barra panel-po" id="panelTren" hidden>
+  <div class="chips" id="vias" role="group" aria-label="Vía"></div>
+  <div class="chips" id="niveles" role="group" aria-label="Nivel del dictado" hidden></div>
+  <div class="figuras" id="figuras"></div>
+  <div class="vagones" id="vagones" aria-hidden="true"></div>
+  <p class="llevas" id="llevas" aria-live="polite"></p>
+  <div class="chips">
+    <button id="trQuitar">Quitar el último vagón</button>
+    <button id="trVaciar">Vaciar la vía</button>
+    <button id="trEscuchar">▶ Escuchar el compás</button>
+    <button id="trFrase" class="solo-frase">▶ Escuchar la frase</button>
+    <button id="trGenerar" class="solo-dictado" hidden>Ritmo nuevo</button>
+    <button id="trMisterio" class="solo-dictado" hidden disabled>▶ Ritmo misterioso</button>
+    <button id="trComprobar" class="solo-dictado" hidden disabled>Comprobar</button>
+  </div>
+  <p class="estado" id="trProgreso"></p>
+  <p class="lectura" id="trMsg" aria-live="polite"></p>
+  <div class="fila">
+    <button class="btn principal" data-ir="pista">Ir a la pista de baldosas</button>
+  </div>
+</div>
+
+<!-- mundo libre: el estudiante es Yine -->
+<div class="barra" id="panelRecorrido" hidden>
+  <div class="fila">
+    <button class="btn" id="btnVista" aria-pressed="true">Ver con mis ojos</button>
+    <button class="btn" id="btnSalto" hidden>Saltar</button>
+    <button class="btn principal" id="btnAccion">Ir a la pista</button>
+  </div>
+  <div class="fila" id="lugaresDibujo" hidden>
+    <button class="btn principal" data-ir="pista">Crear en la pista</button>
+    <button class="btn" data-ir="banda">Escuchar a la banda</button>
+    <button class="btn" data-ir="tren">Armar el tren</button>
+    <a class="btn" href="06-el-compas-del-porro-juego.html">Ir al juego</a>
+    <a class="btn" href="06-el-compas-del-porro-guia.html">Abrir la guía</a>
+  </div>
+</div>
+
+<noscript><p style="padding:80px 16px">Esta estación necesita JavaScript. Abre la versión clásica: 06-el-compas-del-porro.html</p></noscript>
+
+<script type="module">
+import { THREE, hayWebGL, almacen, crearMundo, construirRonda, pisoDeParada, ALTO_PISO_PARADA, crearPortal, personajes, crearRecorrido } from "./3d/livima3d.js";
+import { texturaLetrero, conLuz, totemDeParada } from "./3d/piezas.js";
+import { crearRincon, crearCruce, rumboHacia } from "./3d/rincon.js";
+import { latir, crearMision, porEtapas } from "./3d/mision.js";
+import { HORAS, crearImagen, crearHalos } from "./3d/atmosfera.js";
+import { crearCalidad } from "./3d/calidad.js";
+import { materia, relieveDe, segunColor } from "./3d/materiales.js";
+import { azarFijo, variar, repetir, sembrarPalmas, ponerPiedras, ponerTaburetes, colgarBanderines } from "./3d/repetidos.js";
+import { botonConDosDedos, avisar, cabeza, crearPaneles, despejarVista, crearAjustes, ofrecerDibujada, recuerdaDibujada, abrirVersion } from "./3d/paneles.js";
+import { contexto as abrirAudio, despertar, reproductor, grabar, avisoSilencio } from "./3d/sonido.js";
+import { crearFisica } from "./3d/fisica.js";
+import { crearAcceso, pieEnTerreno } from "./3d/accesos.js";
+import { mergeGeometries as unir } from "./3d/three.addons.min.js";
+
+const $ = id => document.getElementById(id);
+const NAVY = "#1B3A6B", TEAL = "#1F8A8A", TEAL_CLARO = "#5FD0CC", TEAL_HONDO = "#16696A", NARANJA = "#D9701A", MORADO = "#6B3FA0", VERDE = "#4A9B2E";
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const coma = (v, d = 2) => v.toFixed(d).replace(".", ",");
+
+/* ---------- el sonido: el audio del porro está en 3d/porro-audio.js y se carga la primera vez que algo suena ---------- */
+let ac = null, AUDIO = null, bufNormal = null, bufAcento = null;
+const contexto = () => (ac = abrirAudio());
+async function despertarAudio() { ac = abrirAudio(); if (await despertar()) return true; avisar("El navegador no dejó sonar. Toca otra vez y revisa que el volumen de multimedia esté arriba."); return false; }
+const aBytes = b64 => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+async function cargarAudio() {
+  if (!AUDIO) AUDIO = await import("./3d/porro-audio.js");
+  if (!bufNormal) {
+    const decodificar = s => contexto().decodeAudioData(aBytes(s).buffer);
+    [bufNormal, bufAcento] = await Promise.all([decodificar(AUDIO.GOLPES.normal), decodificar(AUDIO.GOLPES.acento)]);
+  }
+}
+const fuentes = [];
+function golpe(t, acento, volumen) {
+  const s = contexto().createBufferSource(), g = ac.createGain(); s.buffer = acento ? bufAcento : bufNormal; g.gain.value = volumen ?? (acento ? 0.9 : 0.6);
+  s.connect(g); g.connect(ac.destination); s.start(t); fuentes.push(s);
+}
+function clic(t, acento) {
+  const o = contexto().createOscillator(), g = ac.createGain(); o.frequency.value = acento ? 880 : 660;
+  g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.055); fuentes.push(o);
+}
+function callarTodo() { fuentes.splice(0).forEach(s => { try { s.stop(); } catch (e) { /* ya había terminado */ } }); }
+
+/* ---------- el taller de la pista: las mismas reglas del simulador clásico ---------- */
+const SIMBOLOS = ["·", "●", "★"], NOMBRES = ["sin nuevo golpe", "golpe", "golpe destacado"];
+const TEMPO_MIN = 60, TEMPO_MAX = 170;
+let rejilla = Array.from({ length: 4 }, () => Array(8).fill(0)), versionA = null, deshacer = [];
+let tempo = 100, conPulso = true, titulo = "", intencion = "", revision = "";
+/* ---------- el tren: figuras en unidades de corchea (2/4 = 4 corcheas) ---------- */
+const COMPAS = 4;
+const FIGURAS = [
+  { id: "blanca", nombre: "Blanca", u: 4, frac: "1/2", ic: "○", color: VERDE },
+  { id: "negra", nombre: "Negra", u: 2, frac: "1/4", ic: "♩", color: NARANJA },
+  { id: "corchea", nombre: "Corchea", u: 1, frac: "1/8", ic: "♪", color: TEAL },
+  { id: "semicorchea", nombre: "Semicorchea", u: 0.5, frac: "1/16", ic: "♬", color: "#146356" },
+  { id: "puntillo", nombre: "Negra con puntillo", u: 3, frac: "3/8", ic: "♩·", color: MORADO },
+  { id: "silencio", nombre: "Silencio", u: 2, frac: "1/4", ic: "▬", color: "#8A8F98", silencio: true }
+];
+const FIG = Object.fromEntries(FIGURAS.map(f => [f.id, f]));
+// el dictado usa las mismas figuras; los niveles son los del clásico
+const NIVELES = [
+  { nombre: "Fácil", pool: ["blanca", "negra"], min: 1, max: 2, requiere: [] },
+  { nombre: "Medio", pool: ["negra", "corchea"], min: 2, max: 4, requiere: [] },
+  { nombre: "Difícil", pool: ["negra", "corchea", "semicorchea", "silencio"], min: 4, max: 6, requiere: ["semicorchea"] }
+];
+const CORCHEA_S = 0.176;   // una corchea del porro real dura 0,176 s (unos 170 pulsos por minuto)
+let compases = [[], [], [], []], via = 0, nivel = 0, misterio = null, dictado = [], aciertos = [0, 0, 0], insignia = false;   // via 4 = dictado
+const unidades = tren => tren.reduce((s, id) => s + FIG[id].u, 0);
+const mcd = (a, b) => b ? mcd(b, a % b) : a;
+const fraccion = u => { const n = Math.round(u * 2), d = 16, m = mcd(n, d); return n ? (n / m) + "/" + (d / m) : "0"; };   // u corcheas = 2u/16 de redonda
+const trenActual = () => via === 4 ? dictado : compases[via];
+function generarRitmo(nv) {
+  const pool = nv.pool.map(id => FIG[id]);
+  for (let intento = 0; intento < 400; intento++) {
+    const combo = []; let suma = 0;
+    while (suma < COMPAS && combo.length < nv.max) {
+      const opciones = pool.filter(f => f.u <= COMPAS - suma); if (!opciones.length) break;
+      const elegido = combo.length === nv.max - 1 ? opciones.find(f => f.u === COMPAS - suma) : opciones[Math.floor(Math.random() * opciones.length)];
+      if (!elegido) break; combo.push(elegido.id); suma += elegido.u;
+    }
+    if (suma === COMPAS && combo.length >= nv.min && combo.some(id => !FIG[id].silencio) && nv.requiere.every(id => combo.includes(id))) return combo;
+  }
+  return ["negra", "negra"];
+}
+
+/* ---------- guardar y recuperar ---------- */
+const guardado = almacen("livima_porro3d");
+let yaAvisado = false, guardarTimer = 0;
+const guardarYa = () => guardado.guardar({ rejilla, versionA, tempo, conPulso, titulo, intencion, revision, compases, aciertos, insignia });
+function guardar() {
+  clearTimeout(guardarTimer);
+  guardarTimer = setTimeout(() => {
+    const ok = guardarYa();
+    if (!ok && !yaAvisado) { yaAvisado = true; avisar("Este navegador no deja guardar: lo que hagas sigue aquí, pero se perderá si cierras la página."); }
+  }, 250);
+}
+const rejillaValida = g => Array.isArray(g) && g.length === 4 && g.every(r => Array.isArray(r) && r.length === 8 && r.every(v => v === 0 || v === 1 || v === 2));
+const tempoValido = t => Number.isFinite(t) && t >= TEMPO_MIN && t <= TEMPO_MAX;
+function recuperar() {
+  const p = guardado.leer();
+  if (!p) return false;
+  if (rejillaValida(p.rejilla)) rejilla = p.rejilla;
+  if (p.versionA && rejillaValida(p.versionA.rejilla) && tempoValido(p.versionA.tempo)) versionA = p.versionA;
+  if (tempoValido(p.tempo)) tempo = p.tempo;
+  conPulso = p.conPulso !== false;
+  if (typeof p.titulo === "string") titulo = p.titulo.slice(0, 65);
+  if (typeof p.intencion === "string") intencion = p.intencion.slice(0, 500);
+  if (typeof p.revision === "string") revision = p.revision.slice(0, 500);
+  if (Array.isArray(p.compases) && p.compases.length === 4) compases = p.compases.map(t => Array.isArray(t) && t.every(id => id in FIG) && unidades(t) <= COMPAS ? t : []);
+  if (Array.isArray(p.aciertos) && p.aciertos.length === 3) aciertos = p.aciertos.map(n => Number.isInteger(n) && n >= 0 ? n : 0);
+  insignia = p.insignia === true;
+  return true;
+}
+
+/* ---------- mensajes de Yine y avisos ---------- */
+let globoTimer = 0;
+function decirYine(html, { segundos = 0 } = {}) {
+  $("globoTexto").innerHTML = html; $("globo").hidden = false;
+  clearTimeout(globoTimer); if (segundos) globoTimer = setTimeout(() => { $("globo").hidden = true; }, segundos * 1000);
+}
+$("globoCerrar").onclick = () => { $("globo").hidden = true; };
+const panelAlLado = () => matchMedia("(min-width: 760px)").matches;   // en pantalla ancha el mensaje se lee dentro del tablero
+function mensaje(id, texto, ok, segundos = 9) {
+  const el = $(id); el.innerHTML = texto; el.className = "lectura" + (texto ? (ok ? " ok" : " no") : "");
+  if (texto && !panelAlLado()) decirYine(texto, { segundos });
+}
+
+/* ---------- la banda: las tres capas del porro real ---------- */
+const NEGRA_PORRO = CORCHEA_S * 2;
+let capa = null, audioCapa = null;
+const sonCapa = {};
+async function prepararCapas() { if (!AUDIO) AUDIO = await import("./3d/porro-audio.js"); for (const id in AUDIO.PISTAS) if (!sonCapa[id]) sonCapa[id] = reproductor(new Blob([aBytes(AUDIO.PISTAS[id])], { type: "audio/mpeg" })); }
+async function tocarCapa(id) {
+  if (capa === id) { pararCapa(); $("bandaEstado").textContent = "Pausa. Toca otra capa o la misma para empezar de nuevo."; return; }
+  pararCapa(); pararPista(); pararTren(); callarInstrumento(); const este = pedido;
+  try {
+    if (!sonCapa[id]) { $("bandaEstado").textContent = "Preparando el sonido…"; await prepararCapas(); if (este !== pedido) return; }
+    const a = sonCapa[id]; a.currentTime = 0; const suena = a.play(); audioCapa = a; capa = id; pintarCapas(); await suena; if (audioCapa !== a) return;   // ya listo, play() va en el mismo toque
+    a.onended = () => { pararCapa(); $("bandaEstado").textContent = "Terminó. ¿Lograste marcar el pulso con el pie?"; };
+    $("bandaEstado").textContent = { golpe: "Suena solo el golpe: bombo y redoblante.", melodia: "Suena solo la melodía: los vientos de la banda.", todo: "Suena todo junto: la banda completa." }[id] + " Toca otra vez para pausar.";
+  } catch (error) { if (error.name === "AbortError") return; console.error("La capa no sonó:", error); pararCapa(); $("bandaEstado").textContent = "No se pudo reproducir. Revisa el volumen del equipo y vuelve a tocar la capa."; }
+}
+function pararCapa() { if (audioCapa) { audioCapa.onended = null; audioCapa.pause(); } audioCapa = null; capa = null; pintarCapas(); }
+
+/* ---------- cada instrumento suena solo: dos compases de 2/4 con su figura. Son sonidos hechos por código, no grabaciones ---------- */
+// notas: [corchea en que empieza, cuántas corcheas dura, frecuencia]
+const COMPAS_DE = {
+  Bombo: { notas: [[0, 2], [2, 2]], cuenta: "dos negras: 1/4 + 1/4 = 2/4" },
+  Redoblante: { notas: [[0, 1], [1, 1], [2, 1], [3, 1]], cuenta: "cuatro corcheas: 4 × 1/8 = 2/4" },
+  Platillos: { notas: [[1, 1], [3, 1]], cuenta: "silencio y golpe, dos veces: 1/8 + 1/8 + 1/8 + 1/8 = 2/4" },
+  Clarinete: { notas: [466, 523, 587, 698, 587, 523, 466, 440].map((f, k) => [k / 2, 0.5, f]), cuenta: "ocho semicorcheas: 8 × 1/16 = 2/4" },
+  Trompeta: { notas: [[0, 2, 466], [2, 1, 587], [3, 1, 523]], cuenta: "una negra y dos corcheas: 1/4 + 1/8 + 1/8 = 2/4" },
+  Bombardino: { notas: [[0, 4, 116.5]], cuenta: "una blanca: 1/2 = 2/4" }
+};
+const VUELTAS_COMPAS = 2, COLA_S = 0.7; let pedido = 0, instrumentoSuena = null;   // instrumentoSuena: { nombre, tiempos, audio }
+function ruidoBlanco(c) { const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0), s = c.createBufferSource(); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; s.buffer = b; return s; }
+// una nota en el contexto c. Los graves llevan armónicos: el parlante de un celular no alcanza a sonar por debajo de unos 200 Hz
+function nota(c, nombre, t, dur, hz) {
+  const salida = (g0, cae) => { const g = c.createGain(); g.connect(c.destination); g.gain.setValueAtTime(g0, t); g.gain.exponentialRampToValueAtTime(0.001, t + cae); return g; }, sonar = (f, hasta) => { f.start(t); f.stop(hasta); };
+  if (nombre === "Bombo") {
+    for (const [de, a, v, cae] of [[150, 58, 0.9, 0.5], [320, 140, 0.55, 0.24], [620, 260, 0.25, 0.1]]) { const o = c.createOscillator(); o.frequency.setValueAtTime(de, t); o.frequency.exponentialRampToValueAtTime(a, t + 0.11); o.connect(salida(v, cae)); sonar(o, t + cae); }
+    const r = ruidoBlanco(c), f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1100; r.connect(f); f.connect(salida(0.6, 0.05)); sonar(r, t + 0.06); return;
+  }
+  if (nombre === "Platillos") { const r = ruidoBlanco(c), f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 4200; r.connect(f); f.connect(salida(0.6, 0.55)); sonar(r, t + 0.56); return; }
+  // los vientos: una onda rica que se abre con el soplo
+  const f = c.createBiquadFilter(), g = c.createGain(), fin = t + dur * 0.92, pico = 0.3; f.type = "lowpass"; f.Q.value = 0.8;
+  f.frequency.setValueAtTime(hz * 1.5, t); f.frequency.linearRampToValueAtTime(hz * { Clarinete: 4.5, Trompeta: 7, Bombardino: 9 }[nombre], t + 0.06); f.connect(g); g.connect(c.destination);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(pico, t + 0.03); g.gain.setValueAtTime(pico * 0.85, Math.max(t + 0.031, fin - 0.05)); g.gain.linearRampToValueAtTime(0.0001, fin);
+  for (const desafina of nombre === "Clarinete" ? [0] : [-4, 4]) { const o = c.createOscillator(); o.type = nombre === "Clarinete" ? "square" : "sawtooth"; o.frequency.value = hz; o.detune.value = desafina; o.connect(f); sonar(o, fin + 0.02); }
+}
+const sonInstrumento = {}; let avisoDado = false;
+function tiemposDe(nombre) { const l = []; for (let v = 0; v < VUELTAS_COMPAS; v++) for (const [ini, dur, hz] of COMPAS_DE[nombre].notas) l.push([(v * 4 + ini) * CORCHEA_S, dur * CORCHEA_S, hz, ini === 0]); return l; }
+// cada instrumento se deja grabado de antemano: así el toque solo tiene que darle reproducir
+async function prepararInstrumento(nombre) {
+  if (!sonInstrumento[nombre]) sonInstrumento[nombre] = await grabar(VUELTAS_COMPAS * 4 * CORCHEA_S + COLA_S, async c => {
+    let normal, acento; if (nombre === "Redoblante") { if (!AUDIO) AUDIO = await import("./3d/porro-audio.js"); const d = x => new Promise((si, no) => { const r = c.decodeAudioData(aBytes(x).buffer, si, no); if (r) r.then(si, no); }); [normal, acento] = [await d(AUDIO.GOLPES.normal), await d(AUDIO.GOLPES.acento)]; }
+    for (const [t, dur, hz, fuerte] of tiemposDe(nombre)) if (normal) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = fuerte ? acento : normal; g.gain.value = fuerte ? 0.9 : 0.6; s.connect(g); g.connect(c.destination); s.start(t); } else nota(c, nombre, t, dur, hz);
+  });
+  return sonInstrumento[nombre];
+}
+async function prepararSonidos() { try { for (const n in COMPAS_DE) await prepararInstrumento(n); await prepararCapas(); } catch (error) { console.error("Los sonidos se preparan al tocarlos:", error); } }
+setTimeout(prepararSonidos, 1500);
+function callarInstrumento() { pedido++; if (instrumentoSuena) { const a = instrumentoSuena.audio; instrumentoSuena = null; a.onended = null; a.pause(); pintarInstrumentos(); } }
+async function tocarInstrumento(nombre) {
+  const repite = instrumentoSuena && instrumentoSuena.nombre === nombre; pararCapa(); pararPista(); pararTren(); callarInstrumento(); if (repite) return;
+  const este = pedido, dice = `${nombre}: ${COMPAS_DE[nombre].cuenta}.`;   // si mientras se prepara se toca otra cosa, manda lo último
+  if (!avisoDado && avisoSilencio()) { avisoDado = true; avisar(avisoSilencio().trim(), 9); }
+  try {
+    if (!sonInstrumento[nombre]) { await prepararInstrumento(nombre); if (este !== pedido) return; }
+    const a = sonInstrumento[nombre]; a.currentTime = 0; const suena = a.play(); instrumentoSuena = { nombre, tiempos: tiemposDe(nombre).map(q => q[0]), audio: a }; pintarInstrumentos(); await suena;
+    a.onended = () => { if (instrumentoSuena && instrumentoSuena.audio === a) { instrumentoSuena = null; pintarInstrumentos(); } };
+    if (vista === "banda") $("bandaEstado").textContent = dice; else avisar(dice, 6);
+  } catch (error) { if (error.name === "AbortError") return; console.error("El instrumento no sonó:", error); instrumentoSuena = null; pintarInstrumentos(); const no = "El navegador no dejó sonar. Toca otra vez y revisa el volumen de multimedia."; if (vista === "banda") $("bandaEstado").textContent = no; else avisar(no); }
+}
+function pintarInstrumentos() { document.querySelectorAll("[data-toca]").forEach(b => b.setAttribute("aria-pressed", String(!!instrumentoSuena && instrumentoSuena.nombre === b.dataset.toca))); if (usarLigera) dibujarLigera(); }
+document.querySelectorAll("[data-toca]").forEach(b => { b.onclick = () => tocarInstrumento(b.dataset.toca); });
+function pintarCapas() { document.querySelectorAll("[data-capa]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.capa === capa))); if (usarLigera) dibujarLigera(); }
+document.querySelectorAll("[data-capa]").forEach(b => b.onclick = () => tocarCapa(b.dataset.capa));
+
+/* ---------- la pista: panel ---------- */
+// en el celular se escribe un compás a la vez, con casillas grandes; al sonar, la vista sigue al compás que suena
+let compasVisto = 0;
+function pintarCompases() {
+  $("verCompas").replaceChildren(...rejilla.map((f, i) => {
+    const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", String(i === compasVisto)); b.setAttribute("aria-label", `Compás ${i + 1}, ${f.filter(Boolean).length} golpes`);
+    b.innerHTML = `Compás ${i + 1}<small>${f.map(v => SIMBOLOS[v]).join("")}</small>`; b.onclick = () => verCompas(i); return b;
+  }));
+  document.querySelectorAll(".fila-c").forEach((f, i) => f.classList.toggle("a-la-vista", i === compasVisto));
+}
+function verCompas(i) { if (i === compasVisto) return; compasVisto = i; pintarCompases(); }
+function pintarRejilla() {
+  const r = $("rejilla"); r.replaceChildren();
+  rejilla.forEach((fila, i) => {
+    const f = document.createElement("div"); f.className = "fila-c";
+    const b = document.createElement("b"); b.textContent = i + 1; b.title = "Compás " + (i + 1); f.append(b);
+    fila.forEach((v, j) => {
+      if (j === 4) f.append(document.createElement("span"));
+      const c = document.createElement("button"); c.className = "celda"; c.dataset.v = v; c.dataset.i = i; c.dataset.j = j;
+      c.innerHTML = SIMBOLOS[v] + "<small>" + (j + 1) + "</small>";
+      c.setAttribute("aria-label", `Compás ${i + 1}, casilla ${j + 1}: ${NOMBRES[v]}. Cambiar a ${NOMBRES[(v + 1) % 3]}`);
+      c.onclick = () => cambiarCasilla(i, j);
+      f.append(c);
+    });
+    r.append(f);
+  });
+  pintarCompases();
+}
+function recordar() { deshacer.push(JSON.stringify({ rejilla, tempo })); if (deshacer.length > 30) deshacer.shift(); }
+function cambiarCasilla(i, j) {
+  pararPista(); recordar(); rejilla[i][j] = (rejilla[i][j] + 1) % 3;
+  compasVisto = i; pintarPista();
+  estadoPista(rejilla[i][j] ? `${NOMBRES[rejilla[i][j]].replace(/^./, s => s.toUpperCase())}: entra cuando han pasado ${j}/8 del compás${j === 0 ? ", justo al empezar" : j === 4 ? ", o sea la mitad: el segundo pulso" : ""}.` : `La casilla ${j + 1} espera: 1/8 del compás en silencio.`);
+  const c = $("rejilla").querySelector(`[data-i="${i}"][data-j="${j}"]`); if (c) c.focus();
+}
+function explicarPista() {
+  const golpes = rejilla.map(f => f.filter(Boolean).length), pulso = 60 / tempo;
+  let t = golpes.map((g, i) => `Compás ${i + 1}: <b>${g}/8</b>`).join(" · ") + ".";
+  t += ` A ${tempo} pulsos por minuto un pulso dura 60 ÷ ${tempo} = ${coma(pulso)} s; un compás de dos pulsos, ${coma(2 * pulso)} s; la frase de cuatro compases, ${coma(8 * pulso)} s.`;
+  t += " Una casilla es 1/8 del compás, o sea 1/16 de redonda: el compás completo es 8/16 = 2/4.";
+  return t;
+}
+function pintarPista() {
+  pintarRejilla();
+  $("pwTempoOut").textContent = tempo; $("pwTempo").value = tempo; $("pwPulso").checked = conPulso;
+  $("pwDeshacer").disabled = !deshacer.length; $("pwTocarA").disabled = !versionA; $("pwRecuperarA").disabled = !versionA;
+  $("pwMate").innerHTML = explicarPista(); $("pwMate").className = "lectura";
+  armarBaldosas(); if (usarLigera) dibujarLigera(); guardar();
+}
+$("pwTempo").addEventListener("input", () => { pararPista(); tempo = +$("pwTempo").value; pintarPista(); });
+$("pwPulso").addEventListener("change", () => { pararPista(); conPulso = $("pwPulso").checked; guardar(); });
+$("pwRepetir").onclick = () => { pararPista(); recordar(); rejilla = Array.from({ length: 4 }, () => rejilla[0].slice()); pintarPista(); estadoPista("El compás 1 se repite en los cuatro. Ahora varía uno para crear contraste."); };
+$("pwVaciar").onclick = () => { pararPista(); recordar(); rejilla = Array.from({ length: 4 }, () => Array(8).fill(0)); pintarPista(); estadoPista("Pista vacía. Puedes recuperarla con Deshacer."); };
+$("pwDeshacer").onclick = () => { if (!deshacer.length) return; pararPista(); ({ rejilla, tempo } = JSON.parse(deshacer.pop())); pintarPista(); estadoPista("Cambio deshecho."); };
+$("pwGuardarA").onclick = () => { versionA = { rejilla: rejilla.map(f => f.slice()), tempo }; pintarPista(); estadoPista("Versión A guardada. Cambia la pista y compara las dos."); };
+$("pwRecuperarA").onclick = () => { if (!versionA) return; pararPista(); recordar(); rejilla = versionA.rejilla.map(f => f.slice()); tempo = versionA.tempo; pintarPista(); estadoPista("Recuperaste A en la pista."); };
+["pwTitulo", "pwIntencion", "pwRevision"].forEach(id => $(id).addEventListener("input", () => { titulo = $("pwTitulo").value; intencion = $("pwIntencion").value; revision = $("pwRevision").value; guardar(); }));
+function estadoPista(t) { $("pwEstado").textContent = t; }
+
+/* ---------- la pista: reproducción con los golpes reales del redoblante ---------- */
+let reproduccion = null;   // { inicio, entrada, paso, rejilla, etiqueta, ultimo }
+async function tocarPista(g, t, etiqueta) {
+  callarInstrumento(); despertarAudio();
+  pararPista(); pararCapa(); pararTren();
+  estadoPista("Preparando el sonido…");
+  try { await cargarAudio(); } catch (e) { estadoPista("No se pudo iniciar el audio. Revisa el volumen del equipo y vuelve a tocar Escuchar."); return; }
+  const pulso = 60 / t, paso = pulso / 4, inicio = contexto().currentTime + 0.12, entrada = inicio + pulso * 2;
+  clic(inicio, true); clic(inicio + pulso, false);
+  g.forEach((fila, i) => fila.forEach((v, j) => { const tt = entrada + (i * 8 + j) * paso; if (conPulso && j % 4 === 0) clic(tt, j === 0); if (v) golpe(tt, v === 2); }));
+  reproduccion = { inicio, entrada, paso, pulso, rejilla: g, etiqueta, ultimo: -1, fin: entrada + paso * 32 };
+  $("pwTocar").textContent = "■ Detener";
+}
+function pararPista() {
+  if (!reproduccion) return;
+  reproduccion = null; callarTodo(); $("pwTocar").textContent = "▶ Escuchar";
+  document.querySelectorAll(".celda.suena").forEach(c => c.classList.remove("suena")); luzBaldosa(-1);
+}
+$("pwTocar").onclick = () => { if (reproduccion) { pararPista(); estadoPista("Reproducción detenida."); } else tocarPista(rejilla.map(f => f.slice()), tempo, "tu creación"); };
+$("pwTocarA").onclick = () => { if (versionA) tocarPista(versionA.rejilla, versionA.tempo, "la versión A"); };
+// cada cuadro: qué casilla está sonando, para encenderla en el panel y en la pista
+function seguirPista() {
+  if (!reproduccion) return;
+  const r = reproduccion, ahora = ac.currentTime;
+  if (ahora < r.entrada) { estadoPista("Entrada: " + (ahora < r.inicio + r.pulso ? "1" : "2") + "…"); return; }
+  if (ahora >= r.fin) { pararPista(); estadoPista("Escucha terminada. ¿Qué repetirías y qué cambiarías?"); return; }
+  const k = Math.floor((ahora - r.entrada) / r.paso);
+  if (k === r.ultimo) return;
+  r.ultimo = k;
+  const i = Math.floor(k / 8), j = k % 8;
+  document.querySelectorAll(".celda.suena").forEach(c => c.classList.remove("suena")); verCompas(i);
+  if (r.etiqueta !== "la versión A") { const c = $("rejilla").querySelector(`[data-i="${i}"][data-j="${j}"]`); if (c) c.classList.add("suena"); }
+  estadoPista(`Escuchando ${r.etiqueta}: compás ${i + 1}, pulso ${j < 4 ? 1 : 2}. Van ${j}/8 del compás.`);
+  luzBaldosa(k, r.rejilla[i][j], j % 4 === 0);
+}
+
+/* ---------- el mapa rítmico para descargar: el mismo del clásico ---------- */
+$("pwMapa").onclick = () => {
+  const cv = document.createElement("canvas"); cv.width = 1200; cv.height = 1400; const c = cv.getContext("2d");
+  c.fillStyle = "#fffaf0"; c.fillRect(0, 0, 1200, 1400);
+  [VERDE, TEAL, NAVY, NARANJA, MORADO].forEach((col, i) => { c.fillStyle = col; c.fillRect(i * 240, 0, 240, 12); });
+  c.fillStyle = NAVY; c.font = "bold 24px sans-serif"; c.fillText("LIVIMA, 8°, EL COMPÁS DEL PORRO", 50, 58);
+  c.font = "bold 32px Georgia"; c.fillText(titulo || "Mi intervención para el porro", 50, 108, 1100);
+  c.font = "18px sans-serif"; c.fillText(`4 compases de 2/4, ${tempo} pulsos por minuto.   ● golpe   ★ destacado   · sin nuevo golpe`, 50, 148);
+  rejilla.forEach((r, i) => {
+    c.fillStyle = NAVY; c.font = "bold 18px sans-serif"; c.fillText("Compás " + (i + 1), 50, 213 + i * 105);
+    r.forEach((v, j) => {
+      const x = 200 + j * 112 + (j >= 4 ? 14 : 0), y = 178 + i * 105;
+      c.fillStyle = v === 2 ? "#a84b14" : v === 1 ? "#206b78" : "#e8eae5"; c.fillRect(x, y, 100, 64);
+      c.fillStyle = v ? "#fff" : "#53636a"; c.font = "28px sans-serif"; c.fillText(SIMBOLOS[v], x + 38, y + 42); c.font = "14px sans-serif"; c.fillText(String(j + 1), x + 8, y + 20);
+    });
+    c.fillStyle = NAVY; c.font = "15px sans-serif"; c.fillText("Casillas con golpe: " + r.filter(Boolean).length + "/8.  8/16 de redonda = 2/4", 200, 263 + i * 105);
+  });
+  c.font = "17px sans-serif"; c.fillStyle = NAVY; c.fillText("1 casilla = 1/8 del compás = 1/16 de redonda. Los símbolos indican dónde empieza cada golpe.", 50, 628);
+  let y = 680;
+  const bloque = (etq, txt) => {
+    c.font = "bold 19px sans-serif"; c.fillText(etq, 50, y); y += 28; c.font = "18px sans-serif"; let linea = "";
+    for (const p of (txt || "Sin registrar.").split(/\s+/)) { if (c.measureText(linea + p).width > 1080) { c.fillText(linea, 50, y); y += 25; linea = ""; } linea += p + " "; if (y > 1300) break; }
+    c.fillText(linea, 50, y); y += 45;
+  };
+  bloque("Intención artística", intencion.slice(0, 500)); bloque("Revisión después de escuchar", revision.slice(0, 500));
+  c.fillStyle = "#9FB3D1"; c.font = "italic 17px Georgia"; c.textAlign = "center"; c.fillText("\"Matemáticas que se ven, arte que se piensa\"", 600, 1370);
+  const a = document.createElement("a"); a.download = "mi-mapa-ritmico-porro.png"; a.href = cv.toDataURL("image/png"); a.click();
+  estadoPista("Mapa descargado con tu título, la pista, la intención y la revisión.");
+};
+
+/* ---------- el tren: panel ---------- */
+function pintarVias() {
+  $("vias").replaceChildren(...["Compás 1", "Compás 2", "Compás 3", "Compás 4", "Dictado"].map((t, k) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = t + (k < 4 && unidades(compases[k]) === COMPAS ? " ✓" : "");
+    b.setAttribute("aria-pressed", String(k === via)); b.onclick = () => { via = k; pararTren(); pintarTren(); }; return b;
+  }));
+  $("niveles").hidden = via !== 4;
+  $("niveles").replaceChildren(...NIVELES.map((n, k) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = n.nombre; b.setAttribute("aria-pressed", String(k === nivel));
+    b.onclick = () => { nivel = k; misterio = null; dictado = []; pintarTren(); mensaje("trMsg", "", true); }; return b;
+  }));
+}
+function pintarFiguras() {
+  const t = trenActual(), resta = COMPAS - unidades(t), pool = via === 4 ? NIVELES[nivel].pool : FIGURAS.map(f => f.id);
+  $("figuras").replaceChildren(...pool.map(id => {
+    const f = FIG[id], b = document.createElement("button"); b.type = "button"; b.disabled = f.u > resta + 1e-9 || (via === 4 && !misterio);
+    b.innerHTML = `<span style="color:${f.color}">${f.ic}</span>${f.nombre}<small>${f.frac}</small>`;
+    b.setAttribute("aria-label", `Agregar vagón: ${f.nombre}, ${f.frac} de redonda`);
+    b.onclick = () => { trenActual().push(id); pararTren(); pintarTren(); if (unidades(trenActual()) === COMPAS && via < 4) revisarInsignia(); };
+    return b;
+  }));
+}
+// los vagones en el tablero: cada uno ocupa lo que dura, dice su fracción y se enciende mientras suena
+function pintarVagones() {
+  const t = trenActual(), falta = COMPAS - unidades(t);
+  $("vagones").replaceChildren(...t.map(id => { const f = FIG[id], s = document.createElement("span"); s.style.cssText = `flex:${f.u} 1 0;background:${f.color}`; s.innerHTML = `<b>${f.ic}</b>${f.frac}`; return s; }),
+    ...(falta > 0 ? [(() => { const s = document.createElement("span"); s.className = "hueco"; s.style.flex = `${falta} 1 0`; s.textContent = `falta ${fraccion(falta)}`; return s; })()] : []));
+}
+let vagonSonando = "";
+function seguirVagones() {
+  if (!trenSonando || !ac) { if (vagonSonando) { vagonSonando = ""; document.querySelectorAll("#vagones .suena").forEach(s => s.classList.remove("suena")); } return; }
+  requestAnimationFrame(seguirVagones);
+  const ahora = ac.currentTime, ev = trenSonando.tiempos.filter(([t]) => t <= ahora).pop(); if (!ev) return;
+  const [, k, v] = ev, clave = v + ":" + k; if (clave === vagonSonando) return; vagonSonando = clave;
+  if (usarLigera) dibujarLigera();
+  if (v >= 0 && v !== via && via < 4) { via = v; pintarVias(); pintarVagones(); }
+  document.querySelectorAll("#vagones span").forEach((s, i) => s.classList.toggle("suena", v === via && i === k));
+  if (v === via && v >= 0) { const f = FIG[compases[v][k]]; if (f) $("llevas").innerHTML = `${f.silencio ? "Silencio" : `Suena la <b>${f.nombre.toLowerCase()}</b>`}: dura ${f.frac} de redonda.`; }
+}
+function pintarTren() {
+  pintarVias(); pintarFiguras(); pintarVagones();
+  const t = trenActual(), u = unidades(t);
+  $("llevas").innerHTML = t.length ? `${t.map(id => FIG[id].frac).join(" + ")} = <b>${fraccion(u)}</b> de 2/4` + (u === COMPAS ? " · ¡el tren cabe justo en el andén!" : ` · faltan ${fraccion(COMPAS - u)}`) : "La vía está vacía: agrega vagones hasta llenar el andén de 2/4.";
+  $("llevas").className = "llevas" + (u === COMPAS ? " lleno" : "");
+  document.querySelectorAll(".solo-dictado").forEach(b => { b.hidden = via !== 4; });
+  $("trFrase").hidden = via === 4; $("trFrase").disabled = !compases.every(c => unidades(c) === COMPAS);
+  $("trEscuchar").hidden = via === 4; $("trEscuchar").disabled = !t.length; rotularTren();
+  $("trMisterio").disabled = !misterio; $("trComprobar").disabled = !misterio || u !== COMPAS;
+  $("trQuitar").disabled = !t.length; $("trVaciar").disabled = !t.length;
+  $("trProgreso").textContent = `Dictado: Fácil ${aciertos[0]} · Medio ${aciertos[1]} · Difícil ${aciertos[2]}` + (insignia ? " · Insignia Compositor del Compás ✓" : "");
+  armarTrenes(); if (usarLigera) dibujarLigera(); guardar();
+}
+$("trQuitar").onclick = () => { trenActual().pop(); pararTren(); pintarTren(); };
+$("trVaciar").onclick = () => { trenActual().length = 0; pararTren(); pintarTren(); };
+$("trGenerar").onclick = () => { misterio = generarRitmo(NIVELES[nivel]); dictado = []; pintarTren(); mensaje("trMsg", "Ritmo nuevo listo. Escucha el ritmo misterioso y arma el tren que suena igual.", true, 6); };
+$("trComprobar").onclick = () => {
+  if (!misterio) return;
+  if (misterio.length === dictado.length && misterio.every((id, i) => id === dictado[i])) {
+    aciertos[nivel]++; misterio = null;
+    mensaje("trMsg", `¡Exacto! El tren suena igual que el ritmo misterioso. Pide otro ritmo para seguir practicando.`, true);
+    revisarInsignia();
+  } else mensaje("trMsg", `Todavía no. Pista: tu tren tiene ${dictado.length} vagón${dictado.length === 1 ? "" : "es"}; el ritmo misterioso tiene ${misterio.length}. Vuelve a escuchar con atención.`, false);
+  pintarTren();
+};
+function revisarInsignia() {
+  if (insignia || !compases.every(c => unidades(c) === COMPAS) || !aciertos.every(n => n >= 1)) return;
+  insignia = true;
+  decirYine("<b>Insignia Compositor del Compás.</b> Llenaste los cuatro compases de tu frase y reconstruiste un ritmo de cada nivel del dictado.", { segundos: 11 });
+}
+// sonar un tren: cada vagón suena al empezar; el silencio deja pasar su tiempo sin golpe
+let trenSonando = null;   // { inicio, tiempos: [[t, k, via]], fin }
+async function tocarTrenes(lista, acentoPrimero = true) {
+  pararTren(); pararCapa(); pararPista(); callarInstrumento(); despertarAudio();
+  try { await cargarAudio(); } catch (e) { mensaje("trMsg", "No se pudo iniciar el audio. Revisa el volumen del equipo.", false); return; }
+  let t = contexto().currentTime + 0.05; const tiempos = [];
+  lista.forEach(([tren, v]) => tren.forEach((id, k) => { if (!FIG[id].silencio) golpe(t, acentoPrimero && k === 0); tiempos.push([t, k, v]); t += FIG[id].u * CORCHEA_S; }));
+  trenSonando = { tiempos, fin: t }; vagonSonando = ""; seguirVagones();
+}
+function pararTren() { if (trenSonando) { trenSonando = null; callarTodo(); rotularTren(); } }
+// el botón que hizo sonar el tren sirve para detenerlo
+const BOTONES_TREN = { trEscuchar: "Escuchar el compás", trFrase: "Escuchar la frase", trMisterio: "Ritmo misterioso" };
+function rotularTren() { for (const id in BOTONES_TREN) $(id).textContent = trenSonando && trenSonando.boton === id ? "■ Detener" : "▶ " + BOTONES_TREN[id]; }
+async function alternarTren(boton, lista, acento) {
+  if (trenSonando && trenSonando.boton === boton) { pararTren(); pintarVagones(); return; }
+  await tocarTrenes(lista, acento); if (trenSonando) { trenSonando.boton = boton; rotularTren(); }
+}
+$("trEscuchar").onclick = () => alternarTren("trEscuchar", [[compases[via], via]]);
+$("trFrase").onclick = () => alternarTren("trFrase", compases.map((c, k) => [c, k]));
+$("trMisterio").onclick = () => { if (misterio) alternarTren("trMisterio", [[misterio, -1]], false); };
+
+/* ---------- el mundo 3D o la vista ligera ---------- */
+const pidenLigera = new URLSearchParams(location.search).has("ligera"), usarLigera = pidenLigera || !hayWebGL() || recuerdaDibujada();
+let mundo = null, recorrido = null, portal = null, R_YINE = null, guias = null, troncos = [], rincon = null, cruce = null, paneles = null, despeje = null;
+let fisica = null;   // por dónde se camina y qué estorba: 3d/fisica.js
+const PISO = ALTO_PISO_PARADA + 0.02;   // la baldosa de la plaza sobresale 2 cm
+const PISTA = { x: 0, z: -0.2 };          // la pista de baldosas, en el centro de la plaza
+const BANDA = { x: -11.0, z: 0.2 };       // el kiosco de la banda, fuera de la plaza a la izquierda
+const TREN = { x: -11.6, z: 11.6 };       // la estación del tren, más al norte: lejos del kiosco
+const PORTAL = { x: 1.8, z: 5.7 };
+const JUEGO = { x: 8.6, z: 0.2 };
+const ATRIL = { x: 7.0, z: 3.7 };
+const DESTINO_JUEGO = "06-el-compas-del-porro-juego.html", DESTINO_GUIA = "06-el-compas-del-porro-guia.html";
+
+const propio = mt => { mt.userData.propio = true; return mt; };
+// un dibujo repetido (ladrillo, teja, adoquín) trae también su relieve
+const material = o => propio(new THREE.MeshStandardMaterial(o.map && o.map.userData.relieve ? { ...o, ...relieveDe(o.map, o.map.userData.relieve) } : o));
+const luz = (mapa, fuerza) => propio(conLuz(mapa, fuerza));
+const disponer = obj => obj.traverse(o => {
+  if (o.geometry && !o.geometry.userData.compartida) o.geometry.dispose();
+  if (o.material) [].concat(o.material).forEach(mt => { if (!mt.userData.propio) return; if (o.isInstancedMesh) o.dispose(); if (mt.map) mt.map.dispose(); mt.dispose(); });
+});
+function etiqueta(lineas, { color = TEAL, ancho = 1.2, alto = 0.38 } = {}) {
+  const tex = texturaLetrero(512, 160, (x, w, h) => {
+    x.fillStyle = "#FBFAF6"; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 26); x.fill();
+    x.strokeStyle = color; x.lineWidth = 8; x.stroke();
+    x.fillStyle = NAVY; x.textAlign = "center"; x.textBaseline = "middle";
+    lineas.forEach((t, i) => {
+      let tam = lineas.length === 1 ? 92 : i ? 50 : 58; const fuente = () => `${i ? 700 : 600} ${tam}px ${i ? "'Segoe UI', Arial" : "Georgia, serif"}`; x.font = fuente();
+      while (x.measureText(t).width > w - 40 && tam > 22) { tam -= 2; x.font = fuente(); }
+      if (i) x.fillStyle = color;
+      x.fillText(t, w / 2, lineas.length === 1 ? h / 2 : h * (0.34 + i * 0.36));
+    });
+  });
+  const s = new THREE.Sprite(propio(new THREE.SpriteMaterial({ map: tex, transparent: true })));
+  s.scale.set(ancho, alto, 1); s.renderOrder = 5;
+  return s;
+}
+const GEOS = {}, MATS = {};
+const compartida = (k, crear) => { if (!GEOS[k]) { GEOS[k] = crear(); GEOS[k].userData.compartida = true; } return GEOS[k]; };
+// de qué está hecho cada color de la estación: el hierro y el bronce reflejan el cielo, la madera tiene veta
+const DE_METAL = { "#2E3036": 0.42, "#5E656E": 0.34, "#A9B0B8": 0.2, "#23272F": 0.45, "#C9CDD2": 0.24, "#E5E8EC": 0.22, "#D4A93A": 0.26, "#1E2228": 0.4, "#3A3A3A": 0.5, "#2C3440": 0.48 };
+const DE_MADERA = new Set(["#7A5230", "#5C4128", "#6B4A2E", "#D9B27A"]);
+const matDe = (color, o = {}) => {
+  const k = color + JSON.stringify(o); if (MATS[k]) return MATS[k];
+  if (!o.map && !o.emissive && DE_METAL[color]) return MATS[k] = materia("metal", color, { metros: true, ...o, roughness: DE_METAL[color], metalness: 0.85 });
+  if (!o.map && DE_MADERA.has(color)) return MATS[k] = materia("madera", color, { metros: true });
+  return MATS[k] = new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o });
+};
+
+/* ---------- la pista de baldosas y el bombo gigante ---------- */
+const LADO_BALDOSA = 0.68, PASO_X = 0.78, PASO_Z = 0.95, HUECO_PULSO = 0.24;
+const COLORES_BALDOSA = ["#E3E6E0", "#206B78", "#A84B14"];
+let baldosas = [], bombo = null, golpeBombo = 0, baldosaLuz = -1;
+const posBaldosa = (i, j) => [PISTA.x + (j - 3.5) * PASO_X + (j >= 4 ? HUECO_PULSO / 2 : -HUECO_PULSO / 2), PISTA.z + (i - 1.5) * PASO_Z];
+function crearPista() {
+  const g = new THREE.Group(); mundo.escena.add(g);
+  // el marco oscuro de la pista
+  const marco = new THREE.Mesh(new THREE.BoxGeometry(8 * PASO_X + HUECO_PULSO + 0.5, 0.06, 4 * PASO_Z + 0.4), propio(materia("piedra", "#39434F", { metros: true, roughness: 0.75 })));
+  marco.position.set(PISTA.x, PISO + 0.03, PISTA.z); marco.receiveShadow = true; g.add(marco);
+  const geo = compartida("baldosa", () => new THREE.BoxGeometry(LADO_BALDOSA, 0.12, LADO_BALDOSA));
+  baldosas = [];
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 8; j++) {
+    const [x, z] = posBaldosa(i, j), m = new THREE.Mesh(geo, propio(materia("piedra", COLORES_BALDOSA[0], { metros: true, roughness: 0.5, fuerza: 0.3, emissive: "#000000" })));
+    m.position.set(x, PISO + 0.12, z); m.castShadow = m.receiveShadow = true; m.userData = { i, j, salto: 0 }; g.add(m); baldosas.push(m);
+  }
+  // los nombres de los compases y de los pulsos
+  for (let i = 0; i < 4; i++) { const [x, z] = posBaldosa(i, 0), e = etiqueta([`Compás ${i + 1}`], { color: TEAL, ancho: 0.95, alto: 0.3 }); e.position.set(x - 1.05, PISO + 0.45, z); g.add(e); }
+  [["1.er pulso", 1.5], ["2.º pulso", 5.5]].forEach(([t, jm]) => { const x = PISTA.x + (jm - 3.5) * PASO_X + (jm > 4 ? HUECO_PULSO / 2 : -HUECO_PULSO / 2), e = etiqueta([t, "4 casillas = 1/4"], { color: NARANJA, ancho: 1.1, alto: 0.34 }); e.position.set(x, PISO + 0.55, PISTA.z - 2.35); g.add(e); });
+  // el bombo gigante detrás de la pista: late con el pulso
+  bombo = new THREE.Group(); bombo.position.set(PISTA.x, PISO, PISTA.z - 3.7); mundo.escena.add(bombo);
+  const cuerpo = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.9, 40, 1, true), propio(materia("madera", "#C22A20", { repetir: [5, 1], side: THREE.DoubleSide, roughness: 0.6 })));
+  cuerpo.rotation.x = Math.PI / 2; cuerpo.position.y = 1.35; cuerpo.castShadow = true; bombo.add(cuerpo);
+  const cuero = texturaLetrero(512, 512, (x, w, h) => {
+    x.fillStyle = "#F4EEDF"; x.beginPath(); x.arc(w / 2, h / 2, w / 2, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = "#1F8A8A"; x.lineWidth = 18; x.beginPath(); x.arc(w / 2, h / 2, w * 0.36, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = NAVY; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 92px Georgia, serif"; x.fillText("2/4", w / 2, h / 2 - 20);
+    x.font = "600 40px 'Segoe UI', Arial"; x.fillStyle = "#A84B14"; x.fillText("el pulso", w / 2, h / 2 + 62);
+  });
+  const parche = new THREE.Mesh(new THREE.CircleGeometry(1.12, 40), luz(cuero, 0.25)); parche.position.set(0, 1.35, 0.46); bombo.add(parche);
+  const atras = new THREE.Mesh(new THREE.CircleGeometry(1.12, 40), material({ color: "#F4EEDF", roughness: 0.6 })); atras.position.set(0, 1.35, -0.46); atras.rotation.y = Math.PI; bombo.add(atras);
+  [-0.47, 0.47].forEach(z => { const aro = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.06, 8, 48), propio(materia("metal", "#E8B93A", { repetir: [12, 1], roughness: 0.3 }))); aro.position.set(0, 1.35, z); bombo.add(aro); });
+  for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, c = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.95, 4), material({ color: "#E9E1CF" })); c.rotation.x = Math.PI / 2; c.position.set(Math.cos(a) * 1.15, 1.35 + Math.sin(a) * 1.15, 0); bombo.add(c); }
+  [-0.6, 0.6].forEach(x => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.5, 0.6), material({ color: "#6B4A2E" })); p.position.set(x, 0.25, 0); bombo.add(p); });
+  fisica.caja(bombo.position.x, bombo.position.z, 2.4, 1.05);
+  // la pista tiene su alto: se camina por encima de las baldosas, no a través de ellas
+  const ANCHO_PISTA = 8 * PASO_X + HUECO_PULSO + 0.5, FONDO_PISTA = 4 * PASO_Z + 0.4;
+  fisica.superficie((x, z) => Math.abs(x - PISTA.x) < ANCHO_PISTA / 2 && Math.abs(z - PISTA.z) < FONDO_PISTA / 2, (x, z) => { for (const b of baldosas) if (Math.abs(x - b.position.x) < LADO_BALDOSA / 2 + 0.05 && Math.abs(z - b.position.z) < LADO_BALDOSA / 2 + 0.1) return b.position.y - b.userData.salto + 0.06 * b.scale.y; return PISO + 0.06; });
+  armarBaldosas();
+}
+function armarBaldosas() {
+  baldosas.forEach(b => { const v = rejilla[b.userData.i][b.userData.j]; b.material.color.set(COLORES_BALDOSA[v]); });   // la baldosa sube o baja en animación, para que se vea el cambio
+}
+// la luz que recorre la pista mientras suena; si la casilla tiene golpe, la baldosa salta
+function luzBaldosa(k, valor, enPulso) {
+  baldosas.forEach(b => b.material.emissive.set("#000000"));
+  baldosaLuz = k; casillaSuena = k; if (usarLigera) dibujarLigera();
+  if (k < 0) return;
+  const b = baldosas[k]; if (!b) return;
+  b.material.emissive.set(valor ? "#F7D774" : "#6E6A50"); b.material.emissiveIntensity = valor ? 1.5 : 0.55;
+  if (valor) b.userData.salto = valor === 2 ? 0.32 : 0.2;
+  if (enPulso && conPulso) golpeBombo = (k % 8 === 0) ? 1 : 0.6;
+}
+// en la vista de la pista, tocar una baldosa en el 3D también la cambia
+const rayo = new THREE.Raycaster(), punto = new THREE.Vector2();
+let tocado = null;
+const DEDO_PX = 46, LEJOS_M = 9;
+// el instrumento que quedó debajo del dedo, con margen para un pulgar
+function instrumentoEn(e) {
+  if (!mundo || vista !== "banda" && vista !== "recorrido") return null;
+  const r = $("mundo").getBoundingClientRect(), v = new THREE.Vector3(); let mejor = null, menor = DEDO_PX;
+  for (const i of INSTRUMENTOS) for (const alto of [0.85, i.grupo.position.z < 0 ? 1.75 : 1.5]) {   // el instrumento o su letrero
+    v.set(i.x, i.y + alto, i.z); if (vista === "recorrido" && v.distanceTo(mundo.camara.position) > LEJOS_M) continue; v.project(mundo.camara); if (v.z > 1) continue;
+    const d = Math.hypot(r.left + (v.x + 1) / 2 * r.width - e.clientX, r.top + (1 - v.y) / 2 * r.height - e.clientY); if (d < menor) { menor = d; mejor = i; }
+  }
+  return mejor;
+}
+function tocarEnElMundo(e) {
+  const ins = instrumentoEn(e); if (ins) { tocarInstrumento(ins.nombre); return; }
+  if (vista !== "pista" || !mundo) return;
+  const r = $("mundo").getBoundingClientRect(); punto.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  rayo.setFromCamera(punto, mundo.camara);
+  const h = rayo.intersectObjects(baldosas, false)[0];
+  if (h) cambiarCasilla(h.object.userData.i, h.object.userData.j);
+}
+$("mundo").addEventListener("pointerdown", e => { tocado = { x: e.clientX, y: e.clientY }; });
+$("mundo").addEventListener("pointerup", e => { if (tocado && Math.hypot(e.clientX - tocado.x, e.clientY - tocado.y) < 8) tocarEnElMundo(e); tocado = null; });
+
+/* ---------- texturas de los pisos y los techos (se dibujan una vez) ---------- */
+const RELIEVE = { fuerza: 1.5 };
+function texturaRepetida(w, h, dibujar, rx, ry) {
+  const t = texturaLetrero(w, h, dibujar); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4; t.userData.relieve = RELIEVE; return t;
+}
+// la baldosa hidráulica de las casas y los kioscos del Caribe: cuartos de círculo en las esquinas y una flor en el centro
+const baldosaHidraulica = (rx, ry) => texturaRepetida(256, 256, (x, w) => {
+  x.fillStyle = "#EFE4CC"; x.fillRect(0, 0, w, w);
+  x.fillStyle = "#B5523B"; [[0, 0], [w, 0], [0, w], [w, w]].forEach(([cx, cy]) => { x.beginPath(); x.arc(cx, cy, w * 0.26, 0, Math.PI * 2); x.fill(); });
+  x.fillStyle = "#EFE4CC"; [[0, 0], [w, 0], [0, w], [w, w]].forEach(([cx, cy]) => { x.beginPath(); x.arc(cx, cy, w * 0.14, 0, Math.PI * 2); x.fill(); });
+  x.fillStyle = "#1F6F6B"; x.beginPath(); x.moveTo(w / 2, w * 0.18); x.lineTo(w * 0.82, w / 2); x.lineTo(w / 2, w * 0.82); x.lineTo(w * 0.18, w / 2); x.closePath(); x.fill();
+  x.fillStyle = "#F2B705"; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; x.beginPath(); x.ellipse(w / 2 + Math.cos(a) * w * 0.13, w / 2 + Math.sin(a) * w * 0.13, w * 0.09, w * 0.05, a, 0, Math.PI * 2); x.fill(); }
+  x.fillStyle = "#B5523B"; x.beginPath(); x.arc(w / 2, w / 2, w * 0.06, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = "rgba(40,30,20,.35)"; x.lineWidth = 3; x.strokeRect(1.5, 1.5, w - 3, w - 3);
+}, rx, ry);
+// adoquín de arcilla en espina de pescado
+const adoquin = (rx, ry) => texturaRepetida(256, 256, (x, w) => {
+  x.fillStyle = "#6E4A36"; x.fillRect(0, 0, w, w);
+  const tonos = ["#B86A4B", "#A65D41", "#C27955", "#9C553C"], l = w / 4, a = w / 8;
+  for (let fy = -1; fy < 9; fy++) for (let fx = -1; fx < 5; fx++) {
+    x.fillStyle = tonos[(fx * 3 + fy * 5 + 16) % 4];
+    const ox = fx * l + (fy % 2) * a, oy = fy * a;
+    x.fillRect(ox + 2, oy + 2, l - 4, a - 4);
+  }
+}, rx, ry);
+const ladrillo = (rx, ry) => texturaRepetida(256, 128, (x, w, h) => {
+  x.fillStyle = "#E8DDCB"; x.fillRect(0, 0, w, h);
+  for (let f = 0; f < 4; f++) for (let c = -1; c < 5; c++) { x.fillStyle = ["#A9583A", "#B76546", "#9E4F33"][(f + c + 6) % 3]; x.fillRect(c * 64 + (f % 2) * 32 + 3, f * 32 + 3, 58, 26); }
+}, rx, ry);
+const teja = (rx, ry) => texturaRepetida(128, 128, (x, w, h) => {
+  x.fillStyle = "#8E3A24"; x.fillRect(0, 0, w, h);
+  for (let f = 0; f < 4; f++) for (let c = -1; c < 5; c++) {
+    const cx = c * 32 + (f % 2) * 16 + 16, cy = f * 32;
+    const g = x.createLinearGradient(cx - 16, 0, cx + 16, 0); g.addColorStop(0, "#9C4128"); g.addColorStop(0.5, "#C8603C"); g.addColorStop(1, "#8A3621");
+    x.fillStyle = g; x.beginPath(); x.moveTo(cx - 15, cy); x.lineTo(cx + 15, cy); x.lineTo(cx + 15, cy + 26); x.quadraticCurveTo(cx, cy + 34, cx - 15, cy + 26); x.closePath(); x.fill();
+  }
+}, rx, ry);
+const tablas = (rx, ry) => texturaRepetida(128, 128, (x, w, h) => {
+  x.fillStyle = "#ffffff"; x.fillRect(0, 0, w, h);
+  for (let c = 0; c < 4; c++) { x.fillStyle = `rgba(0,0,0,${0.05 + (c % 2) * 0.05})`; x.fillRect(c * 32, 0, 32, h); x.fillStyle = "rgba(0,0,0,.35)"; x.fillRect(c * 32, 0, 2, h); }
+  for (let k = 0; k < 14; k++) { x.strokeStyle = "rgba(0,0,0,.08)"; x.beginPath(); const cx = Math.random() * w; x.moveTo(cx, 0); x.bezierCurveTo(cx + 4, h / 3, cx - 4, h * 2 / 3, cx + 2, h); x.stroke(); }
+}, rx, ry);
+const balasto = (rx, ry) => texturaRepetida(256, 256, (x, w) => {
+  x.fillStyle = "#7D7A73"; x.fillRect(0, 0, w, w);
+  for (let k = 0; k < 900; k++) { const v = 90 + Math.random() * 90 | 0; x.fillStyle = `rgb(${v},${v - 4},${v - 10})`; x.beginPath(); x.ellipse(Math.random() * w, Math.random() * w, 2 + Math.random() * 5, 2 + Math.random() * 4, Math.random() * 3, 0, Math.PI * 2); x.fill(); }
+}, rx, ry);
+const concreto = (rx, ry) => texturaRepetida(256, 256, (x, w) => {
+  x.fillStyle = "#C9C3B6"; x.fillRect(0, 0, w, w);
+  for (let k = 0; k < 500; k++) { x.fillStyle = `rgba(0,0,0,${Math.random() * 0.06})`; x.fillRect(Math.random() * w, Math.random() * w, 2, 2); }
+  x.strokeStyle = "rgba(80,70,60,.35)"; x.lineWidth = 2; x.strokeRect(1, 1, w - 2, w - 2);
+}, rx, ry);
+// una nivelación del terreno: devuelve la altura del piso y cuánto hay que bajar el zócalo
+function nivelarTerreno(cx, cz, ancho, fondo) {
+  const m = [];
+  for (const fx of [-0.5, -0.25, 0, 0.25, 0.5]) for (const fz of [-0.5, -0.25, 0, 0.25, 0.5]) m.push(mundo.alturaLocal(cx + fx * ancho, cz + fz * fondo));
+  const y = Math.max(...m) + 0.12; return { y, caida: y - Math.min(...m) + 0.3 };
+}
+
+/* ---------- el kiosco de la banda pelayera ---------- */
+const INSTRUMENTOS = [];   // { grupo, capa, mats, base, fase }
+let BANDA_Y = 0;
+const R_KIOSCO = 3.0, ALTO_PODIO = 0.5, R_PLAZOLETA = 4.4;
+const ENTRADAS = new Set([7, 5]);   // los lados sin baranda: la escalinata del frente y la rampa
+const verticeK = (k, r) => [r * Math.sin(Math.PI / 8 + k * Math.PI / 4), r * Math.cos(Math.PI / 8 + k * Math.PI / 4)];   // el lado 7 mira al frente (+z)
+function brillante(color, { metalness = 0.15, ...o } = {}) {
+  if (metalness > 0.2) return propio(materia("metal", color, { repetir: 2, roughness: 0.3, metalness: 0.72, emissive: color, emissiveIntensity: 0, ...o }));   // bronce y plata de verdad
+  return material({ color, roughness: 0.38, metalness, emissive: color, emissiveIntensity: 0, ...o });
+}
+// los músicos se acomodan en arco contra la baranda: el centro queda libre para entrar y acercarse
+const RADIO_MUSICOS = 1.62, enArco = (grados, r) => { const a = grados * Math.PI / 180; return [Math.sin(a) * r, Math.cos(a) * r, a + Math.PI]; };
+function instrumento(g, grados, capaDe, nombre, construir, cuerpo = 0.3) {
+  const [x, z, giro] = enArco(grados, RADIO_MUSICOS), grupo = new THREE.Group(); grupo.position.set(x, ALTO_PODIO, z); grupo.rotation.y = giro; g.add(grupo);
+  const mats = construir(grupo);
+  const e = etiqueta([nombre], { color: capaDe === "golpe" ? NARANJA : MORADO, ancho: 0.8, alto: 0.25 }); e.position.set(0, z < 0 ? 1.75 : 1.5, 0); grupo.add(e);   // los de atrás llevan el nombre más arriba, para que no se tapen
+  g.updateMatrixWorld(true); const p = grupo.getWorldPosition(new THREE.Vector3());
+  INSTRUMENTOS.push({ nombre, grupo, capa: capaDe, mats, base: ALTO_PODIO, fase: INSTRUMENTOS.length * 0.7, x: p.x, y: p.y, z: p.z }); fisica.circulo(p.x, p.z, cuerpo, [p.y, p.y + 1.3]);
+}
+function tripode(gr, alto) {
+  const palo = new THREE.Mesh(compartida("palo", () => new THREE.CylinderGeometry(0.02, 0.02, 1, 6)), matDe("#2E3036", { roughness: 0.4 })); palo.scale.y = alto; palo.position.y = alto / 2; gr.add(palo);
+  [0, 2.1, 4.2].forEach(a => { const p = new THREE.Mesh(compartida("pata", () => new THREE.CylinderGeometry(0.012, 0.012, 0.42, 4)), matDe("#2E3036")); p.position.set(Math.cos(a) * 0.14, 0.17, Math.sin(a) * 0.14); p.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6); gr.add(p); });
+}
+// una silla de madera de la banda, y a veces un sombrero vueltiao colgado
+let TEX_VUELTIAO = null;
+const SOMBREROS = [], FAROLES = [];
+function ponerSombreros() {
+  TEX_VUELTIAO = texturaLetrero(256, 256, (x, w) => { x.fillStyle = "#EDE2C6"; x.fillRect(0, 0, w, w); for (let r = w / 2; r > 8; r -= 9) { x.strokeStyle = (r / 9 | 0) % 2 ? "#1E1A17" : "#EDE2C6"; x.lineWidth = 5; x.beginPath(); x.arc(w / 2, w / 2, r, 0, Math.PI * 2); x.stroke(); } });
+  const ala = new THREE.CylinderGeometry(0.27, 0.27, 0.012, 32), copa = new THREE.CylinderGeometry(0.1, 0.12, 0.13, 20).translate(0, 0.07, 0);
+  repetir(mundo.escena, unir([ala, copa]), new THREE.MeshStandardMaterial({ map: TEX_VUELTIAO, ...relieveDe(TEX_VUELTIAO, { fuerza: 1, liso: 0.75 }) }), SOMBREROS);
+}
+// las sillas de los músicos: una sola malla, cada una con su giro, su tamaño y su tono de madera
+function ponerSillas(g, lista) {
+  const parte = (sx, sy, sz, px, py, pz) => new THREE.BoxGeometry(sx, sy, sz).translate(px, py, pz), azar = azarFijo(31);
+  const geo = unir([parte(0.42, 0.04, 0.4, 0, 0.45, 0), ...[[-0.18, -0.17], [0.18, -0.17], [-0.18, 0.17], [0.18, 0.17]].map(([x, z]) => parte(0.04, 0.45, 0.04, x, 0.225, z)),
+    ...[-0.18, 0.18].map(x => parte(0.04, 0.5, 0.04, x, 0.7, -0.18)), parte(0.42, 0.12, 0.03, 0, 0.86, -0.18), parte(0.42, 0.06, 0.03, 0, 0.66, -0.18)]);
+  repetir(g, geo, materia("madera", "#ffffff", { metros: true }), lista.map(([x, z, giro]) => ({ x, y: ALTO_PODIO, z, giro: giro + (azar() - 0.5) * 0.2, s: 0.96 + azar() * 0.08, tono: variar("#8A5E38", azar, 0.12) })));
+  g.updateMatrixWorld(true);
+  lista.filter(l => l[3]).forEach(([x, z, giro]) => { const p = g.localToWorld(new THREE.Vector3(x - Math.sin(giro) * 0.2, ALTO_PODIO + 0.97, z - Math.cos(giro) * 0.2)); SOMBREROS.push({ x: p.x, y: p.y, z: p.z, giro: giro + g.rotation.y, inclina: -0.25 }); });
+}
+// un atril de partitura frente a los vientos
+let TEX_PARTITURA = null;
+function atrilPartitura(g, x, z, giro) {
+  if (!TEX_PARTITURA) TEX_PARTITURA = texturaLetrero(256, 192, (x2, w, h) => {
+    x2.fillStyle = "#FBF7EC"; x2.fillRect(0, 0, w, h); x2.strokeStyle = "#333"; x2.lineWidth = 1.5;
+    for (let p = 0; p < 4; p++) for (let l = 0; l < 5; l++) { const y = 22 + p * 44 + l * 5; x2.beginPath(); x2.moveTo(12, y); x2.lineTo(w - 12, y); x2.stroke(); }
+    x2.fillStyle = "#222"; for (let p = 0; p < 4; p++) for (let k = 0; k < 9; k++) { x2.beginPath(); x2.ellipse(30 + k * 24, 26 + p * 44 + ((k * 7 + p) % 5) * 2.5, 4, 3, -0.4, 0, Math.PI * 2); x2.fill(); x2.fillRect(33 + k * 24, 12 + p * 44 + ((k * 7 + p) % 5) * 2.5, 1.5, 14); }
+  });
+  const a = new THREE.Group(); a.position.set(x, ALTO_PODIO, z); a.rotation.y = giro; g.add(a);
+  tripode(a, 1.0);
+  const hoja = new THREE.Mesh(compartida("hoja", () => new THREE.PlaneGeometry(0.42, 0.31)), matDe("#FBF7EC", { map: TEX_PARTITURA, side: THREE.DoubleSide })); hoja.position.set(0, 1.08, 0.02); hoja.rotation.x = -0.45; a.add(hoja);
+  const repisa = new THREE.Mesh(compartida("repisa", () => new THREE.BoxGeometry(0.46, 0.33, 0.01)), matDe("#2E3036")); repisa.position.set(0, 1.08, 0.0); repisa.rotation.x = -0.45; a.add(repisa);
+}
+function farol(g, x, y, z, alto = 2.6) { g.updateMatrixWorld(true); const p = g.localToWorld(new THREE.Vector3(x, y, z)); FAROLES.push({ x: p.x, y: p.y, z: p.z, alto }); }
+// todos los faroles juntos; lo único que emite luz es el vidrio, y por eso es lo único que brilla
+function ponerFaroles() {
+  const azar = azarFijo(5), hierro = matDe("#23272F"), v = FAROLES.map(f => ({ ...f, alto: f.alto * (0.97 + azar() * 0.08), giro: azar() * 6.28 })), en = (dy, s) => v.map(f => ({ x: f.x, y: f.y + dy(f), z: f.z, giro: f.giro, s: s ? s(f) : 1 }));
+  repetir(mundo.escena, new THREE.CylinderGeometry(0.05, 0.08, 1, 10), hierro, en(f => f.alto / 2, f => [1, f.alto, 1]));
+  repetir(mundo.escena, unir([new THREE.CylinderGeometry(0.14, 0.18, 0.3, 10).translate(0, 0.15, 0), new THREE.TorusGeometry(0.1, 0.025, 6, 14).rotateX(Math.PI / 2).translate(0, 0.5, 0)]), hierro, en(() => 0));
+  repetir(mundo.escena, new THREE.CylinderGeometry(0.13, 0.1, 0.3, 6), new THREE.MeshStandardMaterial({ color: "#FFE7A8", emissive: "#FFC25E", emissiveIntensity: 2.2, roughness: 0.4 }), en(f => f.alto + 0.12), { sombra: false });
+  repetir(mundo.escena, unir([new THREE.ConeGeometry(0.19, 0.18, 6).translate(0, 0.36, 0), new THREE.CylinderGeometry(0.115, 0.09, 0.04, 6).translate(0, -0.05, 0)]), hierro, en(f => f.alto));
+  FAROLES.forEach(f => fisica.circulo(f.x, f.z, 0.17));
+  // en calidad baja no se calcula el brillo: lo reemplaza un halo
+  const halos = crearHalos(mundo.escena, v.map(f => [f.x, f.y + f.alto + 0.12, f.z, 1.7, "#FFB85C"])), segun = n => { halos.visible = n === "baja"; }; mundo.calidad.alCambiar(segun); segun(mundo.calidad.nivel);
+}
+// lo que viste la plaza y se repite: banderines de fiesta, taburetes para el público y piedras de la orilla
+const COLORES_FIESTA = ["#D8402A", "#F2B705", "#1F8A8A", "#4E9A3A", "#E8822A", "#6B3FA0"];
+function vestirLaPlaza() {
+  const azar = azarFijo(2026), POSTES = [[-6.1, -4.6], [6.4, -4.4]]; POSTES.forEach(([x, z]) => FAROLES.push({ x, y: mundo.alturaLocal(x, z) - 0.05, z, alto: 3.5 }));
+  const punta = ([x, z]) => [x, mundo.alturaLocal(x, z) + 3.4, z], kiosco = [BANDA.x + 2.6, BANDA_Y + ALTO_PODIO + 2.95, BANDA.z - 2.2];
+  colgarBanderines(mundo, mundo.escena, [[kiosco, punta(POSTES[0]), 14], [punta(POSTES[0]), punta(POSTES[1]), 30]], COLORES_FIESTA);
+  // el público se sienta a los lados del kiosco, mirando a la banda
+  const puestos = []; [27, 64, 74, 113, 127, -27, -64, -76, -88, -101].forEach((grados, k) => { const a = (grados + (azar() - 0.5) * 3) * Math.PI / 180, r = R_PLAZOLETA - 0.45 - azar() * 0.1, x = BANDA.x + Math.cos(a) * r, z = BANDA.z + Math.sin(a) * r; puestos.push({ x, y: BANDA_Y + 0.005, z, giro: Math.atan2(BANDA.x - x, BANDA.z - z) + (azar() - 0.5) * 0.4, s: 0.94 + azar() * 0.14, tono: variar("#8F6238", azar, 0.16), cuero: variar(["#B98A5A", "#8C5B3A", "#D9C3A0"][k % 3], azar, 0.1) }); fisica.circulo(x, z, 0.25, [BANDA_Y, BANDA_Y + 0.95]); });
+  ponerTaburetes(mundo.escena, puestos);
+  puestos.filter((_, i) => i % 3 === 1).forEach(p => SOMBREROS.push({ x: p.x, y: p.y + 0.485 * p.s, z: p.z, giro: azar() * 6, s: 0.95 + azar() * 0.1 }));
+  const piedras = []; for (let i = 0; i < 900 && piedras.length < 130; i++) { const x = (azar() - 0.5) * 84, z = mundo.rioLocal(x) + 6.4 + azar() * azar() * 3.2; if (Math.sin(x * 0.5) + Math.sin(x * 0.21 + 2) < 0) continue; const s = 0.1 + azar() * azar() * 0.42; piedras.push({ x, y: mundo.alturaLocal(x, z) + s * 0.12, z, s: [s * (0.8 + azar() * 0.6), s * (0.6 + azar() * 0.5), s], giro: azar() * 6.28, ladea: (azar() - 0.5) * 0.4, tono: variar("#9A948A", azar, 0.24, 0.05) }); }
+  piedras.forEach(p => { if (p.s[0] > 0.28) fisica.circulo(p.x, p.z, p.s[0] * 0.8, [p.y - 1, p.y + p.s[1] * 0.7]); });
+  ponerPiedras(mundo.escena, piedras);
+  ponerSombreros(); ponerFaroles();
+}
+function crearBanda() {
+  // la plazoleta de adoquín, nivelada sobre el terreno
+  const nv = nivelarTerreno(BANDA.x, BANDA.z, R_PLAZOLETA * 2, R_PLAZOLETA * 2); BANDA_Y = nv.y;
+  const zocalo = new THREE.Mesh(new THREE.CylinderGeometry(R_PLAZOLETA, R_PLAZOLETA + 0.15, nv.caida, 40), [propio(materia("piedra", "#A8957E", { repetir: [14, 1] })), material({ color: "#F2D8CB", map: adoquin(9, 9), roughness: 0.85 }), material({ color: "#8C7A66" })]);
+  zocalo.position.set(BANDA.x, BANDA_Y - nv.caida / 2, BANDA.z); zocalo.receiveShadow = true; mundo.escena.add(zocalo);
+  const bordillo = new THREE.Mesh(new THREE.TorusGeometry(R_PLAZOLETA - 0.05, 0.07, 6, 48), propio(materia("piedra", "#E4DCCB", { repetir: [20, 1] }))); bordillo.rotation.x = Math.PI / 2; bordillo.position.set(BANDA.x, BANDA_Y + 0.02, BANDA.z); mundo.escena.add(bordillo);
+  // el kiosco mira hacia la plaza (hacia el oriente): +z local es el frente
+  const g = new THREE.Group(); g.position.set(BANDA.x, BANDA_Y, BANDA.z); g.rotation.y = Math.PI / 2; mundo.escena.add(g);
+  const blanco = material({ color: "#F4EFE4", roughness: 0.6 }), piedra = propio(materia("piedra", "#E4DCCB", { repetir: 3 })), piedraCaja = propio(materia("piedra", "#E4DCCB", { metros: true }));
+  // el podio octogonal de ladrillo con el piso de baldosa hidráulica
+  const escalon = new THREE.Mesh(new THREE.CylinderGeometry(R_KIOSCO + 0.25, R_KIOSCO + 0.3, 0.16, 8, 1, false, Math.PI / 8), piedra); escalon.position.y = 0.08; escalon.receiveShadow = true; g.add(escalon);
+  const podio = new THREE.Mesh(new THREE.CylinderGeometry(R_KIOSCO, R_KIOSCO, ALTO_PODIO, 8, 1, false, Math.PI / 8),
+    [material({ color: "#ffffff", map: ladrillo(10, 2), roughness: 0.85 }), material({ color: "#ffffff", map: baldosaHidraulica(7, 7), roughness: 0.5 }), piedra]);
+  podio.position.y = ALTO_PODIO / 2; podio.castShadow = podio.receiveShadow = true; g.add(podio);
+  const cornisa = new THREE.Mesh(new THREE.CylinderGeometry(R_KIOSCO + 0.08, R_KIOSCO + 0.08, 0.07, 8, 1, true, Math.PI / 8), piedra); cornisa.position.y = ALTO_PODIO - 0.03; g.add(cornisa);
+  // las columnas torneadas
+  const perfilCol = [[0, 0], [0.16, 0], [0.16, 0.06], [0.12, 0.1], [0.1, 0.16], [0.085, 0.3], [0.075, 2.6], [0.09, 2.66], [0.13, 2.72], [0.15, 2.8], [0, 2.8]].map(([r, y]) => new THREE.Vector2(r, y));
+  const geoCol = new THREE.LatheGeometry(perfilCol, 14);
+  for (let k = 0; k < 8; k++) { const [x, z] = verticeK(k, R_KIOSCO - 0.18), c = new THREE.Mesh(geoCol, blanco); c.position.set(x, ALTO_PODIO, z); c.castShadow = true; g.add(c); }
+  // la baranda de balaústres en todos los lados menos las dos entradas
+  const perfilBal = [[0, 0], [0.05, 0], [0.05, 0.05], [0.03, 0.1], [0.055, 0.28], [0.03, 0.44], [0.045, 0.5], [0.045, 0.54], [0, 0.54]].map(([r, y]) => new THREE.Vector2(r, y));
+  const geoBal = new THREE.LatheGeometry(perfilBal, 8), balaustres = new THREE.InstancedMesh(geoBal, blanco, 7 * 8), ob = new THREE.Object3D(); let nb = 0;
+  for (let k = 0; k < 7; k++) {
+    if (ENTRADAS.has(k)) continue;
+    const [ax, az] = verticeK(k, R_KIOSCO - 0.18), [bx, bz] = verticeK(k + 1, R_KIOSCO - 0.18), lado = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bx - ax, bz - az);
+    for (let n = 1; n <= 7; n++) { const t = n / 8; ob.position.set(ax + (bx - ax) * t, ALTO_PODIO + 0.06, az + (bz - az) * t); ob.rotation.set(0, 0, 0); ob.scale.setScalar(1); ob.updateMatrix(); balaustres.setMatrixAt(nb++, ob.matrix); }
+    [ALTO_PODIO + 0.04, ALTO_PODIO + 0.62].forEach((y, i) => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.11, i ? 0.07 : 0.05, lado), blanco); p.position.set((ax + bx) / 2, y, (az + bz) / 2); p.rotation.y = ang; p.castShadow = true; g.add(p); });
+  }
+  balaustres.count = nb; balaustres.castShadow = true; g.add(balaustres);
+  // el calado de madera entre las columnas, arriba
+  const calado = texturaLetrero(512, 128, (x, w, h) => {
+    x.clearRect(0, 0, w, h); x.fillStyle = "#ffffff"; x.fillRect(0, 0, w, 14); x.fillRect(0, h - 10, w, 10);
+    for (let k = 0; k < 6; k++) { const cx = (k + 0.5) * w / 6; x.beginPath(); x.arc(cx, 14, w / 12 - 4, 0, Math.PI); x.lineWidth = 9; x.strokeStyle = "#ffffff"; x.stroke(); x.beginPath(); x.arc(cx, 62, 11, 0, Math.PI * 2); x.fill(); }
+    for (let k = 0; k <= 6; k++) { x.fillRect(k * w / 6 - 3, 14, 6, h - 24); }
+  });
+  const matCalado = propio(new THREE.MeshStandardMaterial({ color: "#F4EFE4", map: calado, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6 }));
+  for (let k = 0; k < 8; k++) {
+    const [ax, az] = verticeK(k, R_KIOSCO - 0.18), [bx, bz] = verticeK(k + 1, R_KIOSCO - 0.18), p = new THREE.Mesh(new THREE.PlaneGeometry(Math.hypot(bx - ax, bz - az), 0.42), matCalado);
+    p.position.set((ax + bx) / 2, ALTO_PODIO + 2.55, (az + bz) / 2); p.rotation.y = Math.atan2(ax + bx, az + bz); g.add(p);
+  }
+  // el techo de teja en dos cuerpos, con su linterna y la bandera de Córdoba
+  const alero = new THREE.Mesh(new THREE.CylinderGeometry(R_KIOSCO + 0.6, R_KIOSCO + 0.6, 0.12, 8, 1, false, Math.PI / 8), [blanco, blanco, material({ color: "#ffffff", map: tablas(6, 6), roughness: 0.8 })]);
+  alero.position.y = ALTO_PODIO + 2.84; g.add(alero);
+  const techo = new THREE.Mesh(new THREE.ConeGeometry(R_KIOSCO + 0.65, 1.4, 8, 1, false, Math.PI / 8), material({ color: "#ffffff", map: teja(8, 3), roughness: 0.85 }));
+  techo.position.y = ALTO_PODIO + 2.9 + 0.7; techo.castShadow = true; g.add(techo);
+  const linterna = new THREE.Group(); linterna.position.y = ALTO_PODIO + 3.95; g.add(linterna);
+  for (let k = 0; k < 8; k++) { const [x, z] = verticeK(k, 0.5), c = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 6), blanco); c.position.set(x, 0.25, z); linterna.add(c); }
+  const anillo = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.08, 8, 1, false, Math.PI / 8), blanco); anillo.position.y = 0.54; linterna.add(anillo);
+  const cupula = new THREE.Mesh(new THREE.ConeGeometry(0.68, 0.55, 8, 1, false, Math.PI / 8), material({ color: "#ffffff", map: teja(3, 1), roughness: 0.85 })); cupula.position.y = 0.85; linterna.add(cupula);
+  const remate = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8), propio(materia("metal", "#D9AE4E", { roughness: 0.25 }))); remate.position.y = 1.16; linterna.add(remate);
+  const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.9, 6), matDe("#2E3036")); asta.position.y = 1.6; linterna.add(asta);
+  const bandera = texturaLetrero(192, 128, (x, w, h) => { [["#1F4FA0", 0], ["#FFFFFF", 1], ["#2E8B3E", 2]].forEach(([c, i]) => { x.fillStyle = c; x.fillRect(0, i * h / 3, w, h / 3); }); });
+  const tela = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.36, 8, 1), propio(materia("tela", "#ffffff", { tinte: false, map: bandera, side: THREE.DoubleSide, sheen: 0.2 }))); tela.position.set(0, 1.85, 0.29); tela.rotation.y = Math.PI / 2; linterna.add(tela);
+  mundo.alAnimar.push(t => { const p = tela.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) + 0.275; p.setZ(i, Math.sin(t * 4 + u * 9) * 0.04 * u); } p.needsUpdate = true; });
+  // los banderines de tela en los tres lados del frente
+  colgarBanderines(mundo, g, [6, 7, 0].map(k => { const [ax, az] = verticeK(k, R_KIOSCO - 0.1), [bx, bz] = verticeK(k + 1, R_KIOSCO - 0.1), y = ALTO_PODIO + 2.64; return [[ax, y, az], [bx, y, bz], 7]; }), COLORES_FIESTA);
+  // el pendón del fondo
+  const telon = texturaLetrero(512, 768, (x, w, h) => {
+    ["#D8402A", "#F2B705", "#1F8A8A", "#4E9A3A", "#E8822A"].forEach((c, i) => { x.fillStyle = c; x.fillRect(0, i * h / 5, w, h / 5); });
+    x.fillStyle = "rgba(251,246,234,.94)"; x.fillRect(40, 150, w - 80, 470);
+    x.fillStyle = NAVY; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 86px Georgia, serif"; x.fillText("Banda", w / 2, 260); x.fillText("pelayera", w / 2, 360);
+    x.font = "600 40px 'Segoe UI', Arial"; x.fillStyle = "#A84B14"; x.fillText("el porro", w / 2, 470); x.fillText("de Córdoba", w / 2, 520);
+  });
+  const [p3x, p3z] = verticeK(3, R_KIOSCO - 0.18), [p4x, p4z] = verticeK(4, R_KIOSCO - 0.18);
+  const pendon = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.95), luz(telon, 0.3)); pendon.position.set((p3x + p4x) / 2, ALTO_PODIO + 1.55, (p3z + p4z) / 2 + 0.08); g.add(pendon);
+  const vara = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.5, 6), matDe("#6B4A2E")); vara.rotation.z = Math.PI / 2; vara.position.set(pendon.position.x, ALTO_PODIO + 2.55, pendon.position.z); g.add(vara);
+  // las sillas de los músicos, dos con sombrero vueltiao, y los atriles de los vientos
+  const silla = (grados, sombrero) => { const [x, z, giro] = enArco(grados, 2.24), p = g.localToWorld(new THREE.Vector3(x, 0, z)); fisica.circulo(p.x, p.z, 0.24, [BANDA_Y + ALTO_PODIO, BANDA_Y + ALTO_PODIO + 0.95]); return [x, z, giro, sombrero]; };
+  g.updateMatrixWorld(true); ponerSillas(g, [silla(-132, true), silla(-168, false), silla(156, false), silla(121, true), silla(86, false), silla(50, false)]);
+  for (const grados of [34, 69, 104]) { const [x, z, giro] = enArco(grados, 1.95), p = g.localToWorld(new THREE.Vector3(x, 0, z)); atrilPartitura(g, x, z, giro + Math.PI); fisica.circulo(p.x, p.z, 0.14, [BANDA_Y + ALTO_PODIO, BANDA_Y + ALTO_PODIO + 1.2]); }
+  { const p = g.localToWorld(new THREE.Vector3(-1.75, ALTO_PODIO + 0.01, 1.75)); SOMBREROS.push({ x: p.x, y: p.y, z: p.z, giro: 0.6 + Math.PI / 2, ladea: 0.05 }); }
+  // el golpe: bombo, redoblante y platillos
+  instrumento(g, -132, "golpe", "Bombo", gr => {
+    const cuerpo = brillante("#B3261E"), parche = brillante("#F4EEDF", { roughness: 0.6, metalness: 0 }), aro = brillante("#F4EFE4", { metalness: 0 });
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.4, 28, 1, true), cuerpo); c.rotation.z = Math.PI / 2; c.position.y = 0.72; c.castShadow = true; gr.add(c);
+    [-0.2, 0.2].forEach(x => {
+      const p = new THREE.Mesh(new THREE.CircleGeometry(0.41, 28), parche); p.position.set(x, 0.72, 0); p.rotation.y = x > 0 ? Math.PI / 2 : -Math.PI / 2; gr.add(p);
+      const a = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.025, 6, 32), aro); a.position.set(x, 0.72, 0); a.rotation.y = Math.PI / 2; gr.add(a);
+    });
+    // las cuerdas de tensión en zigzag
+    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, cuerda = new THREE.Mesh(compartida("cuerda", () => new THREE.CylinderGeometry(0.006, 0.006, 0.47, 4)), matDe("#E9E1CF")); cuerda.position.set(0, 0.72 + Math.cos(a) * 0.43, Math.sin(a) * 0.43); cuerda.rotation.set(0, 0, Math.PI / 2 + (k % 2 ? 0.25 : -0.25)); gr.add(cuerda); }
+    const mazo = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.4, 6), matDe("#D9B27A")); mazo.position.set(0.32, 1.05, 0.15); mazo.rotation.z = -0.6; gr.add(mazo);
+    const bola = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 6), matDe("#F4EEDF")); bola.position.set(0.21, 1.2, 0.15); gr.add(bola);
+    [-0.15, 0.15].forEach(x => { const p = new THREE.Mesh(compartida("patab", () => new THREE.BoxGeometry(0.04, 0.32, 0.5)), matDe("#2E3036")); p.position.set(x, 0.16, 0); gr.add(p); });
+    return [cuerpo];
+  }, 0.44);
+  instrumento(g, -168, "golpe", "Redoblante", gr => {
+    tripode(gr, 0.72);
+    const cuerpo = brillante("#C9CDD2", { metalness: 0.3 }), parche = brillante("#F4EEDF", { roughness: 0.6, metalness: 0 });
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.15, 24), cuerpo); c.position.y = 0.82; c.castShadow = true; gr.add(c);
+    const p = new THREE.Mesh(new THREE.CircleGeometry(0.235, 24), parche); p.rotation.x = -Math.PI / 2; p.position.y = 0.9; gr.add(p);
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, l = new THREE.Mesh(compartida("tensor", () => new THREE.BoxGeometry(0.03, 0.08, 0.025)), matDe("#E5E8EC", { roughness: 0.3 })); l.position.set(Math.cos(a) * 0.25, 0.82, Math.sin(a) * 0.25); l.rotation.y = -a; gr.add(l); }
+    [-0.08, 0.08].forEach(x => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.42, 6), matDe("#D9B27A")); b.rotation.set(0.3, 0, x > 0 ? 1.2 : -1.2); b.position.set(x * 2.4, 0.99, 0.1); gr.add(b); });
+    return [cuerpo];
+  }, 0.28);
+  instrumento(g, 156, "golpe", "Platillos", gr => {
+    tripode(gr, 1.05);
+    const bronce = brillante("#D4A93A", { metalness: 0.25, side: THREE.DoubleSide }), perfil = [[0.01, 0.04], [0.06, 0.035], [0.3, 0], [0.3, -0.006], [0.06, 0.028], [0.01, 0.032]].map(([r, y]) => new THREE.Vector2(r, y));
+    [0, 0.07].forEach(dy => { const p = new THREE.Mesh(new THREE.LatheGeometry(perfil, 28), bronce); p.position.y = 1.08 + dy; p.rotation.x = 0.2; if (dy) p.rotation.z = Math.PI; gr.add(p); });
+    return [bronce];
+  }, 0.3);
+  // la melodía: clarinete, trompeta y bombardino
+  instrumento(g, 50, "melodia", "Clarinete", gr => {
+    tripode(gr, 0.5);
+    const negro = brillante("#22232A"), plata = brillante("#C9CDD2");
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.75, 10), negro); t.position.y = 0.92; gr.add(t);
+    const camp = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.14, 14, 1, true), negro); camp.position.y = 0.52; camp.rotation.x = Math.PI; gr.add(camp);
+    for (let k = 0; k < 7; k++) { const ll = new THREE.Mesh(compartida("llave", () => new THREE.SphereGeometry(0.016, 6, 4)), plata); ll.position.set(0, 0.68 + k * 0.08, 0.034); gr.add(ll); }
+    const boquilla = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.08, 8), negro); boquilla.position.y = 1.33; gr.add(boquilla);
+    return [negro, plata];
+  }, 0.2);
+  instrumento(g, 86, "melodia", "Trompeta", gr => {
+    tripode(gr, 0.92);
+    const bronce = brillante("#E1B243", { metalness: 0.25 });
+    const tubo = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.55, 10), bronce); tubo.rotation.z = Math.PI / 2; tubo.position.set(0, 1.02, 0); gr.add(tubo);
+    const tubo2 = tubo.clone(); tubo2.position.set(-0.04, 0.95, 0); gr.add(tubo2);
+    const camp = new THREE.Mesh(new THREE.LatheGeometry([[0.022, 0], [0.03, 0.12], [0.06, 0.2], [0.12, 0.25]].map(([r, y]) => new THREE.Vector2(r, y)), 18), bronce); camp.rotation.z = -Math.PI / 2; camp.position.set(0.27, 1.02, 0); gr.add(camp);
+    const vuelta = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.018, 6, 16, Math.PI), bronce); vuelta.position.set(-0.28, 0.985, 0); vuelta.rotation.z = Math.PI / 2; gr.add(vuelta);
+    [-0.06, 0, 0.06].forEach(x => { const p = new THREE.Mesh(compartida("piston", () => new THREE.CylinderGeometry(0.018, 0.018, 0.14, 8)), bronce); p.position.set(x, 1.06, 0); gr.add(p); });
+    return [bronce];
+  }, 0.3);
+  instrumento(g, 121, "melodia", "Bombardino", gr => {
+    const bronce = brillante("#C99A2E", { metalness: 0.25 });
+    const cuerpo = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.06, 10, 24), bronce); cuerpo.position.y = 0.9; cuerpo.rotation.y = Math.PI / 2; cuerpo.scale.set(1, 1.35, 1); gr.add(cuerpo);
+    const camp = new THREE.Mesh(new THREE.LatheGeometry([[0.06, 0], [0.08, 0.2], [0.14, 0.34], [0.24, 0.42]].map(([r, y]) => new THREE.Vector2(r, y)), 22), bronce); camp.position.set(0, 1.08, 0.06); gr.add(camp);
+    [-0.05, 0.02, 0.09].forEach(z => { const p = new THREE.Mesh(compartida("piston", () => new THREE.CylinderGeometry(0.018, 0.018, 0.14, 8)), bronce); p.position.set(0.07, 0.96, z); gr.add(p); });
+    const pie = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.6, 8), matDe("#2E3036")); pie.position.y = 0.3; gr.add(pie);
+    return [bronce];
+  }, 0.28);
+  // los faroles de la plazoleta
+  [[2.9, 3.1], [2.9, -3.1]].forEach(([fx, fz]) => farol(g, fz, 0, fx));
+  const et = etiqueta(["Kiosco de la banda", "escucha el porro real"], { color: NARANJA, ancho: 1.7, alto: 0.5 }); et.position.set(0, ALTO_PODIO + 5.7, 0); g.add(et);
+  // por dónde se camina: la plazoleta, el piso octogonal y la escalinata; y lo que estorba: columnas y barandas
+  const apotema = R_KIOSCO * Math.cos(Math.PI / 8), enOctagono = (x, z) => { const a = Math.abs(x - BANDA.x), b = Math.abs(z - BANDA.z); return Math.max(a, b, (a + b) * Math.SQRT1_2) < apotema; };
+  fisica.superficie((x, z) => Math.hypot(x - BANDA.x, z - BANDA.z) < R_PLAZOLETA, BANDA_Y); fisica.superficie(enOctagono, BANDA_Y + ALTO_PODIO);
+  g.updateMatrixWorld(true); const deLocal = (x, z) => g.localToWorld(new THREE.Vector3(x, 0, z)), yP = BANDA_Y + ALTO_PODIO;
+  for (let k = 0; k < 8; k++) {
+    const [ax, az] = verticeK(k, R_KIOSCO - 0.18), [bx, bz] = verticeK(k + 1, R_KIOSCO - 0.18), c = deLocal(ax, az); fisica.circulo(c.x, c.z, 0.13, [BANDA_Y, yP + 2.8]);
+    if (!ENTRADAS.has(k)) { const m = deLocal((ax + bx) / 2, (az + bz) / 2); fisica.caja(m.x, m.z, 0.12, Math.hypot(bx - ax, bz - az), Math.atan2(bx - ax, bz - az) + g.rotation.y, [yP - 0.4, yP + 0.65], { pasaVista: true }); }
+  }
+  // la escalinata del frente (oriente) y la rampa del costado que da al tren
+  crearAcceso(mundo, fisica, { tipo: "escalera", abajo: [BANDA.x + apotema + 0.95, BANDA_Y, BANDA.z], arriba: [BANDA.x + apotema, yP, BANDA.z], ancho: 1.6 });
+  crearAcceso(mundo, fisica, { tipo: "rampa", abajo: [BANDA.x, BANDA_Y, BANDA.z + R_PLAZOLETA - 0.1], arriba: [BANDA.x, yP, BANDA.z + apotema], ancho: 1.35 });
+  // de la plaza a la plazoleta
+  crearAcceso(mundo, fisica, { tipo: "escalera", abajo: [BANDA.x + R_PLAZOLETA + 1.15, ALTO_PISO_PARADA, BANDA.z], arriba: [BANDA.x + R_PLAZOLETA - 0.08, BANDA_Y, BANDA.z], ancho: 2.2 });
+}
+// mientras suena una capa, sus instrumentos brillan y se mueven con el pulso del porro
+function animarBanda() {
+  const t = audioCapa && !audioCapa.paused ? audioCapa.currentTime : -1, latido = t >= 0 ? Math.exp(-((t % NEGRA_PORRO) / NEGRA_PORRO) * 5) : 0;
+  INSTRUMENTOS.forEach(ins => {
+    const solo = instrumentoSuena && instrumentoSuena.nombre === ins.nombre, activo = solo || capa && (capa === "todo" || capa === ins.capa);
+    // si suena solo, late con cada nota suya
+    let k = activo ? latido : 0; if (solo) { const c = instrumentoSuena.audio.currentTime; k = 0; for (const n of instrumentoSuena.tiempos) if (c >= n) k = Math.exp(-(c - n) * 7); }
+    ins.mats.forEach(m => { m.emissiveIntensity = activo ? 0.3 + 1.1 * k : 0; });
+    ins.grupo.position.y = ins.base + (activo ? (solo ? 0.09 : 0.05) * k : 0);
+    ins.grupo.rotation.z = activo && ins.capa === "melodia" ? Math.sin(mundo.reloj.t * 3 + ins.fase) * 0.04 : 0;
+  });
+}
+
+/* ---------- la estación del tren del compás ---------- */
+const METRO_CORCHEA = 0.9;   // un vagón de corchea mide 0,9 m: el andén de 2/4 mide 3,6 m y tiene 8 baldosas, una por semicorchea
+const SEP_VIAS = 1.6, ALTO_VIA = 0.16, ALTO_ANDEN = 0.34;
+let TREN_Y = 0, grupoTrenes = null;
+const ENTRADA_TREN = TREN.z - 1.0, CUERPO_TREN = [], NARIZ_LOCOMOTORA = 1.45;
+// cada tren estorba lo que mide: de la trompa de la locomotora a su último vagón
+function ajustarCuerpos() { [...compases, dictado].forEach((t, k) => { const c = CUERPO_TREN[k]; if (!c) return; const cola = unidades(t) * METRO_CORCHEA; c.z = inicioAnden() + (NARIZ_LOCOMOTORA - cola) / 2; c.fondo = NARIZ_LOCOMOTORA + cola; }); }
+// las vías corren de norte a sur; vistas desde la plaza, el tren se lee de izquierda a derecha como una partitura
+const viaX = k => TREN.x - 3.0 + k * SEP_VIAS;   // la vía 0 (compás 1) queda al fondo, el dictado adelante
+const inicioAnden = () => TREN.z + 1.3;
+// el andén embaldosado: 8 baldosas, 4 por pulso, con el número del pulso pintado
+let TEX_ANDEN = null;
+function texturaAnden() {
+  if (TEX_ANDEN) return TEX_ANDEN;
+  TEX_ANDEN = texturaLetrero(128, 1024, (x, w, h) => {
+    const th = h / 8;
+    for (let i = 0; i < 8; i++) {
+      const y = h - (i + 1) * th;
+      x.fillStyle = i < 4 ? "#E9DFC8" : "#D7C49C"; x.fillRect(0, y, w, th);
+      x.strokeStyle = "rgba(60,50,40,.55)"; x.lineWidth = 4; x.strokeRect(2, y + 2, w - 4, th - 4);
+      if (i % 4 === 0) {
+        x.save(); x.translate(w * 0.42, y + th / 2); x.rotate(-Math.PI / 2); x.fillStyle = NAVY; x.textAlign = "center"; x.textBaseline = "middle";
+        x.font = "700 64px Georgia, serif"; x.fillText(i ? "2" : "1", 0, 0); x.restore();
+      }
+    }
+    x.fillStyle = "#F2C230"; x.fillRect(w - 18, 0, 18, h);   // la línea amarilla del borde
+    x.fillStyle = "rgba(0,0,0,.25)"; for (let yy = 0; yy < h; yy += 16) x.fillRect(w - 18, yy, 18, 3);
+  });
+  return TEX_ANDEN;
+}
+function crearTren() {
+  const ANCHO = 9.4, FONDO = 9.2, nv = nivelarTerreno(TREN.x, TREN.z, ANCHO, FONDO); TREN_Y = nv.y;
+  // la base de la estación: zócalo de piedra y piso de concreto con juntas
+  const base = new THREE.Mesh(new THREE.BoxGeometry(ANCHO, nv.caida, FONDO), (() => { const p = propio(materia("piedra", "#A39786", { metros: true })); return [p, p, material({ color: "#ffffff", map: concreto(8, 9) }), p, p, p]; })());
+  base.position.set(TREN.x, TREN_Y - nv.caida / 2, TREN.z); base.receiveShadow = true; mundo.escena.add(base);
+  const g = new THREE.Group(); mundo.escena.add(g);
+  const z0 = inicioAnden(), L = COMPAS * METRO_CORCHEA, largoVia = 6.6, centroVia = TREN.z - 0.35;
+  const matBalasto = material({ color: "#ffffff", map: balasto(1, 6), roughness: 1 }), riel = matDe("#5E656E", { roughness: 0.35 }), brillo = matDe("#A9B0B8", { roughness: 0.25 });
+  const traviesas = new THREE.InstancedMesh(compartida("traviesa", () => new THREE.BoxGeometry(0.78, 0.06, 0.14)), matDe("#5C4128", { roughness: 0.9 }), 5 * 20), ob = new THREE.Object3D(); let nt = 0;
+  const matAnden = material({ color: "#ffffff", map: concreto(1, 6), roughness: 0.9 }), matMedido = material({ color: "#ffffff", map: texturaAnden(), roughness: 0.7 });
+  for (let k = 0; k < 5; k++) {
+    const x = viaX(k);
+    // el lecho de balasto, las traviesas y los rieles
+    const lecho = new THREE.Mesh(new THREE.BoxGeometry(0.95, ALTO_VIA, largoVia), matBalasto); lecho.position.set(x, TREN_Y + ALTO_VIA / 2, centroVia); lecho.receiveShadow = true; g.add(lecho);
+    for (let s = 0; s < 19; s++) { ob.position.set(x, TREN_Y + ALTO_VIA + 0.03, centroVia + largoVia / 2 - 0.2 - s * 0.34); ob.updateMatrix(); traviesas.setMatrixAt(nt++, ob.matrix); }
+    [-0.24, 0.24].forEach(dx => {
+      const r = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, largoVia - 0.1), riel); r.position.set(x + dx, TREN_Y + ALTO_VIA + 0.095, centroVia); r.castShadow = true; g.add(r);
+      const t = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.012, largoVia - 0.1), brillo); t.position.set(x + dx, TREN_Y + ALTO_VIA + 0.135, centroVia); g.add(t);
+    });
+    // el andén de la vía: concreto, y en el tramo del compás 8 baldosas medidas
+    const xa = x - 0.8, anden = new THREE.Mesh(new THREE.BoxGeometry(0.46, ALTO_ANDEN, largoVia), [matAnden, matAnden, matAnden, matAnden, matAnden, matAnden]);
+    anden.position.set(xa, TREN_Y + ALTO_ANDEN / 2, centroVia); anden.castShadow = anden.receiveShadow = true; g.add(anden);
+    const medido = new THREE.Mesh(compartida("medido", () => new THREE.PlaneGeometry(0.46, L)), matMedido); medido.rotation.x = -Math.PI / 2; medido.position.set(xa, TREN_Y + ALTO_ANDEN + 0.005, z0 - L / 2); g.add(medido);
+    // el parachoques al final de la vía
+    const tope = new THREE.Group(); tope.position.set(x, TREN_Y + ALTO_VIA, centroVia - largoVia / 2 + 0.15); g.add(tope);
+    const viga = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.16, 0.12), material({ color: "#ffffff", map: texturaLetrero(128, 32, (c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? "#F4F4F4" : "#C0392B"; c.fillRect(i * w / 8, 0, w / 8, h); } }), roughness: 0.6 }));
+    viga.position.y = 0.32; tope.add(viga);
+    [-0.25, 0.25].forEach(dx => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.32, 0.08), matDe("#3A3A3A")); p.position.set(dx, 0.16, -0.05); tope.add(p); });
+    const nom = etiqueta([k < 4 ? `Vía ${k + 1}: compás ${k + 1}` : "Vía 5: dictado"], { color: k < 4 ? TEAL : MORADO, ancho: 1.15, alto: 0.3 }); nom.position.set(xa, TREN_Y + 0.85, z0 + 0.45); g.add(nom);
+  }
+  traviesas.count = nt; traviesas.receiveShadow = true; g.add(traviesas);
+  // el edificio de la estación, a la cabeza de las vías
+  const ed = new THREE.Group(); ed.position.set(TREN.x - 0.6, TREN_Y, TREN.z + FONDO / 2 - 0.75); g.add(ed);
+  const muro = propio(materia("piedra", "#FBEBCB", { metros: true, fuerza: 0.4 })), verde = material({ color: TEAL_HONDO, roughness: 0.6 });
+  const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(7.6, 2.0, 1.1), muro); cuerpo.position.y = 1.0; cuerpo.castShadow = cuerpo.receiveShadow = true; ed.add(cuerpo);
+  const zoc = new THREE.Mesh(new THREE.BoxGeometry(7.64, 0.4, 1.14), verde); zoc.position.y = 0.2; ed.add(zoc);
+  // puertas y ventanas en el lado que mira a las vías
+  for (let k = 0; k < 5; k++) {
+    const x = -2.8 + k * 1.4, esPuerta = k === 2, hueco = new THREE.Mesh(compartida(esPuerta ? "puertaE" : "ventanaE", () => new THREE.BoxGeometry(esPuerta ? 0.8 : 0.7, esPuerta ? 1.6 : 0.8, 0.06)), matDe("#2C3E3B", { roughness: 0.3 }));
+    hueco.position.set(x, esPuerta ? 0.8 : 1.35, -0.56); ed.add(hueco);
+    const marco = new THREE.Mesh(compartida(esPuerta ? "marcoP" : "marcoV", () => new THREE.BoxGeometry(esPuerta ? 0.95 : 0.85, esPuerta ? 1.72 : 0.95, 0.04)), verde); marco.position.set(x, esPuerta ? 0.86 : 1.35, -0.545); ed.add(marco);
+  }
+  const techoE = new THREE.Mesh(new THREE.BoxGeometry(8.1, 0.12, 1.9), material({ color: "#ffffff", map: teja(10, 2), roughness: 0.85 })); techoE.position.set(0, 2.12, -0.25); techoE.rotation.x = 0.12; techoE.castShadow = true; ed.add(techoE);
+  // el alero sobre el andén, con sus columnas de hierro
+  [-3.6, -1.8, 0, 1.8, 3.6].forEach(x => { const c = new THREE.Mesh(compartida("colE", () => new THREE.CylinderGeometry(0.05, 0.06, 2.0, 8)), matDe("#2E3036", { roughness: 0.4 })); c.position.set(x, 1.0, -1.1); ed.add(c); });
+  const letrero = texturaLetrero(1024, 160, (x, w, h) => { x.fillStyle = TEAL_HONDO; x.fillRect(0, 0, w, h); x.fillStyle = "#F2C230"; x.fillRect(0, h - 12, w, 12); x.fillStyle = "#FBF6EA"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 78px Georgia, serif"; x.fillText("Estación del Compás 2/4", w / 2, h / 2 - 4); });
+  // el letrero se gira para que se lea desde las vías y desde la plaza
+  const cartel = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.53), luz(letrero, 0.35)); cartel.position.set(3.0, 2.55, -0.2); ed.add(cartel);
+  cartel.lookAt(cartel.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(1, 0.5, -0.15)));
+  // el reloj de la estación
+  const reloj = texturaLetrero(256, 256, (x, w) => {
+    x.fillStyle = "#FBF6EA"; x.beginPath(); x.arc(w / 2, w / 2, w / 2 - 4, 0, Math.PI * 2); x.fill(); x.lineWidth = 12; x.strokeStyle = NAVY; x.stroke();
+    x.fillStyle = NAVY; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; x.fillRect(w / 2 + Math.sin(a) * 96 - 4, w / 2 - Math.cos(a) * 96 - 4, 8, 8); }
+    x.lineCap = "round"; x.lineWidth = 10; x.beginPath(); x.moveTo(w / 2, w / 2); x.lineTo(w / 2 + 40, w / 2 - 34); x.stroke(); x.lineWidth = 6; x.beginPath(); x.moveTo(w / 2, w / 2); x.lineTo(w / 2 - 10, w / 2 - 88); x.stroke();
+  });
+  const esfera = new THREE.Mesh(new THREE.CircleGeometry(0.34, 32), luz(reloj, 0.3)); esfera.position.set(-3.0, 2.9, -0.6); esfera.rotation.y = Math.PI / 2 + 0.4; ed.add(esfera);
+  const caja = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.1, 32), verde); caja.rotation.z = Math.PI / 2; caja.rotation.y = 0.4; caja.position.set(-3.04, 2.9, -0.62); ed.add(caja);
+  const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.0, 8), matDe("#2E3036")); poste.position.set(-3.04, 2.4, -0.62); ed.add(poste);
+  // bancas y faroles junto al borde que da a la plaza
+  [TREN.z - 2.4, TREN.z + 0.4].forEach(zb => {
+    const banca = new THREE.Group(); banca.position.set(TREN.x + ANCHO / 2 - 0.45, TREN_Y, zb); banca.rotation.y = -Math.PI / 2; g.add(banca);
+    const asiento = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.06, 0.4), material({ color: "#ffffff", map: tablas(3, 1), roughness: 0.7 })); asiento.position.y = 0.45; banca.add(asiento);
+    const respaldo = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.4, 0.05), material({ color: "#ffffff", map: tablas(3, 1), roughness: 0.7 })); respaldo.position.set(0, 0.72, -0.2); banca.add(respaldo);
+    [-0.6, 0.6].forEach(x => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.42), matDe("#2E3036")); p.position.set(x, 0.225, 0); banca.add(p); });
+  });
+  farol(g, TREN.x + ANCHO / 2 - 0.4, TREN_Y, TREN.z + 1.7); farol(g, TREN.x + ANCHO / 2 - 0.4, TREN_Y, TREN.z - 3.9);
+  grupoTrenes = new THREE.Group(); mundo.escena.add(grupoTrenes);
+  armarTrenes();
+  // por dónde se camina: la base, los andenes y las vías; cada andén tiene su rampa
+  const enCaja = (cx, cz, a, f) => (x, z) => Math.abs(x - cx) <= a / 2 && Math.abs(z - cz) <= f / 2;
+  fisica.superficie(enCaja(TREN.x, TREN.z, ANCHO, FONDO), TREN_Y);
+  for (let k = 0; k < 5; k++) {
+    const x = viaX(k), sur = centroVia - largoVia / 2; fisica.superficie(enCaja(x, centroVia, 0.95, largoVia), TREN_Y + ALTO_VIA + 0.06); fisica.superficie(enCaja(x - 0.8, centroVia, 0.46, largoVia), TREN_Y + ALTO_ANDEN);
+    crearAcceso(mundo, fisica, { tipo: "rampa", abajo: [x - 0.8, TREN_Y, sur - 0.85], arriba: [x - 0.8, TREN_Y + ALTO_ANDEN, sur], ancho: 0.62, fondo: TREN_Y, barandas: false });
+    fisica.caja(x, sur + 0.12, 0.72, 0.22, 0, [TREN_Y, TREN_Y + 0.6]); fisica.circulo(x - 0.8, z0 - L - 0.18, 0.04, [TREN_Y, TREN_Y + 1.5]);
+    CUERPO_TREN.push(fisica.caja(x, z0, 0.7, 1.4, 0, [TREN_Y, TREN_Y + 1.15]));
+  }
+  fisica.caja(TREN.x - 0.6, TREN.z + FONDO / 2 - 0.75, 7.6, 1.1); [-3.6, -1.8, 0, 1.8, 3.6].forEach(x => fisica.circulo(TREN.x - 0.6 + x, TREN.z + FONDO / 2 - 1.85, 0.06));
+  [TREN.z - 2.4, TREN.z + 0.4].forEach(zb => fisica.caja(TREN.x + ANCHO / 2 - 0.45, zb, 0.5, 1.45, 0, [TREN_Y, TREN_Y + 0.95], { pasaVista: true }));
+  // la rampa que sube desde el prado y la pasarela de madera que une la estación con el kiosco
+  const borde = [TREN.x + ANCHO / 2, TREN_Y, ENTRADA_TREN]; crearAcceso(mundo, fisica, { tipo: "rampa", abajo: pieEnTerreno(mundo, borde, [1, 0], 0.24, 1.5), arriba: borde, ancho: 1.3 });
+  const kiosco = [BANDA.x, BANDA_Y, BANDA.z + R_PLAZOLETA - 0.12], anden = [BANDA.x, TREN_Y, TREN.z - FONDO / 2], sube = TREN_Y >= BANDA_Y;
+  crearAcceso(mundo, fisica, { tipo: "pasarela", abajo: sube ? kiosco : anden, arriba: sube ? anden : kiosco, ancho: 1.5, fondo: Math.min(mundo.alturaLocal(BANDA.x, 5), mundo.alturaLocal(BANDA.x, 6.5)) - 0.3 });
+  ajustarCuerpos();
+}
+// la locomotora de vapor, con la trompa hacia la estación (+z)
+function locomotora(x, z, color) {
+  const g = new THREE.Group(); g.position.set(x, TREN_Y + ALTO_VIA + 0.13, z);
+  const pintura = matDe(color, { roughness: 0.45 }), negro = matDe("#1E2228", { roughness: 0.5 }), oro = matDe("#D4A93A", { roughness: 0.35 }), rojo = matDe("#B3261E", { roughness: 0.5 });
+  const pieza = (geoK, crear, mat, px, py, pz, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(compartida(geoK, crear), mat); m.position.set(px, py, pz); m.rotation.set(rx, ry, rz); m.castShadow = true; g.add(m); return m; };
+  pieza("chasisL", () => new THREE.BoxGeometry(0.52, 0.12, 1.3), negro, 0, 0.16, 0);
+  pieza("caldera", () => new THREE.CylinderGeometry(0.23, 0.23, 0.78, 20), pintura, 0, 0.45, 0.18, Math.PI / 2);
+  [-0.1, 0.12, 0.34].forEach(dz => pieza("faja", () => new THREE.TorusGeometry(0.235, 0.014, 6, 24), oro, 0, 0.45, 0.18 + dz));
+  pieza("humero", () => new THREE.CylinderGeometry(0.245, 0.245, 0.14, 20), negro, 0, 0.45, 0.62, Math.PI / 2);
+  pieza("chimeneaL", () => new THREE.LatheGeometry([[0.06, 0], [0.06, 0.16], [0.1, 0.24], [0.11, 0.28], [0.06, 0.28]].map(([r, y]) => new THREE.Vector2(r, y)), 14), negro, 0, 0.66, 0.5);
+  pieza("domo", () => new THREE.SphereGeometry(0.1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), oro, 0, 0.67, 0.1);
+  pieza("farolL", () => new THREE.BoxGeometry(0.12, 0.1, 0.1), negro, 0, 0.74, 0.62);
+  pieza("lente", () => new THREE.CircleGeometry(0.04, 12), matDe("#FFE7A8", { emissive: "#FFD27A", emissiveIntensity: 2.2 }), 0, 0.74, 0.675);
+  pieza("cabinaL", () => new THREE.BoxGeometry(0.6, 0.55, 0.44), pintura, 0, 0.56, -0.42);
+  [-0.302, 0.302].forEach(dx => pieza("ventL", () => new THREE.PlaneGeometry(0.26, 0.2), matDe("#2C3E3B", { roughness: 0.2, side: THREE.DoubleSide }), dx, 0.66, -0.42, 0, Math.PI / 2));
+  pieza("techoCab", () => new THREE.BoxGeometry(0.72, 0.05, 0.58), negro, 0, 0.86, -0.42);
+  pieza("quitapiedras", () => new THREE.ConeGeometry(0.3, 0.28, 4), rojo, 0, 0.12, 0.78, Math.PI / 2, 0, 0).scale.set(1, 1, 0.5);
+  // tres ruedas motrices por lado con su biela
+  [-0.27, 0.27].forEach(dx => {
+    [0.38, 0.08, -0.22].forEach(dz => { pieza("ruedaM", () => new THREE.CylinderGeometry(0.14, 0.14, 0.05, 18), negro, dx, 0.14, dz, 0, 0, Math.PI / 2); pieza("llanta", () => new THREE.TorusGeometry(0.13, 0.015, 6, 20), rojo, dx + Math.sign(dx) * 0.027, 0.14, dz, 0, Math.PI / 2); });
+    pieza("biela", () => new THREE.BoxGeometry(0.02, 0.03, 0.66), matDe("#C9CDD2", { roughness: 0.3 }), dx + Math.sign(dx) * 0.04, 0.14, 0.08);
+  });
+  // la placa con la fracción del compás
+  const placa = texturaLetrero(128, 64, (c, w, h) => { c.fillStyle = "#D4A93A"; c.fillRect(0, 0, w, h); c.fillStyle = NAVY; c.fillRect(4, 4, w - 8, h - 8); c.fillStyle = "#F2C230"; c.textAlign = "center"; c.textBaseline = "middle"; c.font = "700 40px Georgia, serif"; c.fillText("2/4", w / 2, h / 2 + 2); });
+  const p = new THREE.Mesh(new THREE.CircleGeometry(0.11, 20), luz(placa, 0.3)); p.position.set(0, 0.45, 0.695); g.add(p);
+  return g;
+}
+const TABLAS_VAGON = {};
+const matVagon = color => { if (!TABLAS_VAGON[color]) TABLAS_VAGON[color] = (t => new THREE.MeshStandardMaterial({ color, map: t, ...relieveDe(t, { fuerza: 1.2, liso: 0.6 }) }))(tablas(2, 1)); return TABLAS_VAGON[color]; };
+// las ruedas de todos los vagones son una sola malla: giran lo que el vagón avanza
+const RADIO_RUEDA = 0.1, MAX_RUEDAS = 8 * 90; let mallaRuedas = null; const auxR = new THREE.Object3D();
+function geoRueda() { const g = new THREE.CylinderGeometry(RADIO_RUEDA, RADIO_RUEDA, 0.05, 16), rayo = a => new THREE.BoxGeometry(0.022, 0.058, RADIO_RUEDA * 1.7).rotateY(a); return unir([g, rayo(0), rayo(Math.PI / 2)]).rotateZ(Math.PI / 2); }
+function ruedas(v, largo) {
+  [largo / 2 - 0.18, -largo / 2 + 0.18].forEach(dz => { const bogie = new THREE.Mesh(compartida("bogie", () => new THREE.BoxGeometry(0.5, 0.06, 0.32)), matDe("#2C3440")); bogie.position.set(0, 0.16, dz); v.add(bogie); });
+  v.userData.ruedas = [largo / 2 - 0.18, -largo / 2 + 0.18].flatMap(dz => [-0.27, 0.27].flatMap(dx => [dz - 0.09, dz + 0.09].map(z => [dx, z])));
+}
+function ponerRuedas() {
+  if (!mallaRuedas) { mallaRuedas = new THREE.InstancedMesh(geoRueda(), matDe("#1E2228"), MAX_RUEDAS); mallaRuedas.frustumCulled = false; mallaRuedas.castShadow = true; mundo.escena.add(mallaRuedas); }
+  let n = 0;
+  for (const v of [...grupoTrenes.children, ...saliendo]) if (v.userData.ruedas) for (const [dx, dz] of v.userData.ruedas) { if (n >= MAX_RUEDAS) break; auxR.position.set(v.position.x + dx, v.userData.y + RADIO_RUEDA, v.position.z + dz); auxR.rotation.set((v.position.z - v.userData.z) / RADIO_RUEDA, 0, 0); auxR.updateMatrix(); mallaRuedas.setMatrixAt(n++, auxR.matrix); }
+  mallaRuedas.count = n; mallaRuedas.instanceMatrix.needsUpdate = true;
+}
+// un vagón que se agrega llega rodando desde el fondo de la vía y frena; uno que se quita se va rodando
+const LLEGADA_S = 0.9, SALIDA_S = 0.8, RECORRE_M = 3.4; let saliendo = [], habia = null;
+function rodarVagones(dt) {
+  let mueve = false;
+  for (const v of grupoTrenes.children) if (v.userData.llega > 0) { mueve = true; const q = v.userData.llega = Math.max(0, v.userData.llega - dt / LLEGADA_S); v.position.z = v.userData.z - RECORRE_M * q * q * q; }
+  saliendo = saliendo.filter(v => { mueve = true; v.userData.sale += dt / SALIDA_S; const q = v.userData.sale; v.position.z = v.userData.z - RECORRE_M * q * q; v.scale.setScalar(Math.max(0.01, 1 - Math.max(0, q - 0.7) / 0.3)); if (q < 1) return true; mundo.escena.remove(v); disponer(v); return false; });
+  if (mueve) ponerRuedas();
+}
+function armarTrenes() {
+  if (!grupoTrenes) return;
+  const trenes = [...compases, dictado], antes = habia; habia = trenes.map(t => t.slice());
+  const quitado = (k, n) => antes && n >= trenes[k].length && antes[k].length > trenes[k].length;
+  const enCamino = new Map(grupoTrenes.children.filter(v => v.userData.llega > 0).map(v => [v.userData.vagon.join(), v.userData.llega]));   // el que venía llegando sigue llegando
+  grupoTrenes.children.slice().forEach(o => { grupoTrenes.remove(o); if (o.userData.vagon && quitado(...o.userData.vagon) && saliendo.length < 12) { o.userData.sale = 0; saliendo.push(o); mundo.escena.add(o); } else disponer(o); });
+  const nuevo = (k, n) => antes && n >= antes[k].length ? 1 : enCamino.get([k, n].join()) || 0;
+  const caja = compartida("cajaU", () => new THREE.BoxGeometry(1, 1, 1));
+  trenes.forEach((tren, k) => {
+    const x = viaX(k), lleno = unidades(tren) === COMPAS, z0 = inicioAnden(), yv = TREN_Y + ALTO_VIA + 0.13;
+    grupoTrenes.add(locomotora(x, z0 + 0.7, k < 4 ? NAVY : MORADO));
+    let z = z0;
+    tren.forEach((id, n) => {
+      const f = FIG[id], L = f.u * METRO_CORCHEA, v = new THREE.Group(); v.position.set(x, yv, z - L / 2); v.userData.vagon = [k, n]; v.userData.y = yv; v.userData.z = z - L / 2; v.userData.llega = nuevo(k, n); if (v.userData.llega) v.position.z -= RECORRE_M * v.userData.llega ** 3;
+      const parte = (mat, sx, sy, sz, px, py, pz, sombra = true) => { const m = new THREE.Mesh(caja, mat); m.scale.set(sx, sy, sz); m.position.set(px, py, pz); m.castShadow = sombra; v.add(m); return m; };
+      parte(matDe("#2C3440"), 0.5, 0.07, L - 0.12, 0, 0.21, 0);
+      [L / 2 - 0.06, -L / 2 + 0.06].forEach(dz => parte(matDe("#3A3A3A"), 0.08, 0.06, 0.08, 0, 0.21, dz + Math.sign(dz) * 0.05, false));
+      if (f.silencio) {
+        // el silencio es una plataforma vacía: ocupa su tiempo sin golpe
+        parte(matVagon(f.color), 0.62, 0.06, L - 0.14, 0, 0.28, 0);
+        [[-0.28, 1], [0.28, 1], [-0.28, -1], [0.28, -1]].forEach(([dx, s]) => parte(matDe("#5C4128"), 0.04, 0.2, 0.04, dx, 0.38, s * (L / 2 - 0.12)));
+      } else {
+        parte(matVagon(f.color), 0.6, 0.44, L - 0.16, 0, 0.48, 0);
+        // el techo, en un tono más oscuro del color de la figura: desde arriba se sigue leyendo cuál es
+        const tonoTecho = new THREE.Color(f.color).multiplyScalar(0.62).getStyle();
+        parte(matDe(tonoTecho, { roughness: 0.55 }), 0.68, 0.05, L - 0.1, 0, 0.72, 0);
+        const cumbrera = new THREE.Mesh(compartida("cumbrera", () => new THREE.CylinderGeometry(0.33, 0.33, 1, 14, 1, false, -Math.PI / 2, Math.PI)), matDe(tonoTecho, { roughness: 0.55 })); cumbrera.rotation.x = Math.PI / 2; cumbrera.rotation.z = Math.PI / 2; cumbrera.scale.set(1, L - 0.12, 0.25); cumbrera.position.y = 0.74; v.add(cumbrera);
+        // la puerta corrediza en el lado que mira a la plaza
+        const ancho = Math.min(0.36, (L - 0.2) * 0.5);
+        parte(matDe(new THREE.Color(f.color).multiplyScalar(0.72).getStyle(), { roughness: 0.7 }), 0.02, 0.34, ancho, 0.31, 0.48, 0, false);
+        parte(matDe("#C9CDD2"), 0.025, 0.03, ancho + 0.08, 0.32, 0.67, 0, false);
+      }
+      ruedas(v, L);
+      const e = etiqueta([f.ic + " " + f.frac], { color: f.color, ancho: Math.min(0.85, Math.max(0.58, L * 0.9)), alto: 0.3 }); e.position.set(0, 1.05, 0); v.add(e);
+      grupoTrenes.add(v); z -= L;
+    });
+    // el semáforo al final del andén: verde arriba cuando el tren cabe justo, rojo si falta o está vacío
+    const sx = x - 0.8, sz = z0 - COMPAS * METRO_CORCHEA - 0.18, ys = TREN_Y + ALTO_ANDEN;
+    const poste = new THREE.Mesh(compartida("posteS", () => new THREE.CylinderGeometry(0.025, 0.03, 0.9, 6)), matDe("#2E3036")); poste.position.set(sx, ys + 0.45, sz); grupoTrenes.add(poste);
+    const cab = new THREE.Mesh(compartida("cabS", () => new THREE.BoxGeometry(0.14, 0.3, 0.12)), matDe("#1E2228")); cab.position.set(sx, ys + 1.0, sz); grupoTrenes.add(cab);
+    [[lleno, "#2ECC71", 0.07], [!lleno, "#E74C3C", -0.07]].forEach(([enc, col, dy]) => {
+      const f = new THREE.Mesh(compartida("foco", () => new THREE.SphereGeometry(0.045, 10, 8)), enc ? matDe(col, { emissive: col, emissiveIntensity: tren.length || lleno ? 2.4 : 0.4 }) : matDe("#3A3F46"));
+      f.position.set(sx + 0.07, ys + 1.0 + dy, sz); grupoTrenes.add(f);
+    });
+  });
+  ponerRuedas(); ajustarCuerpos();
+}
+// mientras suena un tren, cada vagón salta en su momento y su foco se enciende; al detenerlo, todos se asientan
+function animarTren(dt) {
+  if (!grupoTrenes) return;
+  rodarVagones(dt);
+  const ahora = trenSonando && ac ? ac.currentTime : 0;
+  if (trenSonando && ahora > trenSonando.fin + 0.2) { trenSonando = null; pintarTren(); return; }
+  grupoTrenes.children.forEach(v => {
+    if (!v.userData.vagon) return;
+    const [k, n] = v.userData.vagon, ev = trenSonando && trenSonando.tiempos.find(([, nn, vv]) => vv === k && nn === n), d = ev ? ahora - ev[0] : -1;
+    const meta = d >= 0 && d < 0.25 ? Math.sin(d / 0.25 * Math.PI) * 0.18 : 0;
+    v.position.y = v.userData.y + (d >= 0 && d < 0.25 ? meta : Math.max(0, v.position.y - v.userData.y - dt));
+  });
+}
+
+function construirEstacion() {
+  const LIMITES = { xMin: -60, xMax: 60, zMin: -40, zMax: 60 }, COS30 = Math.cos(Math.PI / 6);
+  fisica = crearFisica({ limites: LIMITES, permitido: (x, z) => z > mundo.rioLocal(x) + 7.5, terreno: (x, z) => mundo.alturaLocal(x, z) });
+  // la plaza es un hexágono con las puntas hacia los lados
+  const enPlaza = r => (x, z) => { const a = Math.abs(x), b = Math.abs(z); return Math.max(b, a * COS30 + b * 0.5) < r * COS30; };
+  fisica.superficie(enPlaza(6), ALTO_PISO_PARADA);
+  const plaza = pisoDeParada(mundo, { radio: 6, color: TEAL_CLARO, tinta: TEAL_HONDO, huecos: [[335, 25], [160, 200]] });
+  plaza.userData.matas.forEach(m => fisica.circulo(...m)); troncos.forEach(t => fisica.circulo(...t)); fisica.circulo(PORTAL.x, PORTAL.z, 0.8); fisica.caja(-2.9, 7.2, 1.15, 0.45, 0.35);
+  crearPista(); crearBanda(); crearTren(); vestirLaPlaza();
+  portal = crearPortal(mundo, { x: PORTAL.x, z: PORTAL.z, giro: Math.atan2(-PORTAL.x, -PORTAL.z), color: TEAL_CLARO });
+  totemDeParada(mundo, { x: -2.9, z: 7.2, giro: 0.35, grado: "8°", parada: 6, nombre: ["El compás", "del porro"], lema: ["El tiempo de la música", "también se mide"],
+    frase: ["2/4 = 8/16"], acento: TEAL_CLARO, hondo: TEAL_HONDO });
+  rincon = crearRincon(mundo, OPCIONES_RINCON);
+  LUGARES.push(...rincon.lugares); rincon.circulos.forEach(c => fisica.circulo(...c)); fisica.superficie((x, z) => rincon.piso(x, z) !== null, (x, z) => rincon.piso(x, z));
+  INSTRUMENTOS.forEach(i => LUGARES.push({ id: i.nombre, x: i.x, z: i.z, radio: 1.7, dentro: true, texto: "Tocar " + ARTICULO[i.nombre], accion: () => tocarInstrumento(i.nombre) }));
+  guias = personajes(mundo);
+  R_YINE = guias.crearPersonaje("yine"); R_YINE.raiz.visible = false;
+  mundo.alAnimar.push((tiempo, dt) => {
+    if (!recorrido || !recorrido.activo) guias.animarPersonaje(R_YINE, tiempo, dt, 0);
+    seguirPista(); animarBanda(); animarTren(dt);
+    baldosas.forEach(b => { if (b.userData.salto > 0) b.userData.salto = Math.max(0, b.userData.salto - dt * 1.4); b.scale.y += ((rejilla[b.userData.i][b.userData.j] ? 1.6 : 1) - b.scale.y) * Math.min(1, dt * 7); b.position.y = PISO + 0.12 + b.userData.salto; });
+    golpeBombo = Math.max(0, golpeBombo - dt * 4); bombo.scale.setScalar(1 + golpeBombo * 0.06);
+  });
+}
+
+/* ---------- el rincón del juego y el atril: 3d/rincon.js ---------- */
+function figuraDelAtril(x, cx, cy) {
+  // un tambor con dos baquetas
+  x.fillStyle = "#B3261E"; x.fillRect(cx - 70, cy - 30, 140, 70);
+  x.fillStyle = "#F4EEDF"; x.beginPath(); x.ellipse(cx, cy - 30, 70, 20, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#E8C547"; x.fillRect(cx - 70, cy + 34, 140, 8);
+  x.strokeStyle = "#8A5A32"; x.lineWidth = 8; x.lineCap = "round";
+  x.beginPath(); x.moveTo(cx - 60, cy - 100); x.lineTo(cx - 10, cy - 40); x.stroke(); x.beginPath(); x.moveTo(cx + 60, cy - 100); x.lineTo(cx + 10, cy - 40); x.stroke();
+}
+const OPCIONES_RINCON = {
+  juego: { ...JUEGO, titulo: "La banda del desfile", destino: DESTINO_JUEGO, tarjeta: "tu tarjeta de tamborero" },
+  guia: { ...ATRIL, destino: DESTINO_GUIA, grado: "8°", nombre: "El compás del porro", acento: TEAL, hondo: TEAL_HONDO, dibujo: figuraDelAtril },
+  vistas: {
+    mostrar: v => mostrarPanel(v), recorrer: inicio => irARecorrido(inicio), avisar: texto => avisar(texto),
+    ocultarGlobo: () => { $("globo").hidden = true; }, cruzar: (destino, opciones) => cruzarPortal(destino, opciones)
+  }
+};
+
+/* ---------- las vistas de la estación ---------- */
+let vista = "llegada";
+const PANEL_DE = { banda: "panelBanda", pista: "panelPista", tren: "panelTren", registro: "registro", guia: "panelGuia" };
+function mostrarPanel(nueva) {
+  vista = nueva;
+  if (recorrido && nueva !== "recorrido") recorrido.desactivar();
+  if (R_YINE && nueva !== "recorrido") R_YINE.raiz.visible = false;
+  $("panelBanda").hidden = nueva !== "banda";
+  $("panelPista").hidden = nueva !== "pista";
+  $("panelTren").hidden = nueva !== "tren";
+  $("panelRecorrido").hidden = nueva !== "recorrido";
+  if (rincon) rincon.mostrar(nueva);
+  latir();
+  if (paneles) paneles.mostrar(PANEL_DE[nueva]);
+  if (usarLigera) requestAnimationFrame(() => { ajustarLigera(); dibujarLigera(); });
+}
+// encuadra un objeto de tamaño [ancho, alto] visto desde "direccion". El lienzo ya mide solo el espacio libre: 3d/paneles.js
+function encuadrar(centro, [ancho, alto], direccion, ms = 900) {
+  const tanMedio = Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)), distancia = Math.max(1.2, alto / (2 * tanMedio), ancho / (2 * tanMedio * mundo.camara.aspect));
+  return mundo.viajar(centro.clone().addScaledVector(direccion.clone().normalize(), distancia), centro, ms);
+}
+// la pista desde arriba y de frente, con el bombo al fondo; la cámara queda a la izquierda del portal
+const encuadrarPista = ms => encuadrar(new THREE.Vector3(PISTA.x, PISO + 0.6, PISTA.z - 0.9), [10.2, 7.2], new THREE.Vector3(-0.2, 1.25, 1), ms);
+const encuadrarBanda = ms => encuadrar(new THREE.Vector3(BANDA.x + 0.3, BANDA_Y + 1.35, BANDA.z), [6.0, 3.7], new THREE.Vector3(1, 0.2, 0.1), ms);
+const encuadrarTren = ms => encuadrar(new THREE.Vector3(TREN.x + 0.4, TREN_Y + 0.4, TREN.z - 0.3), [9.6, 9.6], new THREE.Vector3(1.0, 2.0, 0.05), ms);
+const ENCUADRES = { banda: encuadrarBanda, pista: encuadrarPista, tren: encuadrarTren };
+const reencuadrar = ms => {
+  if (vista === "recorrido" && !usarLigera) return;   // caminando, la cámara va detrás de Yine y se acomoda sola
+  if (usarLigera) { ajustarLigera(); return; }
+  if (!mundo) return;
+  if (ENCUADRES[vista]) ENCUADRES[vista](ms); else if (rincon) rincon.reencuadrar(vista, ms);
+};
+
+async function irA(cual) {
+  mostrarPanel(cual); $("globo").hidden = true;
+  if (cual === "banda") mensaje("bandaMsg", "Escucha primero «Todo junto» y marca con el pie un pulso regular, como un paso que se repite. <b>El pulso</b> es la referencia regular; <b>el ritmo</b> es cómo se reparten sonidos y pausas sobre ese tiempo.", true, 9);
+  if (cual === "pista") { pintarPista(); if (!panelAlLado()) decirYine("Toca las casillas o las baldosas: · espera, ● golpe, ★ golpe destacado. Cada fila es un compás de dos pulsos.", { segundos: 7 }); }
+  if (cual === "tren") { pintarTren(); mensaje("trMsg", "Cada figura es un vagón: su largo es el tiempo que dura. El compás de 2/4 se llena cuando el tren cabe justo en el andén.", true, 7); }
+  if (usarLigera) { return; }
+  mundo.soltarEncuadre(); mundo.camara.clearViewOffset(); await ENCUADRES[cual]();
+}
+document.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => irA(b.dataset.ir));
+
+/* ---------- la versión dibujada: la misma plaza en papel, con la pista, los trenes o la banda ---------- */
+const lienzoLigera = document.createElement("canvas"); let casillaSuena = -1;
+const retratoYine = new Image(); if (usarLigera) { retratoYine.onload = () => dibujarLigera(); retratoYine.src = "3d/yine.webp"; }
+function fondoDibujado(g, W, H) {
+  const c = g.createLinearGradient(0, 0, 0, H * 0.5); c.addColorStop(0, "#8FB4DB"); c.addColorStop(1, "#F9D3A2"); g.fillStyle = c; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#FFF1CE"; g.beginPath(); g.arc(W * 0.8, H * 0.24, Math.min(W, H) * 0.07, 0, 7); g.fill();
+  g.fillStyle = "#7FA36A"; g.beginPath(); g.moveTo(0, H * 0.42); for (let k = 0; k <= 8; k++) g.lineTo(k * W / 8, H * (0.36 + 0.03 * Math.sin(k * 1.9))); g.lineTo(W, H * 0.5); g.lineTo(0, H * 0.5); g.fill();
+  g.fillStyle = "#6E9A93"; g.fillRect(0, H * 0.42, W, H * 0.1); g.strokeStyle = "#ffffff70"; g.lineWidth = 2; for (let k = 0; k < 9; k++) { const x = (k * 0.127 % 1) * W, y = H * (0.435 + 0.009 * (k % 8)); g.beginPath(); g.moveTo(x, y); g.lineTo(x + W * 0.09, y); g.stroke(); }
+  g.fillStyle = "#86AE57"; g.fillRect(0, H * 0.51, W, H); g.fillStyle = "#EADFC6"; g.beginPath(); g.ellipse(W / 2, H * 0.92, W * 0.62, H * 0.36, 0, 0, 7); g.fill();
+}
+const escribe = (g, t, x, y, tam, color, { peso = 700, donde = "center", serif = false } = {}) => { g.fillStyle = color; g.textAlign = donde; g.textBaseline = "middle"; g.font = `${peso} ${tam}px ${serif ? "Georgia, serif" : "'Segoe UI', system-ui, Arial"}`; g.fillText(t, x, y); };
+function dibujarLigera() {
+  if ($("ligera").hidden) return;
+  const d = Math.min(devicePixelRatio || 1, 2), W = lienzoLigera.clientWidth, H = lienzoLigera.clientHeight; if (!W || !H) return;
+  if (lienzoLigera.width !== Math.round(W * d) || lienzoLigera.height !== Math.round(H * d)) { lienzoLigera.width = Math.round(W * d); lienzoLigera.height = Math.round(H * d); }
+  const g = lienzoLigera.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); fondoDibujado(g, W, H);
+  if (vista === "tren") {
+    const izq = Math.min(92, W * 0.24), m = 10, u = (W - izq - m) / COMPAS, paso = (H - 2 * m) / 5, alto = Math.min(46, paso * 0.72);
+    [...compases, dictado].forEach((tren, k) => {
+      const y = m + paso * (k + 0.5) - alto / 2, suena = clave => vagonSonando === `${k}:${clave}`; g.fillStyle = "#FBFAF6"; g.beginPath(); g.roundRect(m, y, W - 2 * m, alto, 8); g.fill();
+      escribe(g, k < 4 ? `Compás ${k + 1}` : "Dictado", m + 8, y + alto / 2, 13, k < 4 ? TEAL_HONDO : MORADO, { donde: "left" }); let x = izq;
+      tren.forEach((id, n) => { const f = FIG[id], sube = suena(n) ? 5 : 0; g.fillStyle = f.color; g.beginPath(); g.roundRect(x + 2, y + 4 - sube, f.u * u - 4, alto - 12, 6); g.fill(); if (sube) { g.strokeStyle = "#F2B705"; g.lineWidth = 3; g.stroke(); } g.fillStyle = "#23272F"; for (const q of [0.25, 0.75]) { g.beginPath(); g.arc(x + f.u * u * q, y + alto - 6, 4, 0, 7); g.fill(); } escribe(g, `${f.ic} ${f.frac}`, x + f.u * u / 2, y + alto / 2 - 2 - sube, Math.min(15, f.u * u / 3.4), "#fff"); x += f.u * u; });
+      g.strokeStyle = unidades(tren) === COMPAS ? "#2E9B4F" : "#8A8F98"; g.lineWidth = unidades(tren) === COMPAS ? 4 : 2; g.beginPath(); g.moveTo(izq, y + alto - 1); g.lineTo(izq + COMPAS * u, y + alto - 1); g.stroke();
+    });
+    return;
+  }
+  if (vista === "pista") {
+    const izq = 24, m = 10, hueco = 10, u = Math.min((W - izq - 2 * m - hueco) / 8, (H - 2 * m) / 4), x0 = (W - izq - hueco - u * 8) / 2 + izq, y0 = (H - u * 4) / 2;
+    g.fillStyle = "#39434F"; g.beginPath(); g.roundRect(x0 - izq - 4, y0 - 6, izq + hueco + u * 8 + 10, u * 4 + 12, 10); g.fill();
+    rejilla.forEach((fila, i) => { escribe(g, String(i + 1), x0 - izq / 2, y0 + u * (i + 0.5), 14, "#fff"); fila.forEach((v, j) => {
+      const x = x0 + j * u + (j >= 4 ? hueco : 0), y = y0 + i * u, suena = casillaSuena === i * 8 + j; g.fillStyle = COLORES_BALDOSA[v]; g.beginPath(); g.roundRect(x + 2, y + 2, u - 4, u - 4, 6); g.fill();
+      if (suena) { g.strokeStyle = "#F7D774"; g.lineWidth = 4; g.stroke(); } escribe(g, SIMBOLOS[v], x + u / 2, y + u / 2, u * (v === 2 ? 0.55 : 0.42), v ? "#fff" : "#53636a");
+    }); });
+    return;
+  }
+  // la banda, y la plaza cuando no hay un tablero abierto
+  const e = Math.min(W / (vista === "banda" ? 360 : 400), H / 230), conYine = vista !== "banda", cx = conYine ? W * 0.6 : W / 2, cy = H * 0.5 + 40 * e; g.save(); g.translate(cx, cy); g.scale(e, e);
+  g.fillStyle = "#B5613F"; g.fillRect(-118, 42, 236, 24); g.fillStyle = "#F4EFE4"; for (const x of [-108, -40, 32, 100]) g.fillRect(x, -44, 8, 88); g.fillRect(-118, -50, 236, 8); g.fillStyle = "#B4532F"; g.beginPath(); g.moveTo(-138, -50); g.lineTo(0, -112); g.lineTo(138, -50); g.fill();
+  COLORES_FIESTA.concat(COLORES_FIESTA).forEach((c, k) => { g.fillStyle = c; g.beginPath(); g.moveTo(-114 + k * 19, -42); g.lineTo(-100 + k * 19, -42); g.lineTo(-107 + k * 19, -28); g.fill(); });
+  [["Bombo", "golpe", -88, "#C22A20"], ["Redoblante", "golpe", -30, "#9AA3AD"], ["Clarinete", "melodia", 30, "#33363F"], ["Trompeta", "melodia", 86, "#D4A93A"]].forEach(([n, c, x, col]) => { const on = capa && (capa === "todo" || capa === c); g.fillStyle = col; g.beginPath(); g.arc(x, 14 - (on ? 7 : 0), 17, 0, 7); g.fill(); g.lineWidth = on ? 5 : 2; g.strokeStyle = on ? "#F2B705" : "#ffffff"; g.stroke(); });
+  g.restore();
+  if (conYine && retratoYine.complete && retratoYine.naturalWidth) { const a = Math.min(H * 0.4, W * 0.5, 210), w = a * retratoYine.naturalWidth / retratoYine.naturalHeight; g.drawImage(retratoYine, 6, H - a - (innerWidth < 760 ? 210 : 80), w, a); }
+}
+function ajustarLigera() {
+  const panel = $(PANEL_DE[vista]); $("ligera").hidden = false; if (!lienzoLigera.isConnected) $("ligera").replaceChildren(lienzoLigera);
+  const arriba = document.querySelector(".hud").getBoundingClientRect().bottom, r = panel && !panel.hidden ? panel.getBoundingClientRect() : null, alLado = r && r.left > 40;
+  Object.assign(lienzoLigera.style, { left: "0", top: (r ? arriba : 0) + "px", width: (alLado ? r.left : innerWidth) + "px", height: Math.max(80, (r && !alLado ? r.top : innerHeight) - (r ? arriba : 0)) + "px" });
+  dibujarLigera();
+}
+addEventListener("resize", () => { if (usarLigera) ajustarLigera(); });
+
+/* ---------- mundo libre: el estudiante camina como Yine ---------- */
+const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
+const PASO_EXTRA_TERCERA = 1.8;
+const PISTA_CAMINAR = (ES_TACTIL
+  ? "Eres Yine. Mueve la palanca para caminar y arrastra para mirar."
+  : "Eres Yine. Camina con W, A, S, D o las flechas y mueve el ratón para mirar; con E usas lo que tienes cerca.")
+  + " A la izquierda están el kiosco, donde puedes tocar los instrumentos, y el tren.";
+let cerca = null;
+const ARTICULO = { Bombo: "el bombo", Redoblante: "el redoblante", Platillos: "los platillos", Clarinete: "el clarinete", Trompeta: "la trompeta", Bombardino: "el bombardino" };
+const enElKiosco = (x, z) => Math.hypot(x - BANDA.x, z - BANDA.z) < 2.75;
+const LUGARES = [
+  { id: "pista", x: PISTA.x, z: PISTA.z + 2.8, radio: 2.0, texto: "Crear en la pista", accion: () => irA("pista") },
+  { id: "banda", x: BANDA.x + 4.3, z: BANDA.z, radio: 2.4, texto: "Escuchar a la banda", accion: () => irA("banda") },
+  { id: "tren", x: TREN.x + 0.6, z: TREN.z - 0.8, radio: 5.4, texto: "Armar el tren del compás", accion: () => irA("tren") },
+  { id: "portal", x: PORTAL.x, z: PORTAL.z, radio: 1.6, texto: "Volver a la ronda", accion: () => cruzarPortal("index.html#g8") }
+];
+function actualizarCerca(x, z, forzar = false) {
+  let nuevo = null;
+  let menor = Infinity; const adentro = enElKiosco(x, z);   // el más cercano; los instrumentos, solo estando dentro del kiosco
+  for (const l of LUGARES) { const d = Math.hypot(x - l.x, z - l.z); if (d >= l.radio || !!l.dentro !== adentro) continue;
+    const mira = l.dentro && d > 0.01 ? (-Math.sin(recorrido.rumboVista) * (l.x - x) - Math.cos(recorrido.rumboVista) * (l.z - z)) / d : 0, vale = d - 0.6 * mira;   // entre dos instrumentos cercanos, gana el que se está mirando
+    if (vale < menor) { nuevo = l; menor = vale; } }
+  if (!nuevo && adentro) nuevo = LUGARES.find(l => l.id === "banda");
+  if (nuevo === cerca && !forzar) return;
+  cerca = nuevo;
+  $("btnAccion").textContent = cerca ? cerca.texto + (ES_TACTIL ? "" : " (E)") : "Ir a la pista";
+}
+botonConDosDedos($("btnAccion"), () => { $("globo").hidden = true; if (cerca) cerca.accion(); else irA("pista"); });
+addEventListener("keydown", e => {
+  if (e.code !== "KeyE" || !recorrido || !recorrido.activo || !cerca || e.target.closest("input, textarea")) return;
+  e.preventDefault(); $("globo").hidden = true; cerca.accion();
+});
+let ultimaPos = { x: 0, z: 0 };
+function moverYine({ x, y, z, rumbo, vel, tercera, dt }) {
+  ultimaPos = { x, z }; actualizarCerca(x, z);
+  R_YINE.raiz.visible = tercera; R_YINE.raiz.position.set(x, y, z);
+  let giro = rumbo - R_YINE.raiz.rotation.y; giro = Math.atan2(Math.sin(giro), Math.cos(giro));
+  R_YINE.raiz.rotation.y += giro * Math.min(1, dt * 9);
+  guias.animarPersonaje(R_YINE, mundo.reloj.t, dt, vel);
+}
+botonConDosDedos($("btnVista"), () => {
+  const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras);
+  $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con mis ojos" : "Ver a Yine";
+  $("btnVista").blur();
+});
+$("btnSalto").hidden = !ES_TACTIL;
+botonConDosDedos($("btnSalto"), () => recorrido.saltar(), { alBajar: true });
+async function irARecorrido(inicio) {
+  if (!recorrido) return;
+  mostrarPanel("recorrido");
+  cerca = undefined; actualizarCerca(inicio ? inicio.x : ultimaPos.x, inicio ? inicio.z : ultimaPos.z, true);
+  await recorrido.activar(inicio);
+}
+// cerrar un tablero, por la X, por Volver o tocando por fuera: Yine queda de pie frente a lo que estaba mirando
+function cerrarTablero() {
+  $("globo").hidden = true; pararCapa(); pararPista(); pararTren(); callarInstrumento();
+  if (usarLigera) { mostrarPanel("recorrido"); return; }
+  if (vista === "banda") { irARecorrido({ x: BANDA.x + 1.0, y: BANDA_Y + ALTO_PODIO, z: BANDA.z, yaw: rumboHacia(-1, 0), ms: 700 }); return; }
+  if (vista === "tren") { irARecorrido({ x: TREN.x + 4.1, y: TREN_Y, z: ENTRADA_TREN, yaw: rumboHacia(-1, 0), ms: 700 }); return; }
+  const x = PISTA.x - 0.4, z = PISTA.z + 3.1; irARecorrido({ x, z, yaw: rumboHacia(PISTA.x - x, PISTA.z - z), ms: 700 });
+}
+
+/* ---------- el portal del juego, el atril y el cruce de portales (3d/rincon.js) ---------- */
+const cruzarPortal = (destino, opciones = {}) => { pararCapa(); pararPista(); pararTren(); callarInstrumento(); return cruce.cruzar(destino, { puerta: portal, ...opciones }); };
+document.querySelector(".hud .volver").addEventListener("click", e => { e.preventDefault(); cruzarPortal(e.currentTarget.getAttribute("href")); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { pararCapa(); pararPista(); pararTren(); callarInstrumento(); } });
+
+/* ---------- arranque ---------- */
+const habiaAvance = recuperar();
+$("pwTitulo").value = titulo; $("pwIntencion").value = intencion; $("pwRevision").value = revision;
+pintarRejilla(); $("pwMate").innerHTML = explicarPista(); $("pwTempoOut").textContent = tempo; $("pwTempo").value = tempo; $("pwPulso").checked = conPulso;
+// con el panel abierto, tocar una baldosa en el 3D la cambia: ese toque no cierra el tablero
+function tocaLaPista(e) {
+  if (vista !== "pista" || !mundo) return false;
+  const r = $("mundo").getBoundingClientRect(); punto.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); rayo.setFromCamera(punto, mundo.camara);
+  const p = rayo.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -PISO - 0.12), new THREE.Vector3());
+  return !!p && Math.abs(p.x - PISTA.x) < 4 * PASO_X + 0.5 && Math.abs(p.z - PISTA.z) < 2 * PASO_Z + 0.4;
+}
+function armarPaneles() {
+  paneles = crearPaneles({
+    tabla: { panelBanda: { titulo: "Kiosco de la banda", cerrar: cerrarTablero }, panelPista: { titulo: "Pista de baldosas", cerrar: cerrarTablero }, panelTren: { titulo: "Tren del compás", cerrar: cerrarTablero },
+      registro: { titulo: "Portal del juego", cerrar: () => $("regSeguir").click() }, panelGuia: { titulo: "La guía", cerrar: () => $("guiaSeguir").click() } },
+    lienzo: $("mundo"), mundo: () => mundo, esTrabajo: e => tocaLaPista(e) || !!instrumentoEn(e), alMedir: reencuadrar,
+    abrir: id => { const cual = Object.keys(PANEL_DE).find(k => PANEL_DE[k] === id); if (cual === "registro") rincon.abrirRegistro(); else if (cual === "guia") rincon.abrirGuia(); else irA(cual); }
+  });
+}
+const antesDeCruzar = () => { $("globo").hidden = true; mostrarPanel("cruce"); if (recorrido) recorrido.desactivar(); };
+if (usarLigera) {
+  rincon = crearRincon(null, OPCIONES_RINCON);
+  cruce = crearCruce({ mundo: null, antes: antesDeCruzar });
+  $("mundo").hidden = true;
+  document.querySelectorAll("#btnVista,#btnSalto,#btnAccion").forEach(b => { b.hidden = true; }); $("lugaresDibujo").hidden = false; $("panelRecorrido").classList.add("dibujo");
+  $("velo").classList.remove("on");
+  if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D. Estás en la versión dibujada, con las mismas actividades.");
+  else if (!pidenLigera) avisar("Sigues en la versión dibujada. Para volver al 3D, abre Ajustes.");
+  armarPaneles(); irA("pista");
+  // en la vista ligera también se sigue la reproducción, para encender las casillas
+  (function seguir() { seguirPista(); if (trenSonando && ac && ac.currentTime > trenSonando.fin + 0.2) { trenSonando = null; pintarTren(); } requestAnimationFrame(seguir); })();
+  decirYine(habiaAvance ? "Aquí está tu pista, tal como la dejaste." : "Toca las casillas para crear tu intervención: cada fila es un compás de dos pulsos. Luego toca Escuchar.", { segundos: 9 });
+} else {
+  // la hora de esta estación es el atardecer: la hora en que la banda toca en la plaza y se prenden los faroles
+  try { mundo = crearMundo($("mundo"), { slot: 5, atmosfera: { hora: HORAS.atardecer, crearImagen, crearCalidad, segunColor, sembrarPalmas,
+    alRendirse: () => ofrecerDibujada({ motivo: "Tu equipo dibuja el 3D muy despacio.", guardarTodo: guardarYa, alSeguir: () => { mundo.calidad.seguirEn3D(); avisar("Sigues en 3D. Puedes cambiar en Ajustes cuando quieras."); } }) } }); }
+  catch (error) { console.error("El 3D no arrancó:", error); abrirVersion(true); throw error; }
+  $("mundo").addEventListener("webglcontextlost", e => { e.preventDefault(); ofrecerDibujada({ motivo: "El equipo cerró el 3D para liberar memoria.", guardarTodo: guardarYa }); });
+  const zonaLibre = (x, z) => (x > -4 && x < 8 && z > 4 && z < 18) || Math.hypot(x, z + 0.5) < 11 || (x > -16.5 && x < -3 && z > -5 && z < 17);
+  ({ troncos } = construirRonda(mundo, { zonaLibre }));
+  construirEstacion(); armarPaneles();
+  cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => { rincon.apagar(); irARecorrido(); } });
+  // dentro del kiosco la cámara va más cerca, para que las columnas no se atraviesen
+  recorrido = crearRecorrido(mundo, { fisica, alMoverse: moverYine, alRescatar: () => avisar("Yine quedó sin salida y volvió a un lugar despejado.", 5), distancia: p => enElKiosco(p.x, p.z) ? 2.1 : 3.4 });
+  const desde = new URLSearchParams(location.search).get("desde");
+  const { puerta, paso } = rincon.puertaDeLlegada(desde, portal);
+  mundo.colocar(puerta.centro.clone().addScaledVector(puerta.normal, -0.6), puerta.centro.clone().addScaledVector(puerta.normal, 4));
+  const salida = puerta.centro.clone().addScaledVector(puerta.normal, paso + PASO_EXTRA_TERCERA);
+  requestAnimationFrame(() => requestAnimationFrame(async () => {
+    $("velo").classList.remove("on");
+    await irARecorrido({ x: salida.x, z: salida.z, yaw: Math.atan2(-puerta.normal.x, -puerta.normal.z), ms: 1500 });
+    if (!desde) decirYine(habiaAvance ? "Tu pista sigue como la dejaste. " + PISTA_CAMINAR : PISTA_CAMINAR, { segundos: 14 });
+  }));
+}
+/* ---------- la misión y las partes de la pista: 3d/mision.js ---------- */
+const etapas = porEtapas("panelPista", [
+  { nombre: "1. Escribe", ver: ["#verCompas", "#rejilla", "#pwRepetir", "#pwVaciar", "#pwDeshacer"] },
+  { nombre: "2. Escucha y compara", ver: ["#controlTempo", "#verCompas", "#pwGuardarA", "#pwTocarA", "#pwRecuperarA"] },
+  { nombre: "3. Mapa", ver: ["#pwMapa"] }
+], { alCambiar: () => paneles.medir() });
+$("panelPista").prepend($("panelPista").querySelector(".cabeza"));   // la cabeza del tablero va antes que sus partes
+let oyoTodo = false, oyoPista = false; $("pwTocar").addEventListener("click", () => { oyoPista = rejilla.flat().some(Boolean); });
+crearMision({ clave: "livima_porro3d", insignia: "Compositor del Compás", pasos: [
+  { texto: "Escucha la banda por capas", ayuda: "Primero todo junto; luego solo el golpe.", hecho: () => { oyoTodo = oyoTodo || !!capa; return oyoTodo; }, ir: () => irA("banda"), boton: "Al kiosco" },
+  { texto: "Escribe cuatro compases", ayuda: "Un compás a la vez. Toca Escuchar para oírte.", hecho: () => oyoPista && rejilla.every(f => f.some(Boolean)), ir: () => { irA("pista"); etapas.ir(0); }, boton: "A la pista" },
+  { texto: "Llena los trenes de 2/4", ayuda: "Suma fracciones hasta completar cada andén.", hecho: () => compases.every(c => unidades(c) === COMPAS), ir: () => { via = Math.max(0, compases.findIndex(c => unidades(c) !== COMPAS)); irA("tren"); }, boton: "Al tren" },
+  { texto: "Acierta un dictado de cada nivel", ayuda: "Escucha el ritmo misterioso y ármalo.", hecho: () => aciertos.every(n => n >= 1), ir: () => { via = 4; irA("tren"); }, boton: "Dictado" }
+] });
+// la lista de la misión también lleva su X y su Volver
+{ const lista = $("misionLista"), ficha = document.querySelector(".mision-ficha"), cerrar = () => { if (!lista.hidden) ficha.click(); }; const poner = () => { if (!lista.hidden && !lista.querySelector(".cabeza")) lista.prepend(cabeza("La misión", { volver: cerrar, cerrar })); }; new MutationObserver(poner).observe(lista, { childList: true, attributes: true }); addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); }); }
+crearAjustes({ mundo, recorrido, probarSonido: async decir => {
+  // dos sonidos por dos caminos distintos: con lo que se oiga se sabe qué está fallando
+  callarInstrumento(); decir("Suena primero un bombo y después dos golpes de redoblante." + avisoSilencio()); const despierta = despertarAudio(); let uno = false, dos = false;
+  try { const a = await prepararInstrumento("Bombo"); a.currentTime = 0; await a.play(); uno = true; setTimeout(() => a.pause(), 1500); } catch (error) { console.error("Prueba 1:", error); }
+  try { await cargarAudio(); dos = await despierta; if (dos) { const t = ac.currentTime + 1.8; golpe(t, true); golpe(t + 0.4, false); } } catch (error) { console.error("Prueba 2:", error); }
+  decir(uno && dos ? "El equipo está sonando: primero un bombo y luego dos golpes. Si no oyes nada, sube el volumen de multimedia y revisa si hay audífonos o un parlante conectado." + avisoSilencio() : `El navegador bloqueó ${uno ? "los golpes" : dos ? "el bombo" : "los dos sonidos"}. Ábrelo en Chrome o Safari, fuera de la aplicación donde lo estás viendo.`);
+}, guardarTodo: guardarYa, dibujada: usarLigera });
+paneles.conMenus([$("misionLista"), document.querySelector(".ajustes")]);
+if (mundo) {
+  // Yine y Fibo se ven enteros mientras se camina: ni el mensaje ni los mandos les quedan encima
+  const cajaYine = new THREE.Box3(), cajaFibo = new THREE.Box3();
+  despeje = despejarVista({ THREE, mundo, activa: () => vista === "recorrido" && recorrido.activo && recorrido.tercera, cuerpos: () => {
+    const p = R_YINE.raiz.position; cajaYine.min.set(p.x - 0.28, p.y, p.z - 0.28); cajaYine.max.set(p.x + 0.28, p.y + 1.62, p.z + 0.28); const f = recorrido.fibo, l = [cajaYine];
+    if (f && f.visible) { cajaFibo.setFromCenterAndSize(f.position, new THREE.Vector3(0.5, 0.8, 0.5)); l.push(cajaFibo); } return l; } });
+}
+window.__estacion = { get mundo() { return mundo; }, get recorrido() { return recorrido; },
+  get estado() { return { rejilla, tempo, compases, dictado, misterio, aciertos, insignia, capa }; },
+  get paneles() { return paneles; }, get despeje() { return despeje; }, get vista() { return vista; }, get rincon() { return rincon; }, get fisica() { return fisica; }, get instrumento() { return instrumentoSuena; }, get audio() { return ac; }, INSTRUMENTOS, LUGARES, get cerca() { return cerca && cerca.id; }, instrumentoToca: tocarInstrumento, irA, cerrarTablero, casilla: cambiarCasilla, poner(o) { if (o.rejilla) rejilla = o.rejilla; if (o.compases) compases = o.compases; if (o.via !== undefined) via = o.via; pintarPista(); pintarTren(); },
+  tocarPista: () => $("pwTocar").click(), capa: id => tocarCapa(id) };   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

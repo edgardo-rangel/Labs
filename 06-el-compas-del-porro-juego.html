@@ -1,0 +1,1138 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La banda del desfile, LIVIMA</title>
+<meta name="theme-color" content="#0B1A33">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/sala.css">
+<link rel="stylesheet" href="3d/panel-juego.css">
+<style>
+  /* ---------- el juego, con los mismos estilos de la pestaña Juego de A Escala Humana ---------- */
+  /* ---------- Juego: Yine a escala (modo arcade neón, colores de la paleta LIVIMA encendidos) ---------- */
+  :root{ --night:#0B1A33; --neon-green:#7CFF4F; --neon-teal:#33E0D6; --neon-orange:#FFA24A;
+         --neon-purple:#C38BFF; --neon-red:#FF5A4A; --neon-blue:#6FA8FF; --soft:#DDE8F7; --muted:#9FB3D1; --red:#C0392B; }
+  .game{display:grid;grid-template-columns:1fr 240px;gap:16px;align-items:start}
+  .game>div{min-width:0}
+  @media(max-width:860px){.game{grid-template-columns:1fr}.kbdbox{display:none}}
+  .stage{position:relative;border-radius:12px;overflow:hidden;border:1.5px solid rgba(124,255,79,.55);
+    box-shadow:0 0 20px rgba(124,255,79,.3),inset 0 0 30px rgba(0,0,0,.5);background:var(--night)}
+  #ycv{display:block;width:100%;height:auto;touch-action:manipulation;cursor:crosshair}
+  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;
+    background:rgba(8,18,38,.84);backdrop-filter:blur(3px);text-align:center;color:var(--soft);overflow:auto}
+  .overlay.hide{display:none}
+  .ovbox{max-width:460px;margin:auto}
+  .ovbox h3{font-family:var(--serif);font-size:32px;margin:0 0 10px;line-height:1.1;
+    background:linear-gradient(90deg,var(--neon-green),var(--neon-teal),var(--neon-blue),var(--neon-orange),var(--neon-purple));
+    -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px rgba(124,255,79,.55))}
+  .ovbox p{margin:6px 0;font-size:15px;color:var(--soft)}
+  .ovbox b{color:#fff}
+  .ovbox ul{text-align:left;font-size:14.5px;color:var(--soft);padding-left:20px;margin:10px 0 18px}
+  .ovbox li{margin-bottom:7px}
+  .ovbox li::marker{color:var(--neon-green)}
+  .ovbox .big{font-family:var(--serif);font-size:50px;color:var(--neon-orange);font-weight:700;line-height:1;text-shadow:0 0 18px rgba(255,162,74,.85)}
+  .ovbox input{border:1.5px solid rgba(124,255,79,.6);background:#fff;border-radius:9px;padding:9px 12px;font-size:14.5px;width:100%;margin:12px 0 4px;font-family:var(--sans)}
+  .ovrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .mcard{margin:10px auto 4px;padding:12px 16px;border:1.5px solid rgba(124,255,79,.65);border-radius:12px;
+    background:rgba(124,255,79,.08);box-shadow:0 0 18px rgba(124,255,79,.25)}
+  .mcard .k{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--neon-green)}
+  .mcard .m{font-family:var(--serif);font-size:22px;color:#fff;margin:4px 0 2px;line-height:1.2}
+  .mcard .hn{font-size:14px;color:var(--soft)}
+  .res{font-size:14.5px;color:var(--soft);margin:4px 0 8px}
+  .res b{color:var(--neon-green)}
+  .rank{display:inline-block;margin:6px 0 4px;padding:4px 14px;border-radius:999px;font-weight:700;font-size:14px;
+    color:#0B1A33;background:linear-gradient(90deg,var(--neon-green),var(--neon-teal));box-shadow:0 0 16px rgba(124,255,79,.5)}
+  .pctbars{text-align:left;margin:12px 0 4px}
+  .pctbars .r{display:grid;grid-template-columns:120px 1fr 44px;gap:8px;align-items:center;font-size:13px;margin:5px 0;color:var(--soft)}
+  .pctbars .bar{height:12px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+  .pctbars .bar i{display:block;height:100%;border-radius:999px}
+  .pctbars .v{text-align:right;font-weight:700;color:#fff}
+
+  .side{display:flex;flex-direction:column;gap:12px}
+  .box{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid rgba(111,168,255,.30);
+    border-radius:12px;padding:12px 14px;color:var(--soft);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 8px 18px -12px rgba(0,0,0,.7)}
+  .box h4{margin:0 0 6px;font-family:var(--serif);color:#fff;font-size:14px}
+  .box p{color:var(--muted);font-size:12.5px;margin:6px 0 0}
+  .box p b{color:#fff}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat{text-align:center}
+  .stat .v{font-family:var(--serif);font-weight:700;font-size:26px;line-height:1.1;color:#fff}
+  #yScore{color:var(--neon-green);text-shadow:0 0 12px rgba(124,255,79,.8)}
+  #yCombo{color:var(--neon-orange);text-shadow:0 0 12px rgba(255,162,74,.8)}
+  #yLevel{color:var(--neon-teal);text-shadow:0 0 12px rgba(51,224,214,.8)}
+  #yPrec{color:var(--neon-purple);text-shadow:0 0 12px rgba(195,139,255,.8)}
+  .stat .l{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .stat .v.bump{animation:bump .35s ease}
+  @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+  .missbox .m{font-family:var(--serif);color:#fff;font-size:16px;line-height:1.25}
+  .missbox .hn{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .keys{font-size:13px;color:#C9D6EA;margin:0;padding:0;list-style:none}
+  .keys li{margin:4px 0}
+  kbd{display:inline-block;min-width:24px;text-align:center;font-family:var(--sans);font-size:12px;font-weight:700;color:#fff;
+    background:rgba(255,255,255,.08);border:1px solid rgba(124,255,79,.6);border-bottom-width:3px;border-radius:6px;padding:1px 6px;
+    box-shadow:0 0 8px rgba(124,255,79,.25)}
+  .toggles label{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--soft);margin:4px 0;cursor:pointer}
+  .toggles input{accent-color:var(--green);width:16px;height:16px}
+  .btn{--nc:124,255,79;background:rgba(255,255,255,.06);color:#EEF4FF;border:1.5px solid rgba(var(--nc),.65);
+    border-radius:10px;font-size:14px;padding:10px 14px;
+    box-shadow:0 0 10px rgba(var(--nc),.25),inset 0 1px 0 rgba(255,255,255,.08)}
+  .btn:hover{border-color:rgb(var(--nc));box-shadow:0 0 18px rgba(var(--nc),.6),inset 0 1px 0 rgba(255,255,255,.08)}
+  .btn:active{background:rgba(var(--nc),.22)}
+  .btn-main{box-shadow:0 3px 0 rgba(150,70,10,0.45),0 0 18px rgba(255,162,74,.55),inset 0 1px 0 rgba(255,255,255,0.3)}
+  .btnrow{display:flex;gap:8px}
+  .btnrow button{flex:1;padding:10px 8px}
+  .tip{display:flex;gap:12px;align-items:center;margin-top:12px;background:rgba(255,255,255,.06);border:1.5px solid rgba(124,255,79,.5);
+    border-radius:12px;padding:10px 14px;min-height:62px;font-size:14.5px;color:#E6EEF9;
+    box-shadow:0 0 14px rgba(124,255,79,.15);transition:border-color .2s,background .2s,box-shadow .2s}
+  .tip img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 2px var(--neon-green),0 0 12px rgba(124,255,79,.6)}
+  .tip b{color:#fff}
+  .tip.good{border-color:var(--neon-green);background:rgba(124,255,79,.10);box-shadow:0 0 20px rgba(124,255,79,.35)}
+  .tip.bad{border-color:var(--neon-red);background:rgba(255,90,74,.12);box-shadow:0 0 20px rgba(255,90,74,.4)}
+  .tip.warn{border-color:var(--neon-orange);background:rgba(255,162,74,.12);box-shadow:0 0 20px rgba(255,162,74,.35)}
+
+  .ovbox.wide{max-width:600px}
+  .lvgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0 10px}
+  @media(max-width:700px){.lvgrid{grid-template-columns:repeat(2,1fr)}}
+  .lv{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:12px;cursor:pointer;
+    background:rgba(124,255,79,.07);border:1.5px solid rgba(124,255,79,.6);color:#EEF4FF;font-family:var(--sans);
+    box-shadow:0 0 12px rgba(124,255,79,.2);transition:box-shadow .15s,transform .1s}
+  .lv:hover{box-shadow:0 0 22px rgba(124,255,79,.55);transform:translateY(-2px)}
+  .lv .n{font-family:var(--serif);font-weight:700;font-size:24px;line-height:1;color:#7CFF4F;text-shadow:0 0 10px rgba(124,255,79,.8)}
+  .lv .nm{font-size:11.5px;font-weight:600;line-height:1.2;min-height:28px;display:flex;align-items:center;text-align:center}
+  .lv .st{font-size:15px;color:#FFA24A;text-shadow:0 0 8px rgba(255,162,74,.8);letter-spacing:1px}
+  .lv .st i{font-style:normal;color:rgba(159,179,209,.35);text-shadow:none}
+  .lv.boss{border-color:#FFA24A;background:rgba(255,162,74,.08);box-shadow:0 0 14px rgba(255,162,74,.3)}
+  .lv.boss .n{color:#FFA24A;text-shadow:0 0 10px rgba(255,162,74,.8)}
+  .lv.locked{cursor:not-allowed;opacity:.45;border-color:rgba(159,179,209,.35);background:rgba(255,255,255,.03);box-shadow:none;transform:none}
+  .lv.locked .n{color:#9FB3D1;text-shadow:none}
+  .lv.locked .st{font-size:11px;color:#9FB3D1;text-shadow:none;letter-spacing:0}
+  .mapfoot{font-size:13px;color:#9FB3D1 !important}
+  .linkbtn{background:none;border:none;padding:0;color:#9FB3D1;text-decoration:underline;font-size:13px;cursor:pointer;font-weight:400}
+  .linkbtn:hover{color:#fff}
+  .stars{font-size:46px;letter-spacing:6px;line-height:1;margin:4px 0 8px}
+  .stars span{color:rgba(159,179,209,.3)}
+  .stars span.on{color:#FFA24A;text-shadow:0 0 16px rgba(255,162,74,.9);animation:pop .5s ease both}
+  .stars span.on:nth-child(2){animation-delay:.25s}
+  .stars span.on:nth-child(3){animation-delay:.5s}
+  /* resultado del nivel, compacto para que quepa en el tablero */
+  #yOvOver .ovbox{max-width:520px}
+  #yOvOver h3{font-size:26px;margin-bottom:4px}
+  #yOvOver .stars{font-size:34px;margin:0 0 4px}
+  #yOvOver .big{font-size:38px}
+  #yOvOver p{font-size:14px;margin:4px 0}
+  #yOvOver .pctbars{margin:6px 0 2px}
+  #yOvOver .pctbars .r{margin:3px 0;font-size:12.5px}
+  #yOvOver input{margin:8px 0 2px;padding:7px 10px}
+  #yOvOver .ovrow{gap:8px;margin-top:8px}
+  #yOvOver .ovrow button{padding:8px 12px;font-size:13.5px}
+  #yOvReg input{display:block;margin:8px auto;max-width:340px}
+  .regerr{color:#FF8A7A !important;font-weight:700;min-height:20px;font-size:13.5px}
+  .cardnote{color:#9FB3D1 !important;font-size:13px}
+  .box.who{font-size:13.5px;color:#EEF4FF}
+  .box.who b{color:#7CFF4F}
+  .keyrow{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:6px 0 0;font-size:13px;color:#9FB3D1}
+  .ovbox .keyrow input{width:170px;margin:0;padding:5px 9px;font-size:13px}
+  .keyrow[hidden]{display:none}
+  #yKeyMsg{color:#FF8A7A}
+
+
+  /* ---------- Detective de proporciones: ajustes propios ---------- */
+  .stage{background:var(--night);border-color:rgba(51,224,214,.6);box-shadow:0 0 20px rgba(51,224,214,.3),inset 0 0 30px rgba(0,0,0,.5)}
+  /* el lienzo se arrastra con el dedo: sin esto, el celular desplazaría la página */
+  #ycv{cursor:default;touch-action:none;-webkit-user-select:none;user-select:none}
+  #ycv.grab{cursor:grab}
+  button{font-family:var(--sans);cursor:pointer;font-weight:700}
+  .btn-main{background:linear-gradient(180deg,#E68B3A,var(--orange));color:#fff;border:none;border-radius:10px;
+    padding:11px 18px;font-size:15px;font-weight:700;min-height:44px;
+    box-shadow:0 3px 0 rgba(150,70,10,0.45),0 0 18px rgba(255,162,74,.55),inset 0 1px 0 rgba(255,255,255,0.3)}
+  .btn-main:disabled{opacity:.5;cursor:not-allowed}
+  .btn-main:hover{filter:brightness(1.06)}
+  .btn{flex:none;min-height:44px}
+  .btnrow .btn{flex:1}
+  :focus-visible{outline:2px solid #33E0D6;outline-offset:2px}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  #yOvOver .pctbars .r{grid-template-columns:150px 1fr 60px}
+  .mcard .hn{font-size:14.5px;color:var(--soft)}
+  .res b{color:#33E0D6}
+
+  /* reglas del nivel en la misión */
+  .rulelist{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 4px}
+  .rulelist span{border:1.5px solid rgba(51,224,214,.6);border-radius:999px;padding:5px 12px;font-size:13.5px;color:#E8FFFD;background:rgba(51,224,214,.08)}
+
+  /* panel bajo el tablero: reglas o pistas, ajuste fino y revisión */
+  .fpanel{margin-top:10px;padding:12px;border:1.5px solid rgba(51,224,214,.45);border-radius:12px;background:rgba(8,19,41,.6);color:var(--soft)}
+  .fpanel[hidden]{display:none}
+  .fhead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;color:#fff;font-size:14.5px;margin-bottom:8px}
+  .ftimer{color:var(--neon-orange);text-shadow:0 0 10px rgba(255,162,74,.7);font-variant-numeric:tabular-nums}
+  .ftimer.low{color:var(--neon-red);text-shadow:0 0 10px rgba(255,90,74,.8)}
+  .fitems{display:flex;flex-wrap:wrap;gap:8px}
+  .fitem{display:flex;align-items:center;gap:8px;border:1.5px solid rgba(111,168,255,.45);border-radius:10px;padding:8px 12px;
+    background:rgba(255,255,255,.04);font-size:14px;color:#EEF4FF;min-height:44px;text-align:left}
+  .fitem .ok{font-weight:800;min-width:1.2em;text-align:center}
+  .fitem.si{border-color:var(--neon-green);box-shadow:0 0 10px rgba(124,255,79,.3)}
+  .fitem.si .ok{color:var(--neon-green)}
+  .fitem.no .ok{color:var(--neon-orange)}
+  button.fitem{cursor:pointer;font-weight:600}
+  button.fitem small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+  button.fitem.off{opacity:.55;text-decoration:line-through;border-style:dashed;border-color:rgba(255,90,74,.7)}
+  button.fitem.off small{text-decoration:none}
+  .fsusp{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .fsusp:empty{display:none}
+  .fsusp .lbl{width:100%;font-size:13.5px;color:var(--muted)}
+  .fsusp button{flex:1 1 110px;border:1.5px solid rgba(195,139,255,.6);border-radius:10px;background:rgba(195,139,255,.08);color:#fff;
+    padding:8px 10px;min-height:44px;font-size:14px}
+  .fsusp button.on{background:rgba(195,139,255,.35);box-shadow:0 0 14px rgba(195,139,255,.6);border-color:#C38BFF}
+  .fine{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+  .fsel{display:flex;flex-wrap:wrap;gap:6px}
+  .fsel button{border:1.5px solid rgba(255,255,255,.3);background:rgba(255,255,255,.05);color:#EEF4FF;border-radius:999px;
+    padding:6px 12px;font-size:13px;min-height:40px}
+  .fsel button.on{border-color:var(--pc,#33E0D6);background:rgba(255,255,255,.14);box-shadow:0 0 12px var(--pc,#33E0D6)}
+  .fadj{display:flex;align-items:center;gap:6px}
+  .fadj .btn{padding:6px 10px !important;min-width:44px}
+  .fadj output{min-width:104px;text-align:center;font-weight:700;color:#fff;font-size:15px;font-variant-numeric:tabular-nums}
+  .ffeed{margin-top:10px;font-size:14px;line-height:1.5}
+  .ffeed:empty{display:none}
+  .ffeed b{color:#fff}
+  .ffeed .g{color:var(--neon-green)} .ffeed .o{color:var(--neon-orange)}
+
+  @media(max-width:560px){
+    .ywrap .stage:has(.overlay:not(.hide)) #ycv{display:none}
+    .ywrap .stage .overlay{position:static;min-height:300px;padding:16px 12px}
+    .ywrap .stage .overlay.hide{display:none}
+    .ovbox h3{font-size:26px}
+    .ovbox p{font-size:14px}
+    .lvgrid{grid-template-columns:repeat(2,1fr)}
+    .fpanel{padding:10px}
+    .fadj{gap:4px;width:100%;justify-content:center}
+    .fadj .btn{min-width:40px;padding:6px 6px !important}
+    .fadj output{min-width:64px}
+    .fine{justify-content:center}
+    .fadj output{min-width:92px;font-size:14px}
+    #yOvOver .pctbars .r{grid-template-columns:96px 1fr 44px}
+  }
+
+  /* cuaderno del detective */
+  .albumhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .yalbumcount{font-weight:700;color:var(--navy);font-size:14px;margin:0;text-align:left}
+  .meter{flex:1;min-width:180px;max-width:360px;height:12px;background:#ece6d6;border-radius:999px;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.15)}
+  .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4A9B2E,#1F8A8A,#1B3A6B,#D9701A,#6B3FA0);background-size:360px 100%;border-radius:999px;transition:width .5s}
+  .yalbum{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+  .ycard{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:12px 10px;text-align:center;box-shadow:0 3px 0 rgba(0,0,0,0.04),0 8px 16px -10px rgba(0,0,0,0.2)}
+  .ycard .fx{font-family:var(--serif);font-weight:700;font-size:20px;line-height:1.2;color:var(--navy)}
+  .ycard .t{font-weight:700;color:var(--teal);font-size:13.5px;margin-top:6px}
+  .ycard .n{font-size:13px;color:var(--grey);margin-top:3px;line-height:1.4}
+  .ycard:not(.locked){border-top:4px solid var(--teal);background:linear-gradient(180deg,#ffffff,#EEF7F6)}
+  .ycard.locked{background:rgba(255,255,255,.55);border-style:dashed}
+  .ycard.locked .fx,.ycard.locked .t{color:#8b8676}
+  .ycard.fresh{animation:ypop .6s ease both;border-color:var(--teal);box-shadow:0 0 0 3px rgba(31,138,138,.3),0 0 26px rgba(51,224,214,.6)}
+  @keyframes ypop{0%{transform:scale(.8)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+  .yreflect{margin-top:16px;background:var(--teal-lt);border-left:4px solid var(--teal);border-radius:10px;padding:12px 14px;font-size:14.5px;color:#23414a}
+  .ybadge{display:none;margin-top:16px;text-align:center;border:2px solid var(--orange);border-radius:14px;padding:16px;background:linear-gradient(180deg,#fff,#FFF3E6)}
+  .ybadge.on{display:block;animation:ypop .6s ease both}
+  .ybadge .ic{font-size:44px}
+  .ybadge h3{font-family:var(--serif);color:var(--orange);margin:4px 0}
+  .ybadge p{margin:0;color:var(--grey);font-size:14px}
+  @media(prefers-reduced-motion:reduce){ .ycard.fresh,.ybadge.on,.stars span.on,.stat .v.bump{animation:none} }
+  .toggles label{min-height:36px}
+  #reset{min-height:40px}
+  /* celulares de 320 px: el número va arriba y los cuatro botones debajo */
+  @media(max-width:340px){ .fadj{flex-wrap:wrap} .fadj output{order:-1;width:100%} }
+
+  /* en la sala: el tablero cabe en el alto de la pantalla y el cuaderno se lee sobre fondo oscuro */
+  /* el panel del caso va debajo del tablero: los dos caben en el alto de la pantalla; con menos de 600 px de ancho el juego cambia a su tablero de celular */
+  .tablero{max-width:max(640px, calc((var(--alto, 600px) - 290px) * 1.71));margin:0 auto}
+  @media(max-width:860px){.tablero{max-width:100%}}
+  @media(min-width:861px){.side{max-height:calc(var(--alto, 600px) - 24px);overflow:auto;padding-right:2px}}
+  .yalbumcount{color:#DDE8F7}
+  .meter{background:rgba(255,255,255,.1);box-shadow:none}
+  .ybadge .ic{display:none}
+  .ycard.locked{background:rgba(255,255,255,.12);border:1.5px dashed rgba(159,179,209,.5)}
+  .ycard.locked .fx,.ycard.locked .t{color:#C9D6EA}
+  .ycard.locked .n{color:#9FB3D1}
+
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Sala del juego a la orilla del río Sinú, de noche"></canvas>
+<a class="volver" id="volver" href="06-el-compas-del-porro-3d.html?desde=juego">Volver a la plaza</a>
+<div class="aviso" id="aviso" role="alert" hidden></div>
+
+<main id="pantalla" aria-label="Pantalla de la máquina: La banda del desfile">
+        <div class="game">
+          <div class="tablero">
+            <div class="ywrap" id="bWrap">
+              <div class="stage" id="bStage">
+                <canvas id="bcv" width="960" height="400" data-lw="960" aria-label="La calle del desfile: los compases avanzan hacia el tambor"></canvas>
+                <div class="overlay" id="bOvReg">
+                  <div class="ovbox">
+                    <h3>¿Quién toca hoy en la banda?</h3>
+                    <p>Tu nombre queda en tu tarjeta de tamborero y en tu progreso. La tarjeta es personal: no se puede pasar a otra persona.</p>
+                    <label class="sr" for="bRegName">Nombre y apellido</label>
+                    <input id="bRegName" type="text" maxlength="40" placeholder="Nombre y apellido" autocomplete="off">
+                    <label class="sr" for="bRegGroup">Grado y grupo</label>
+                    <input id="bRegGroup" type="text" maxlength="8" placeholder="Grado y grupo (ej: 8°B)" autocomplete="off">
+                    <p class="regerr" id="bRegErr"></p>
+                    <div class="ovrow"><button class="btn-main" id="bBtnReg">Tomar las baquetas</button></div>
+                  </div>
+                </div>
+                <div class="overlay hide" id="bOvMap">
+                  <div class="ovbox wide">
+                    <h3>El recorrido del desfile</h3>
+                    <p>Con 70 % de compases que suenan pasas al siguiente nivel; con 85 % y 95 % ganas más estrellas.</p>
+                    <div class="lvgrid" id="bLevels"></div>
+                    <p class="mapfoot"><span id="bMapStars">0 de 30 estrellas</span>. <button class="linkbtn" id="bBtnKey">Docente</button></p>
+                    <p class="keyrow" id="bKeyRow" hidden><input id="bKeyIn" type="password" placeholder="Clave del docente" autocomplete="off" aria-label="Clave del docente"><button class="linkbtn" id="bBtnUnlock">Abrir todos los niveles</button><span id="bKeyMsg"></span></p>
+                  </div>
+                </div>
+                <div class="overlay hide" id="bOvBrief">
+                  <div class="ovbox wide">
+                    <div id="bBriefRes"></div>
+                    <div class="rulelist" id="bBriefRules"></div>
+                    <div class="mcard"><div class="k" id="bBriefK">Nivel 1</div><div class="hn" id="bBriefH"></div></div>
+                    <div class="ovrow"><button class="btn" id="bBtnQuit">Mapa de niveles</button><button class="btn-main" id="bBtnGo">Que salga la banda</button></div>
+                  </div>
+                </div>
+                <div class="overlay hide" id="bOvPause">
+                  <div class="ovbox"><h3>Pausa</h3><p>La banda marca el paso en su sitio mientras descansas.</p>
+                    <div class="ovrow"><button class="btn-main" id="bBtnResume">Seguir el desfile</button></div></div>
+                </div>
+                <div class="overlay hide" id="bOvOver">
+                  <div class="ovbox">
+                    <h3 id="bResTitle">Nivel superado</h3>
+                    <div class="stars" id="bStars"></div>
+                    <div class="big" id="bOvScore">0</div>
+                    <p id="bOvStats"></p>
+                    <div class="pctbars" id="bOvBars"></div>
+                    <p id="bOvRecord" style="font-weight:700;color:#7CFF4F"></p>
+                    <p class="cardnote" id="bCardNote"></p>
+                    <div class="ovrow">
+                      <button class="btn-main" id="bBtnNext">Siguiente nivel</button>
+                      <button class="btn" id="bBtnRetry">Repetir</button>
+                      <button class="btn" id="bBtnMap">Mapa</button>
+                      <button class="btn" id="bBtnCard">Descargar mi tarjeta</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="fpanel bpanel" id="bPanel" hidden>
+                <div class="fhead"><span id="bSelTxt">Compás 1</span><button class="btn" id="bUndo" type="button">Quitar la última</button></div>
+                <div class="bfigs" id="bFigs" role="group" aria-label="Figuras para poner en el compás"></div>
+              </div>
+            </div>
+            <div class="tip" id="bTip"><img src="data:image/webp;base64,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" alt="Yine"><div id="bTipText">Escribe tu nombre y tu grupo para tomar las baquetas. Luego elige un nivel en el mapa.</div></div>
+          </div>
+
+          <div class="side">
+            <div class="box">
+              <div class="stats">
+                <div class="stat"><div class="v" id="bScore">0</div><div class="l">Puntos</div></div>
+                <div class="stat"><div class="v" id="bCombo">x1</div><div class="l">Racha</div></div>
+                <div class="stat"><div class="v" id="bLevel">-</div><div class="l">Nivel</div></div>
+                <div class="stat"><div class="v" id="bPrec">-</div><div class="l">Precisión</div></div>
+              </div>
+            </div>
+            <div class="box who">
+              <div id="bWho">Nadie registrado</div>
+              <button class="linkbtn" id="bBtnPlayer">Cambiar de jugador</button>
+            </div>
+            <div class="box missbox">
+              <h4>Desfile actual</h4>
+              <div class="m" id="bMissText">La banda espera</div>
+              <div class="hn" id="bMissHint">Elige un nivel en el mapa.</div>
+            </div>
+            <div class="box kbdbox">
+              <h4>Cómo se juega</h4>
+              <ul class="keys">
+                <li>Mira si el compás es de 2/4 o de 3/4 y suma lo que ya trae.</li>
+                <li>Toca una figura para ponerla en el compás marcado, o arrástrala al compás que quieras. Teclas 1 a 9.</li>
+                <li>Quitar la última (o Retroceso) borra tu figura más reciente.</li>
+                <li>No hay medidor: el compás se revisa cuando llega al tambor.</li>
+              </ul>
+            </div>
+            <div class="box toggles">
+              <label><input type="checkbox" id="bOptSound" checked> Sonido</label>
+              <label><input type="checkbox" id="bOptHelp"> Mostrar cuánto falta en cada compás (modo práctica)</label>
+              <div class="btnrow" style="margin-top:8px">
+                <button class="btn" id="bBtnPause">Pausa</button>
+                <button class="btn" id="bBtnMapSide">Niveles</button>
+                <button class="btn" id="btnColeccion">Figuras</button>
+              </div>
+            </div>
+          </div>
+        </div>
+  <section class="coleccion" id="coleccion" hidden aria-labelledby="colTitulo">
+    <div class="cabeza">
+      <h2 id="colTitulo">Las figuras de tu banda</h2>
+      <button class="btn" id="cerrarColeccion">Volver al juego</button>
+    </div>
+    <p>Cada figura que pongas bien en un compás queda anotada aquí, con su fracción de redonda.</p>
+      <div>
+        <div class="albumhead">
+          <div class="yalbumcount" id="bAlbumCount">0 de 9 figuras</div>
+          <div class="meter"><i id="bAlbumBar"></i></div>
+        </div>
+        <div class="yalbum" id="bAlbum"></div>
+        <div class="yreflect">
+          <b>Para pensar:</b> una blanca, dos negras, cuatro corcheas u ocho semicorcheas llenan el mismo compás de 2/4. ¿Por qué cada figura vale justo la mitad de la anterior? ¿Qué pasaría con el porro si el compás no cerrara exacto?</div>
+        <div class="ybadge" id="bBadge">
+          <h3>¡Insignia Tamborero Mayor!</h3>
+          <p>Llevaste la banda completa por el gran desfile: compases de 2/4 y de 3/4, silencios, puntillos y figuras contadas, todos exactos.</p>
+        </div>
+  </section>
+</main>
+
+<script>
+// Letra mínima legible en los tableros de los juegos (canvas con data-lw = ancho lógico)
+(function(){
+  var MIN_PX = 10, MAX_FACTOR = 2.4, BORDE = 8;
+  function escala(c){ var lw = c && c.dataset ? +c.dataset.lw : 0; return lw && c.clientWidth ? c.clientWidth/lw : 1; }
+  // true cuando el tablero se ve reducido (celular): los juegos lo usan para acortar textos
+  window.LIVIMA_COMPACTO = function(c){ return escala(c) < 0.8; };
+  var P = CanvasRenderingContext2D.prototype, d = Object.getOwnPropertyDescriptor(P, "font");
+  if(!d || !d.set) return;
+  Object.defineProperty(P, "font", {
+    configurable: true,
+    get: function(){ return d.get.call(this); },
+    set: function(v){
+      var s = escala(this.canvas);
+      if(s < 0.8) v = String(v).replace(/(\d+(?:\.\d+)?)px/, function(m, n){ n = +n; return Math.min(n*MAX_FACTOR, Math.max(n, MIN_PX/s)).toFixed(1) + "px"; });
+      d.set.call(this, v);
+    }
+  });
+  // con letra más grande, ningún texto puede salirse por los bordes del tablero
+  var fill = P.fillText;
+  P.fillText = function(t, x, y, maxW){
+    var c = this.canvas;
+    if(escala(c) < 0.8 && maxW === undefined){
+      var lw = +c.dataset.lw, a = this.textAlign, m;
+      if(a === "center") m = 2*Math.min(x - BORDE, lw - BORDE - x);
+      else if(a === "right" || a === "end") m = x - BORDE;
+      else m = lw - BORDE - x;
+      if(m > 20) return fill.call(this, t, x, y, m);
+    }
+    return maxW === undefined ? fill.call(this, t, x, y) : fill.call(this, t, x, y, maxW);
+  };
+})();
+</script>
+<script>
+(function(){
+"use strict";
+// ===== Juego: La banda del desfile (Expedición El Compás del Porro, 8°) =====
+// Los compases avanzan por la calle hacia el tamborero. Cada uno llega con figuras y con un hueco: el estudiante suma
+// fracciones y agrega figuras hasta que el compás cierre exacto (2/4 o 3/4). No hay medidor: el compás se revisa
+// cuando llega al tambor, y ahí suena con los golpes reales del porro o se cae el ritmo.
+const $ = id => document.getElementById(id);
+
+// ---------------- Jugador, tarjeta y progreso ----------------
+function normTxt(s){ return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/\s+/g," ").trim(); }
+function normGrp(s){ return normTxt(s).replace(/[°º\s.\-]/g,""); }
+function cleanName(s){ return String(s||"").replace(/\s+/g," ").trim(); }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+function stampNow(){
+  const d = new Date(), p = n => String(n).padStart(2,"0");
+  return p(d.getDate()) + "/" + p(d.getMonth()+1) + "/" + d.getFullYear() + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+function makeCode(game, name, grupo, pts, stamp){
+  const s = [game, normTxt(name), normGrp(grupo), String(pts).trim(), String(stamp).replace(/\s+/g," ").trim(), "LIVIMA-JXXIII"].join("|");
+  let h = 0x811c9dc5;
+  for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  const c = h.toString(36).toUpperCase().padStart(7,"0").slice(-6);
+  return c.slice(0,3) + "-" + c.slice(3);
+}
+function validPlayer(name, grupo){
+  const n = cleanName(name), gr = String(grupo||"").trim();
+  if(n.split(" ").filter(w=>w.length>=2).length < 2) return "Escribe tu nombre y tu apellido.";
+  if(gr.length < 2) return "Escribe tu grado y grupo, por ejemplo 8°B.";
+  return "";
+}
+const GAME_ID = "banda";
+const PKEY = "livima_banda_progreso_";
+let PLAYER = null;
+let P = {unlocked:1, stars:{}, best:{}, figuras:{}};
+let guardadoFalla = false;
+function pkey(){ return PKEY + normTxt(PLAYER.name).replace(/ /g,"_") + "_" + normGrp(PLAYER.grupo); }
+function loadP(){
+  P = {unlocked:1, stars:{}, best:{}, figuras:{}};
+  try{ const v = JSON.parse(localStorage.getItem(pkey()) || "null"); if(v && v.unlocked) P = Object.assign(P, v); }
+  catch(e){ avisarSinGuardar(); }
+}
+function saveP(){
+  if(!PLAYER) return;
+  try{ localStorage.setItem(pkey(), JSON.stringify(P)); }
+  catch(e){ avisarSinGuardar(); }
+}
+// En modo privado el navegador puede negar el guardado: se sigue jugando, pero el estudiante lo sabe.
+function avisarSinGuardar(){
+  if(guardadoFalla) return; guardadoFalla = true;
+  setTip("Este navegador no deja guardar tu progreso (quizás está en modo privado). Puedes jugar, pero al cerrar la página se pierde.", "warn");
+}
+function totalStars(){ return Object.values(P.stars).reduce((a,b)=>a+b,0); }
+const UMBRAL_PASA = 70, UMBRAL_DOS = 85, UMBRAL_TRES = 95;
+
+// ---------------- Figuras y fracciones ----------------
+// La unidad es la semicorchea (1/16). Un compás de 2/4 son 8 unidades y uno de 3/4, 12.
+const FIG = {
+  blanca:   {u:8, nom:"Blanca",               cab:"hueca", plica:true,  banderas:0},
+  blancaP:  {u:12, nom:"Blanca con puntillo", cab:"hueca", plica:true,  banderas:0, punto:true},
+  negraP:   {u:6, nom:"Negra con puntillo",   cab:"llena", plica:true,  banderas:0, punto:true},
+  negra:    {u:4, nom:"Negra",                cab:"llena", plica:true,  banderas:0},
+  corcheaP: {u:3, nom:"Corchea con puntillo", cab:"llena", plica:true,  banderas:1, punto:true},
+  corchea:  {u:2, nom:"Corchea",              cab:"llena", plica:true,  banderas:1},
+  semi:     {u:1, nom:"Semicorchea",          cab:"llena", plica:true,  banderas:2},
+  silN:     {u:4, nom:"Silencio de negra",    silencio:true},
+  silC:     {u:2, nom:"Silencio de corchea",  silencio:true}
+};
+Object.keys(FIG).forEach(k => FIG[k].id = k);
+function mcd(a, b){ return b ? mcd(b, a % b) : a; }
+// fracción reducida de u semicorcheas: 4 -> 1/4, 6 -> 3/8, 12 -> 3/4
+function frac(u){ if(u <= 0) return "0"; const d = mcd(u, 16); return (u/d) + "/" + (16/d); }
+function fracFig(f){ return frac(f.u); }
+const METRO = {8:"2/4", 12:"3/4"};
+
+// ---------------- Niveles ----------------
+// cada: segundos entre un compás y el siguiente al pasar por el tambor (menos tiempo = más apuro)
+// quita: cuántas figuras del final se quitan para dejar el hueco; 0 = compás vacío
+// contadas: probabilidad de que el compás pida un número exacto de figuras
+const LEVELS = [
+  {name:"Primer golpe", figs:["blanca","negra"], metros:[8], n:6, cada:11, quita:[1], contadas:0,
+   mech:"Compases de <b>2/4</b> con <b>blancas</b> (1/2) y <b>negras</b> (1/4). Completa cada uno antes de que llegue al tambor.",
+   hint:"Dos negras suman lo mismo que una blanca: 1/4 + 1/4 = 2/4."},
+  {name:"Corcheas al paso", figs:["blanca","negra","corchea"], metros:[8], n:7, cada:10, quita:[1,2], contadas:0,
+   mech:"Llegan las <b>corcheas</b> (1/8). Un compás de 2/4 es lo mismo que 4/8.",
+   hint:"Pasa todo a octavos: una negra son 2/8 y una corchea 1/8. El compás necesita 4/8."},
+  {name:"El silencio también cuenta", figs:["blanca","negra","corchea","silN","silC"], metros:[8], n:7, cada:10, quita:[1,2], contadas:0,
+   mech:"Los <b>silencios</b> no suenan, pero ocupan tiempo: el de negra vale 1/4 y el de corchea 1/8.",
+   hint:"Cuenta el silencio como si fuera la figura: suma igual, aunque el tambor calle."},
+  {name:"Semicorcheas del redoblante", figs:["blanca","negra","corchea","semi","silN","silC"], metros:[8], n:8, cada:9, quita:[1,2,3], contadas:0,
+   mech:"El redoblante pica rápido: llegan las <b>semicorcheas</b> (1/16). El compás de 2/4 son 8/16.",
+   hint:"Piensa en dieciseisavos: negra 4/16, corchea 2/16, semicorchea 1/16. Tienen que sumar 8/16."},
+  {name:"El puntillo", figs:["negra","corchea","semi","negraP","corcheaP"], metros:[8], n:8, cada:9, quita:[1,2], contadas:0, punto:true,
+   mech:"El <b>puntillo</b> le suma a la figura la mitad de lo que vale: la negra con puntillo es 1/4 + 1/8 = 3/8.",
+   hint:"Corchea con puntillo: 1/8 + 1/16 = 3/16. Le falta una semicorchea para llegar a 1/4."},
+  {name:"La banda apura el paso", figs:["blanca","negra","corchea","semi","negraP","corcheaP","silN","silC"], metros:[8], n:10, cada:7, quita:[1,2,3], contadas:0,
+   mech:"Todas las figuras de 2/4 y la banda va más rápido. No te quedes en un solo compás.",
+   hint:"Si un compás está difícil, tócalo después: puedes elegir cualquiera que todavía no llegue."},
+  {name:"Figuras contadas", figs:["blanca","negra","corchea","semi","negraP","silN"], metros:[8], n:8, cada:12, quita:[0], contadas:1,
+   mech:"Los compases llegan vacíos y piden un <b>número exacto de figuras</b>. Ahora no basta con sumar 2/4: tiene que ser con esa cantidad.",
+   hint:"Con 3 figuras: 1/4 + 1/8 + 1/8 = 2/4. Con 4: cuatro corcheas. Busca combinaciones."},
+  {name:"Llega el vals: 3/4", figs:["blancaP","blanca","negra","corchea","semi","negraP"], metros:[12], n:8, cada:10, quita:[1,2], contadas:0,
+   mech:"Compases de <b>3/4</b>: tres negras. Aparece la <b>blanca con puntillo</b>, que vale 3/4 completo.",
+   hint:"3/4 son 6/8 o 12/16. Una blanca (2/4) deja libre 1/4."},
+  {name:"Cambio de compás", figs:["blancaP","blanca","negra","corchea","semi","negraP","corcheaP","silN","silC"], metros:[8,12], n:10, cada:9, quita:[0,1,2], contadas:.3,
+   mech:"Se mezclan compases de <b>2/4</b> y de <b>3/4</b>. Mira bien el número de cada uno antes de llenarlo.",
+   hint:"El número de arriba dice cuántas negras caben: 2 o 3."},
+  {name:"El gran desfile", jefe:true, figs:["blancaP","blanca","negra","corchea","semi","negraP","corcheaP","silN","silC"], metros:[8,12], n:12, cada:7.5, quita:[0,1,2,3], contadas:.4,
+   mech:"El desfile de la ExpoLIVIMA: 2/4 y 3/4 mezclados, figuras contadas y la banda a todo paso.",
+   hint:"Primero mira el compás (2/4 o 3/4), luego cuánto tiene, y por último cuánto falta."}
+];
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+// Un compás completo y válido, armado al azar con las figuras del nivel
+function partir(total, figs){
+  for(let intento = 0; intento < 200; intento++){
+    const seq = []; let resto = total;
+    while(resto > 0){
+      const caben = figs.filter(k => FIG[k].u <= resto && !(FIG[k].silencio && seq.length && FIG[seq[seq.length-1]].silencio));
+      if(!caben.length) break;
+      // se prefieren las figuras medianas para que los compases no sean siempre una sola blanca
+      const k = pick(caben.concat(caben.filter(c => FIG[c].u <= 4)));
+      seq.push(k); resto -= FIG[k].u;
+    }
+    if(resto === 0 && seq.length >= 2 && !FIG[seq[0]].silencio) return seq;
+  }
+  return total === 12 ? ["negra","negra","negra"] : ["negra","negra"];
+}
+function crearCompas(L, i){
+  const total = pick(L.metros);
+  let seq = partir(total, L.figs);
+  if(L.punto && i % 2 === 0 && !seq.some(k => FIG[k].punto)){   // en el nivel del puntillo, la mitad de los compases lo usa
+    seq = total === 8 ? pick([["negraP","corchea"],["corchea","negraP"],["corcheaP","semi","negra"],["negra","corcheaP","semi"]]) : ["negraP","negraP"];
+  }
+  const contado = Math.random() < L.contadas;
+  const quita = contado ? 0 : Math.min(seq.length - 1, pick(L.quita));
+  const dados = quita === 0 && (contado || L.quita.indexOf(0) >= 0) ? [] : seq.slice(0, seq.length - Math.max(1, quita));
+  return {total, dados, puestos:[], contar: contado ? seq.length : 0, estado:"espera", x:0, sonando:-1, brillo:0, idx:i};
+}
+const suma = C => C.dados.concat(C.puestos).reduce((a,k)=>a+FIG[k].u, 0);
+const cuantas = C => C.dados.length + C.puestos.length;
+
+// ---------------- Canvas ----------------
+const cv = $("bcv"), g = cv.getContext("2d");
+const stageEl = $("bStage");
+let LW = 960, LH = 400, RS = 1;
+const DPR = Math.min(2, window.devicePixelRatio || 1);
+let GEO = null;
+function resize(){
+  const cw = stageEl.clientWidth || 720;
+  if(cw < 600){ LW = 560; LH = 480; } else { LW = 960; LH = 400; }
+  cv.dataset.lw = LW;
+  const ch = cw*LH/LW;
+  cv.style.width = cw + "px"; cv.style.height = ch + "px";
+  cv.width = Math.round(cw*DPR); cv.height = Math.round(ch*DPR);
+  RS = cv.width/LW;
+  const movil = LW < 900;
+  // tambor a la izquierda; la calle va de derecha a izquierda
+  GEO = movil ? {movil, tambor:86, calleY:262, alto:200, ancho:{8:270, 12:350}, glifo:66, font:24}
+              : {movil, tambor:128, calleY:214, alto:170, ancho:{8:240, 12:330}, glifo:58, font:20};
+  if(G && G.compases) acomodar();
+}
+window.addEventListener("resize", ()=>{ resize(); });
+
+// ---------------- Sonido ----------------
+// los golpes son los mismos del simulador: redoblante real recortado del porro
+function sonidoOn(){ return $("bOptSound").checked; }
+function ctxAudio(){ try{ return (window.__audioSala = window.__audioSala || new (window.AudioContext || window.webkitAudioContext)(), window.__audioSala.state === "suspended" && window.__audioSala.resume(), window.__audioSala); }catch(e){ return null; } }
+function tone(f, dur, type, vol, when){
+  if(!sonidoOn()) return;
+  const ac = ctxAudio(); if(!ac) return;
+  const t0 = ac.currentTime + (when||0), o = ac.createOscillator(), gn = ac.createGain();
+  o.type = type||"sine"; o.frequency.setValueAtTime(f, t0);
+  gn.gain.setValueAtTime(vol||0.1, t0); gn.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+  o.connect(gn); gn.connect(ac.destination); o.start(t0); o.stop(t0+dur+0.02);
+}
+const SFX = {
+  pon:()=>tone(990,.05,"triangle",.06),
+  quita:()=>tone(520,.06,"triangle",.05),
+  cae:()=>{ tone(196,.18,"square",.07); tone(150,.24,"square",.06,.12); },
+  beep:()=>tone(880,.1,"sine",.1),
+  end:()=>[523,659,784].forEach((f,i)=>tone(f,.18,"triangle",.12,i*.1)),
+  star:(i)=>tone(880+i*220,.2,"triangle",.12,i*.25)
+};
+const SEMI = (typeof UNIT_SEC === "number" ? UNIT_SEC : 0.176) / 2;   // duración real de una semicorchea a 170 golpes por minuto
+function tocar(C){
+  const ac = ctxAudio(); if(!ac || !sonidoOn() || typeof hit !== "function") return;
+  let t = ac.currentTime + 0.03;
+  C.dados.concat(C.puestos).forEach((k,i)=>{ if(!FIG[k].silencio) hit(t, i === 0); t += FIG[k].u*SEMI; });
+}
+
+// ---------------- Estado ----------------
+let G = null;
+function level(){ return LEVELS[G.lv-1]; }
+function openMap(){
+  G = null; hideAll(); $("bPanel").hidden = true;
+  if(!PLAYER){ $("bOvReg").classList.remove("hide"); return; }
+  renderMap(); $("bOvMap").classList.remove("hide");
+  $("bMissText").textContent = "La banda espera"; $("bMissHint").textContent = "Elige un nivel en el mapa.";
+  ["bScore","bCombo","bLevel","bPrec"].forEach((id,i)=>$(id).textContent = ["0","x1","-","-"][i]);
+}
+function renderMap(){
+  const box = $("bLevels"); box.innerHTML = "";
+  LEVELS.forEach((L,i)=>{
+    const n = i+1, open = n <= P.unlocked, st = P.stars[n] || 0;
+    const b = document.createElement("button");
+    b.className = "lv" + (open ? "" : " locked") + (L.jefe ? " boss" : "");
+    b.innerHTML = '<span class="n">' + n + '</span><span class="nm">' + L.name + '</span><span class="st">' +
+      (open ? "★".repeat(st) + '<i>' + "★".repeat(3-st) + '</i>' : "bloqueado") + '</span>';
+    b.setAttribute("aria-label", "Nivel " + n + ": " + L.name + (open ? ", " + st + " estrellas" : ", bloqueado"));
+    if(open) b.onclick = ()=>{ startLevel(n); }; else b.disabled = true;
+    box.appendChild(b);
+  });
+  $("bMapStars").textContent = totalStars() + " de 30 estrellas";
+}
+function startLevel(n){
+  G = {state:"brief", lv:n, score:0, racha:0, t:0, practice:$("bOptHelp").checked, compases:[], sel:null, fx:[], stamp:null, golpe:0};
+  hideAll(); showBrief(); updateSide();
+  const L = level();
+  $("bMissText").textContent = "Nivel " + n + ": " + L.name;
+  $("bMissHint").textContent = L.n + " compases, uno cada " + L.cada + " s";
+  setTip("Nivel " + n + ": " + L.name + ". " + L.mech.replace(/<[^>]+>/g,""), "");
+}
+function showBrief(){
+  const L = level();
+  $("bBriefRes").innerHTML = '<h3 style="font-size:26px">Nivel ' + G.lv + ': ' + L.name + '</h3><div class="res">' + L.mech + '</div>';
+  $("bBriefRules").innerHTML = L.figs.map(k => '<span>' + FIG[k].nom + ": " + fracFig(FIG[k]) + "</span>").join("");
+  $("bBriefK").textContent = "Nivel " + G.lv + ", " + L.n + " compases";
+  $("bBriefH").textContent = "Pista de Yine: " + L.hint;
+  $("bOvBrief").classList.remove("hide"); G.state = "brief";
+}
+function beginPlay(){
+  $("bOvBrief").classList.add("hide");
+  if(typeof ensureBuffers === "function") ensureBuffers().catch(()=>{});
+  const L = level();
+  G.compases = Array.from({length:L.n}, (_,i)=>crearCompas(L, i));
+  G.t = 0; acomodar(true);
+  G.state = "play"; SFX.beep();
+  armarPaleta(); $("bPanel").hidden = false;
+  elegirSiguiente(); updateSide(); resize();
+  setTip("Toca una figura para ponerla en el compás marcado, o arrástrala al compás que quieras. Cuando el compás llegue al tambor, suena.", "");
+}
+// posición de cada compás según el reloj del nivel: el compás i llega al tambor en el segundo PRIMERO + i × cada
+const PRIMERO = 9;
+function velocidad(){ const L = level(); return (Math.max(...L.metros.map(m=>GEO.ancho[m])) + 70) / L.cada; }
+function acomodar(){
+  if(!G || !G.compases.length) return;
+  const L = level(), v = velocidad();
+  G.compases.forEach((C,i)=>{ C.x = GEO.tambor + 22 + v*(PRIMERO + i*L.cada - G.t); });
+}
+function pendientes(){ return G.compases.filter(C => C.estado === "espera"); }
+function elegirSiguiente(){
+  const p = pendientes();
+  G.sel = p.length ? p[0] : null;
+  pintarSeleccion();
+}
+function pintarSeleccion(){
+  const C = G && G.sel;
+  $("bSelTxt").innerHTML = C ? "Compás <b>" + (C.idx+1) + "</b> de " + G.compases.length + ": " + METRO[C.total] + (C.contar ? ", con <b>" + C.contar + " figuras</b>" : "") : "No hay compás por llenar";
+  $("bUndo").disabled = !C || !C.puestos.length;
+}
+
+// ---------------- Jugar: poner y quitar figuras ----------------
+function poner(k, C){
+  C = C || G.sel;
+  if(!G || G.state !== "play" || !C || C.estado !== "espera") return;
+  if(cuantas(C) >= 16){ setTip("Ese compás ya no tiene espacio para más figuras.", "warn"); return; }
+  C.puestos.push(k); C.brillo = 1; G.sel = C; SFX.pon();
+  P.figuras[k] = 1;
+  pintarSeleccion();
+}
+function quitar(){
+  const C = G && G.sel;
+  if(!C || C.estado !== "espera" || !C.puestos.length) return;
+  C.puestos.pop(); SFX.quita(); pintarSeleccion();
+}
+// el compás llega al tambor: se revisa y suena
+function revisar(C){
+  const s = suma(C), ok = s === C.total && (!C.contar || cuantas(C) === C.contar);
+  C.estado = ok ? "suena" : "cae"; C.brillo = 1;
+  const exprs = C.dados.concat(C.puestos).map(k=>fracFig(FIG[k])).join(" + ") || "nada";
+  if(ok){
+    G.racha++;
+    const mult = 1 + Math.min(3, Math.floor(G.racha/3));
+    G.score += 100*mult + (C.contar ? 50 : 0);
+    tocar(C); G.golpe = 1;
+    setTip("¡Suena! " + exprs + " = " + frac(s) + (frac(s) !== METRO[C.total] ? " = " + METRO[C.total] : "") + (C.contar ? ", con " + C.contar + " figuras." : "."), "good");
+  } else {
+    G.racha = 0; SFX.cae();
+    let por;
+    if(s < C.total) por = "le faltó " + frac(C.total - s);
+    else if(s > C.total) por = "se pasó por " + frac(s - C.total);
+    else por = "la suma da, pero pedía " + C.contar + " figuras y tenía " + cuantas(C);
+    setTip("Se cayó el ritmo: " + exprs + " = " + frac(s) + "; el compás es de " + METRO[C.total] + " y " + por + ".", "bad");
+  }
+  if(G.sel === C) elegirSiguiente();
+  updateSide();
+  if(!pendientes().length) setTimeout(()=>{ if(G && G.state === "play") finishLevel(); }, 1600);
+}
+function precision(){
+  const hechos = G.compases.filter(C => C.estado !== "espera");
+  return hechos.length ? Math.round(100*hechos.filter(C => C.estado === "suena").length/hechos.length) : null;
+}
+function finishLevel(){
+  G.state = "result"; SFX.end(); $("bPanel").hidden = true;
+  const n = G.lv, p = precision() || 0;
+  const passed = p >= UMBRAL_PASA;
+  G.passed = passed; G.prec = p; G.stamp = stampNow();
+  let stars = !passed ? 0 : p >= UMBRAL_TRES ? 3 : p >= UMBRAL_DOS ? 2 : 1;
+  if(G.practice && stars > 1) stars = 1;
+  let note = "";
+  if(passed){
+    if(n < 10 && P.unlocked < n+1){ P.unlocked = n+1; note = "Desbloqueaste el nivel " + (n+1) + ". "; }
+    P.stars[n] = Math.max(P.stars[n]||0, stars);
+    if(!G.practice && G.score > (P.best[n]||0)){ P.best[n] = G.score; note += "¡Nuevo récord del nivel!"; }
+  }
+  saveP();
+  if(G.practice) note += (note ? " " : "") + "Modo práctica: el nivel cuenta, pero con 1 estrella como máximo.";
+  const ok = G.compases.filter(C=>C.estado === "suena").length;
+  $("bResTitle").textContent = passed ? "¡Nivel " + n + " superado!" : "Nivel " + n + ": casi lo logras";
+  $("bStars").innerHTML = [0,1,2].map(i=>'<span class="' + (i < stars ? "on" : "") + '">★</span>').join("");
+  [0,1,2].slice(0,stars).forEach(i=>SFX.star(i));
+  $("bOvScore").textContent = G.score;
+  $("bOvStats").innerHTML = "Sonaron <b>" + ok + " de " + G.compases.length + "</b> compases. Precisión: <b>" + p + " %</b>." + (passed ? "" : " Necesitas " + UMBRAL_PASA + " % para pasar.");
+  const grupos = [["Compases de 2/4", C=>C.total===8 && !C.contar], ["Compases de 3/4", C=>C.total===12 && !C.contar], ["Con figuras contadas", C=>!!C.contar]];
+  $("bOvBars").innerHTML = grupos.map(([nom, f])=>{
+    const cs = G.compases.filter(f); if(!cs.length) return "";
+    const q = Math.round(100*cs.filter(C=>C.estado==="suena").length/cs.length);
+    const col = q >= UMBRAL_TRES ? "#7CFF4F" : q >= UMBRAL_PASA ? "#FFA24A" : "#FF5A4A";
+    return '<div class="r"><span>' + nom + '</span><div class="bar"><i style="width:' + q + '%;background:' + col + ';box-shadow:0 0 8px ' + col + '"></i></div><span class="v">' + q + ' %</span></div>';
+  }).join("");
+  $("bOvRecord").textContent = note;
+  $("bBtnNext").style.display = (passed && n < 10) ? "" : "none";
+  $("bBtnRetry").textContent = passed ? "Repetir" : "Intentar de nuevo";
+  if(n === 10 && passed){ $("bBadge").classList.add("on"); P.insignia = true; saveP(); }
+  $("bBtnCard").style.display = passed ? "" : "none";
+  $("bCardNote").textContent = passed ? "Tu tarjeta personal de este nivel ya está lista." : "Supera el nivel para ganar tu tarjeta personal.";
+  hideAll(); $("bOvOver").classList.remove("hide");
+  setTip(passed ? "¡La banda pasó completa! Los compases que sonaron quedan en tu tarjeta." : "Revisa la pista de Yine: suma todo en la misma unidad (octavos o dieciseisavos) antes de poner la figura.", passed ? "good" : "warn");
+  renderFiguras(); updateSide();
+}
+function togglePause(){
+  if(!G) return;
+  if(G.state === "play"){ G.state = "paused"; $("bOvPause").classList.remove("hide"); }
+  else if(G.state === "paused"){ G.state = "play"; $("bOvPause").classList.add("hide"); }
+}
+function hideAll(){ ["bOvReg","bOvMap","bOvBrief","bOvPause","bOvOver"].forEach(id=>$(id).classList.add("hide")); }
+
+// ---------------- Dibujo de las figuras ----------------
+// misma figura en el tablero y en los botones: cabeza, plica, banderas, puntillo y silencios
+function figura(ctx, k, x, y, h, color){
+  const f = FIG[k], s = h/60;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 3.4; ctx.lineCap = "round";
+  if(f.silencio){
+    if(k === "silN"){   // silencio de negra: el rayo
+      ctx.beginPath(); ctx.moveTo(-4,-22); ctx.lineTo(6,-10); ctx.lineTo(-4,0); ctx.lineTo(6,12); ctx.quadraticCurveTo(-8,8,-2,22); ctx.lineWidth = 4.2; ctx.stroke();
+    } else {            // silencio de corchea: el siete con punto
+      ctx.beginPath(); ctx.arc(-5,-8,4.5,0,7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-5,-4); ctx.quadraticCurveTo(4,-4,8,-11); ctx.lineTo(-3,20); ctx.stroke();
+    }
+    ctx.restore(); return;
+  }
+  ctx.save(); ctx.translate(0, 16); ctx.rotate(-0.38);
+  ctx.beginPath(); ctx.ellipse(0, 0, 10, 7, 0, 0, Math.PI*2);
+  if(f.cab === "hueca"){ ctx.lineWidth = 3.2; ctx.stroke(); } else ctx.fill();
+  ctx.restore();
+  if(f.plica){ ctx.beginPath(); ctx.moveTo(9, 13); ctx.lineTo(9, -26); ctx.stroke(); }
+  for(let b = 0; b < f.banderas; b++){
+    ctx.beginPath(); ctx.moveTo(9, -26 + b*9); ctx.quadraticCurveTo(22, -16 + b*9, 18, -2 + b*9); ctx.stroke();
+  }
+  if(f.punto){ ctx.beginPath(); ctx.arc(21, 16, 3.6, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+
+// ---------------- Dibujo del desfile ----------------
+function rr(ctx, x, y, w, h, r){ ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
+function text(t, x, y, color, size, align, bold){
+  g.fillStyle = color; g.font = (bold ? "700 " : "600 ") + size + "px Segoe UI, sans-serif"; g.textAlign = align || "left"; g.textBaseline = "middle"; g.fillText(t, x, y);
+}
+function drawBg(){
+  g.fillStyle = "#0B1A33"; g.fillRect(0,0,LW,LH);
+  // la calle del desfile, con sus adoquines
+  const y0 = GEO.calleY + GEO.alto/2 + 10;
+  g.fillStyle = "#13284A"; g.fillRect(0, y0, LW, LH - y0);
+  g.strokeStyle = "rgba(51,224,214,.18)"; g.lineWidth = 2;
+  const corre = G && G.state === "play" ? (G.t*velocidad()) % 60 : 0;
+  for(let x = -corre; x < LW; x += 60){ g.beginPath(); g.moveTo(x, y0 + 8); g.lineTo(x + 30, y0 + 8); g.stroke(); }
+  g.strokeStyle = "rgba(51,224,214,.35)"; g.beginPath(); g.moveTo(0, y0); g.lineTo(LW, y0); g.stroke();
+}
+function drawTambor(){
+  const x = GEO.tambor, y = GEO.calleY, k = G ? G.golpe : 0, r = GEO.movil ? 40 : 44;
+  // línea donde suena el compás
+  g.save(); g.setLineDash([8,8]); g.strokeStyle = "rgba(255,162,74,.55)"; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(x + 22, 34); g.lineTo(x + 22, LH - 18); g.stroke(); g.restore();
+  // el tambor alegre: cuerpo de madera, parche y cuerdas
+  g.save(); g.translate(x - 30, y + 10); g.scale(1 + k*0.08, 1 - k*0.06);
+  g.shadowColor = "rgba(255,162,74,.8)"; g.shadowBlur = 10 + k*30;
+  g.fillStyle = "#8A4B1F"; rr(g, -r*.75, -r, r*1.5, r*2.1, 10); g.fill(); g.shadowBlur = 0;
+  g.strokeStyle = "#F4D9A8"; g.lineWidth = 2.4;
+  for(let i = 0; i < 5; i++){ const xx = -r*.75 + i*r*.375; g.beginPath(); g.moveTo(xx, -r + 4); g.lineTo(xx + r*.375, r*1.1 - 4); g.stroke(); }
+  g.fillStyle = "#F7EBD3"; g.beginPath(); g.ellipse(0, -r, r*.75, r*.22, 0, 0, Math.PI*2); g.fill();
+  g.restore();
+  text("Aquí", x + 30, 22, "#FFA24A", GEO.font - 6, "left", true);
+  text("suena", x + 30, 22 + GEO.font - 4, "#FFA24A", GEO.font - 6, "left", true);
+}
+function drawCompas(C){
+  const w = GEO.ancho[C.total], h = GEO.alto, x = C.x, y = GEO.calleY - h/2;
+  if(x > LW + 20 || x + w < -40) return;
+  const sel = G.sel === C && C.estado === "espera";
+  const col = C.estado === "suena" ? "#7CFF4F" : C.estado === "cae" ? "#FF5A4A" : sel ? "#33E0D6" : "rgba(159,179,209,.55)";
+  g.save();
+  g.globalAlpha = C.estado === "espera" ? 1 : Math.max(0.25, Math.min(1, (x + w)/(GEO.tambor + 60)));
+  g.shadowColor = col; g.shadowBlur = sel ? 18 : C.brillo*24;
+  g.fillStyle = C.estado === "suena" ? "rgba(124,255,79,.12)" : C.estado === "cae" ? "rgba(255,90,74,.12)" : "rgba(255,255,255,.06)";
+  g.strokeStyle = col; g.lineWidth = sel ? 3.5 : 2.4;
+  rr(g, x, y, w, h, 14); g.fill(); g.stroke(); g.shadowBlur = 0;
+  // pentagrama de una línea y el compás escrito
+  g.strokeStyle = "rgba(220,232,247,.35)"; g.lineWidth = 2;
+  const ly = y + h*0.56; g.beginPath(); g.moveTo(x + 10, ly); g.lineTo(x + w - 10, ly); g.stroke();
+  const num = METRO[C.total].split("/");
+  text(num[0], x + 22, ly - 22, "#DCE8F7", GEO.font + 8, "center", true);
+  text(num[1], x + 22, ly + 22, "#DCE8F7", GEO.font + 8, "center", true);
+  // figuras repartidas por igual: el espacio no delata cuánto vale cada una
+  const todas = C.dados.concat(C.puestos), x0 = x + 48, ancho = w - 62;
+  const paso = Math.min(GEO.glifo*0.95, ancho/Math.max(1, todas.length + (C.estado === "espera" ? 1 : 0)));
+  todas.forEach((k,i)=>{
+    const puesto = i >= C.dados.length;
+    const suena = C.estado === "suena" && C.sonando === i;
+    const color = suena ? "#FFFFFF" : puesto ? "#FFA24A" : "#BFD3F2";
+    if(suena){ g.save(); g.shadowColor = "#7CFF4F"; g.shadowBlur = 20; }
+    figura(g, k, x0 + paso*(i + .5), ly - 6, Math.min(GEO.glifo, paso*1.6), color);
+    if(suena) g.restore();
+  });
+  // el hueco: donde va la próxima figura
+  if(C.estado === "espera"){
+    const hx = x0 + paso*(todas.length + .5);
+    g.save(); g.setLineDash([5,5]); g.strokeStyle = sel ? "rgba(51,224,214,.8)" : "rgba(159,179,209,.4)"; g.lineWidth = 2;
+    rr(g, hx - paso*.38, ly - GEO.glifo*.62, paso*.76, GEO.glifo*1.05, 8); g.stroke(); g.restore();
+  }
+  // etiquetas: figuras contadas, resultado y, en práctica, cuánto falta
+  if(C.contar) text(C.contar + " figuras", x + w/2, y - 16, "#C38BFF", GEO.font - 4, "center", true);
+  if(C.estado === "suena") text("¡Suena!", x + w/2, y + h + 18, "#7CFF4F", GEO.font, "center", true);
+  else if(C.estado === "cae") text("Se cayó", x + w/2, y + h + 18, "#FF5A4A", GEO.font, "center", true);
+  else if(G.practice){
+    const f = C.total - suma(C);
+    text(f > 0 ? "Falta " + frac(f) : f < 0 ? "Sobra " + frac(-f) : "Completo", x + w/2, y + h + 18, "#FFA24A", GEO.font - 2, "center", true);
+  }
+  g.restore();
+}
+function drawHUD(){
+  const p = pendientes().length, L = level();
+  text("Compases por pasar: " + p + " de " + L.n, LW - 16, 22, "#DCE8F7", GEO.font - 4, "right", true);
+  // reloj del compás que sigue
+  const sig = pendientes()[0];
+  if(sig){
+    const seg = Math.max(0, (sig.x - GEO.tambor - 22)/velocidad());
+    text("El siguiente llega en " + Math.ceil(seg) + " s", LW - 16, 22 + GEO.font, seg < 3 ? "#FF5A4A" : "#FFA24A", GEO.font - 4, "right", true);
+  }
+}
+function drawIdle(){
+  drawBg(); drawTambor();
+  text("La banda del desfile", LW/2, LH/2 - 20, "#33E0D6", GEO.font + 10, "center", true);
+  text("Elige un nivel para que salga la banda", LW/2, LH/2 + 20, "#9FB3D1", GEO.font - 2, "center", false);
+}
+function draw(){
+  g.setTransform(RS,0,0,RS,0,0);
+  if(!G || !G.compases.length || G.state === "brief"){ drawIdle(); return; }
+  drawBg(); drawTambor();
+  G.compases.forEach(drawCompas);
+  if(G.state === "play" || G.state === "paused") drawHUD();
+  if(arrastre && arrastre.sobre){ const C = arrastre.sobre; g.save(); g.strokeStyle = "#FFA24A"; g.lineWidth = 4; g.shadowColor = "#FFA24A"; g.shadowBlur = 20;
+    rr(g, C.x - 4, GEO.calleY - GEO.alto/2 - 4, GEO.ancho[C.total] + 8, GEO.alto + 8, 16); g.stroke(); g.restore(); }
+}
+
+// ---------------- Paleta de figuras: tocar o arrastrar ----------------
+let arrastre = null;
+function toLogical(cx, cy){ const r = cv.getBoundingClientRect(); return {x:(cx - r.left)/r.width*LW, y:(cy - r.top)/r.height*LH, dentro: cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom}; }
+function compasEn(p){
+  if(!G) return null;
+  return G.compases.find(C => C.estado === "espera" && p.x >= C.x && p.x <= C.x + GEO.ancho[C.total] && Math.abs(p.y - GEO.calleY) <= GEO.alto/2 + 20) || null;
+}
+function icono(k){
+  const c = document.createElement("canvas"); c.width = 72; c.height = 72; c.setAttribute("aria-hidden","true");
+  figura(c.getContext("2d"), k, 30, 34, 52, "#FFA24A"); return c;
+}
+function armarPaleta(){
+  const box = $("bFigs"); box.innerHTML = "";
+  level().figs.forEach((k,i)=>{
+    const b = document.createElement("button"); b.type = "button"; b.className = "bfig";
+    b.setAttribute("aria-label", "Poner " + FIG[k].nom + ", " + fracFig(FIG[k]) + (i < 9 ? " (tecla " + (i+1) + ")" : ""));
+    b.appendChild(icono(k));
+    b.insertAdjacentHTML("beforeend", '<span class="nm">' + FIG[k].nom + '</span><span class="fr">' + fracFig(FIG[k]) + '</span>');
+    b.addEventListener("pointerdown", e=>{
+      if(!G || G.state !== "play") return;
+      arrastre = {k, x0:e.clientX, y0:e.clientY, mueve:false, sobre:null, fantasma:null, id:e.pointerId};
+      try{ b.setPointerCapture(e.pointerId); }catch(err){ /* sin captura igual se puede tocar */ }
+    });
+    b.addEventListener("pointermove", e=>{
+      if(!arrastre || arrastre.id !== e.pointerId) return;
+      if(!arrastre.mueve && Math.hypot(e.clientX - arrastre.x0, e.clientY - arrastre.y0) > 10){
+        arrastre.mueve = true;
+        const f = document.createElement("div"); f.className = "bghost"; f.appendChild(icono(k)); document.body.appendChild(f); arrastre.fantasma = f;
+      }
+      if(arrastre.mueve){
+        arrastre.fantasma.style.transform = "translate(" + (e.clientX - 30) + "px," + (e.clientY - 36) + "px)";
+        const p = toLogical(e.clientX, e.clientY); arrastre.sobre = p.dentro ? compasEn(p) : null;
+      }
+    });
+    const soltar = e=>{
+      if(!arrastre || arrastre.id !== e.pointerId) return;
+      const a = arrastre; arrastre = null;
+      if(a.fantasma) a.fantasma.remove();
+      if(!a.mueve) poner(a.k);
+      else if(a.sobre) poner(a.k, a.sobre);
+    };
+    b.addEventListener("pointerup", soltar);
+    b.addEventListener("pointercancel", e=>{ if(arrastre && arrastre.fantasma) arrastre.fantasma.remove(); arrastre = null; });
+    box.appendChild(b);
+  });
+}
+// tocar un compás en el tablero lo elige
+cv.addEventListener("pointerdown", e=>{
+  if(!G || G.state !== "play") return;
+  const C = compasEn(toLogical(e.clientX, e.clientY));
+  if(C){ G.sel = C; pintarSeleccion(); }
+});
+
+// ---------------- Lado: puntos y ayuda ----------------
+function bump(e){ e.classList.remove("bump"); void e.offsetWidth; e.classList.add("bump"); }
+function setVal(id, v){ const e = $(id); if(e.textContent !== String(v)){ e.textContent = v; bump(e); } }
+function updateSide(){
+  if(!G) return;
+  setVal("bScore", G.score); setVal("bCombo", "x" + (1 + Math.min(3, Math.floor(G.racha/3)))); setVal("bLevel", G.lv + "/10");
+  const p = G.compases.length ? precision() : null;
+  setVal("bPrec", p === null ? "-" : p + "%");
+}
+function setTip(html, kind){ $("bTip").className = "tip" + (kind ? " " + kind : ""); $("bTipText").innerHTML = html; }
+
+// ---------------- Cancionero: las figuras que ya usaste bien ----------------
+const ORDEN = ["blanca","negra","corchea","semi","silN","silC","negraP","corcheaP","blancaP"];
+function renderFiguras(){
+  const box = $("bAlbum"); if(!box) return;
+  box.innerHTML = "";
+  ORDEN.forEach(k=>{
+    const has = P.figuras[k], d = document.createElement("div");
+    d.className = "ycard" + (has ? "" : " locked");
+    if(has) d.appendChild(icono(k));
+    d.insertAdjacentHTML("beforeend", '<div class="t">' + (has ? FIG[k].nom : "Por descubrir") + '</div><div class="n">' + (has ? "Vale " + fracFig(FIG[k]) + " del compás." : "Aparece en otro nivel.") + '</div>');
+    box.appendChild(d);
+  });
+  const n = ORDEN.filter(k=>P.figuras[k]).length;
+  $("bAlbumCount").textContent = n + " de " + ORDEN.length + " figuras";
+  $("bAlbumBar").style.width = (100*n/ORDEN.length) + "%";
+}
+
+// ---------------- Tarjeta descargable ----------------
+function downloadCard(){
+  if(!G || !G.passed || !PLAYER) return;
+  const name = PLAYER.name, grupo = PLAYER.grupo, pts = G.score, stamp = G.stamp;
+  const code = makeCode(GAME_ID, name, grupo, pts, stamp);
+  const out = document.createElement("canvas"); out.width = 1000; out.height = 1060;
+  const x = out.getContext("2d");
+  const bg = x.createLinearGradient(0,0,0,1060); bg.addColorStop(0,"#15305C"); bg.addColorStop(1,"#081329");
+  x.fillStyle = bg; x.fillRect(0,0,1000,1060);
+  ["#4A9B2E","#1F8A8A","#1B3A6B","#D9701A","#6B3FA0"].forEach((c,i)=>{ x.fillStyle = c; x.fillRect(i*200, 0, 200, 12); });
+  x.textAlign = "center";
+  x.fillStyle = "#9FB3D1"; x.font = "600 18px Segoe UI, sans-serif"; x.fillText("LIVIMA, Expedición El Compás del Porro, 8°", 500, 56);
+  x.fillStyle = "#FFA24A"; x.font = "700 15px Segoe UI, sans-serif"; x.fillText("Tarjeta personal e intransferible", 500, 86);
+  x.shadowColor = "#33E0D6"; x.shadowBlur = 16; x.fillStyle = "#E8FFFD"; x.font = "700 46px Georgia, serif"; x.fillText("La banda del desfile", 500, 138);
+  x.shadowBlur = 0; x.fillStyle = "#fff"; x.font = "700 36px Georgia, serif"; x.fillText(name, 500, 190);
+  x.fillStyle = "#DDE8F7"; x.font = "600 22px Segoe UI, sans-serif"; x.fillText("Grado y grupo: " + grupo, 500, 226);
+  const st = "★".repeat(P.stars[G.lv]||0) + "☆".repeat(3-(P.stars[G.lv]||0));
+  x.fillStyle = "#7CFF4F"; x.font = "700 24px Segoe UI, sans-serif";
+  x.fillText("Superó el nivel " + G.lv + " (" + LEVELS[G.lv-1].name + ")  " + st, 500, 272);
+  x.fillStyle = "#DDE8F7"; x.font = "600 20px Segoe UI, sans-serif";
+  x.fillText("Puntos: " + pts + "   Precisión: " + G.prec + " %   Estrellas totales: " + totalStars() + " de 30", 500, 306);
+  LEVELS.forEach((L,i)=>{
+    const n = i+1, cx = 100 + (i%5)*200, cy = 372 + Math.floor(i/5)*92, s2 = P.stars[n]||0, open = n <= P.unlocked;
+    x.save(); x.fillStyle = "rgba(255,255,255,0.06)"; x.strokeStyle = open ? "rgba(51,224,214,0.6)" : "rgba(159,179,209,0.3)"; x.lineWidth = 2;
+    rr(x, cx-88, cy-34, 176, 76, 12); x.fill(); x.stroke();
+    x.fillStyle = "#fff"; x.font = "700 16px Segoe UI, sans-serif"; x.fillText("Nivel " + n, cx, cy-10);
+    x.font = "700 24px Segoe UI, sans-serif";
+    for(let k=0;k<3;k++){ x.fillStyle = k < s2 ? "#FFA24A" : "rgba(159,179,209,0.35)"; x.fillText("★", cx - 30 + k*30, cy + 24); }
+    x.restore();
+  });
+  x.fillStyle = "#33E0D6"; x.font = "700 18px Segoe UI, sans-serif"; x.fillText("Figuras que ya domina", 500, 580);
+  ORDEN.forEach((k,i)=>{
+    const cx = 500 + (i - (ORDEN.length-1)/2)*104, cy = 650, has = P.figuras[k];
+    x.save(); x.lineWidth = 2;
+    x.strokeStyle = has ? "rgba(124,255,79,.8)" : "rgba(159,179,209,.35)"; if(!has) x.setLineDash([6,5]);
+    rr(x, cx - 46, cy - 46, 92, 132, 12); x.stroke(); x.setLineDash([]);
+    if(has){ figura(x, k, cx - 6, cy, 56, "#FFA24A"); x.fillStyle = "#fff"; x.font = "700 17px Segoe UI, sans-serif"; x.fillText(fracFig(FIG[k]), cx, cy + 62); }
+    else { x.fillStyle = "rgba(159,179,209,.6)"; x.font = "700 34px Georgia, serif"; x.fillText("?", cx, cy + 14); }
+    x.restore();
+  });
+  x.save(); x.strokeStyle = "rgba(255,162,74,0.7)"; x.lineWidth = 2; x.setLineDash([8,6]);
+  rr(x, 160, 930, 680, 56, 12); x.stroke(); x.restore();
+  x.fillStyle = "#fff"; x.font = "600 19px Segoe UI, sans-serif";
+  x.fillText("Expedida el " + stamp + ".   Código de verificación: " + code, 500, 965);
+  x.fillStyle = "#9FB3D1"; x.font = "italic 18px Georgia, serif"; x.fillText("\"Matemáticas que se ven, arte que se piensa\"", 500, 1030);
+  const a = document.createElement("a");
+  a.download = "tarjeta-banda-nivel" + G.lv + "-" + normTxt(name).replace(/[^a-z0-9 ]/g,"").replace(/ /g,"-") + ".png";
+  a.href = out.toDataURL("image/png"); a.click();
+}
+
+// ---------------- Teclado y botones ----------------
+// en la sala, el juego está activo siempre que la página se vea
+const activo = () => !document.hidden;
+window.addEventListener("keydown", e=>{
+  if(!activo() || !G) return;
+  if(e.target && e.target.tagName === "INPUT" && (e.target.type === "text" || e.target.type === "password")) return;
+  if(e.key === "p" || e.key === "P" || e.key === "Escape"){ if(G.state === "play" || G.state === "paused"){ e.preventDefault(); togglePause(); } return; }
+  if(G.state !== "play") return;
+  const n = parseInt(e.key, 10);
+  if(n >= 1 && n <= level().figs.length){ e.preventDefault(); poner(level().figs[n-1]); }
+  else if(e.key === "Backspace"){ e.preventDefault(); quitar(); }
+  else if(e.key === "ArrowRight" || e.key === "ArrowLeft"){
+    // cambiar de compás con las flechas
+    const p = pendientes(), i = p.indexOf(G.sel);
+    if(p.length){ G.sel = p[(i + (e.key === "ArrowRight" ? 1 : p.length - 1)) % p.length]; pintarSeleccion(); e.preventDefault(); }
+  }
+});
+$("bUndo").onclick = quitar;
+$("bBtnGo").onclick = beginPlay;
+$("bBtnResume").onclick = togglePause;
+$("bBtnPause").onclick = togglePause;
+$("bBtnMapSide").onclick = ()=>{ openMap(); };
+$("bBtnQuit").onclick = ()=>{ openMap(); };
+$("bBtnMap").onclick = ()=>{ openMap(); };
+$("bBtnRetry").onclick = ()=>{ startLevel(G.lv); };
+$("bBtnNext").onclick = ()=>{ startLevel(Math.min(10, G.lv+1)); };
+$("bBtnCard").onclick = downloadCard;
+const KEY_HASH = "4ZM-QPW";
+function keyHash(k){ return makeCode("clave", k, "livima", 0, "docente"); }
+$("bBtnKey").onclick = ()=>{ const r = $("bKeyRow"); r.hidden = !r.hidden; $("bKeyMsg").textContent = ""; if(!r.hidden) $("bKeyIn").focus(); };
+function tryUnlock(){
+  if(keyHash($("bKeyIn").value) !== KEY_HASH){ $("bKeyMsg").textContent = "Clave incorrecta."; $("bKeyIn").value = ""; return; }
+  P.unlocked = 10; saveP(); $("bKeyIn").value = ""; $("bKeyRow").hidden = true; renderMap();
+}
+$("bBtnUnlock").onclick = tryUnlock;
+$("bKeyIn").addEventListener("keydown", e=>{ e.stopPropagation(); if(e.key === "Enter") tryUnlock(); });
+function register(){
+  const name = cleanName($("bRegName").value), grupo = String($("bRegGroup").value||"").trim();
+  const err = validPlayer(name, grupo);
+  $("bRegErr").textContent = err; if(err) return;
+  PLAYER = {name, grupo}; loadP(); renderFiguras();
+  $("bWho").innerHTML = "Jugando: <b>" + esc(name) + "</b>, " + esc(grupo);
+  setTip("¡Hola, " + esc(name.split(" ")[0]) + "! Soy Yine. La banda sale a desfilar y cada compás tiene que llegar completo al tambor. Elige un nivel.", "");
+  openMap();
+}
+$("bBtnReg").onclick = register;
+["bRegName","bRegGroup"].forEach(id=>$(id).addEventListener("keydown", e=>{ if(e.key === "Enter") register(); }));
+$("bBtnPlayer").onclick = ()=>{
+  G = null; PLAYER = null; P = {unlocked:1, stars:{}, best:{}, figuras:{}}; renderFiguras();
+  $("bRegName").value = ""; $("bRegGroup").value = ""; $("bRegErr").textContent = "";
+  $("bWho").textContent = "Nadie registrado"; openMap();
+};
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden && G && G.state === "play") togglePause(); });
+
+// ---------------- Ciclo ----------------
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(0.1, (now - last)/1000); last = now;
+  if(activo()){
+    if(G && G.state === "play"){
+      G.t += dt; acomodar();
+      G.compases.forEach(C=>{
+        C.brillo = Math.max(0, C.brillo - dt*1.6);
+        if(C.estado === "espera" && C.x <= GEO.tambor + 22) revisar(C);
+        // la figura que suena se ilumina al ritmo real
+        if(C.estado === "suena"){
+          C.tSuena = (C.tSuena || 0) + dt;
+          let t = 0, i = -1; const todas = C.dados.concat(C.puestos);
+          for(let j = 0; j < todas.length; j++){ if(C.tSuena >= t) i = j; t += FIG[todas[j]].u*SEMI; }
+          C.sonando = C.tSuena < t ? i : -1;
+        }
+      });
+    }
+    if(G) G.golpe = Math.max(0, (G.golpe||0) - dt*3);
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+renderFiguras(); renderMap(); resize();
+requestAnimationFrame(loop);
+// llegada por el portal de la estación 3D: el estudiante ya escribió allá su nombre y su grupo.
+// Si llega por otro camino, se le ofrece el último nombre usado en este equipo.
+(function(){
+  let entrada = null, recordado = null;
+  try{ entrada = JSON.parse(sessionStorage.getItem("livima_entrada") || "null"); }
+  catch(e){ console.warn("LIVIMA: no se pudo leer la llegada desde la estación 3D", e); }
+  try{ recordado = JSON.parse(localStorage.getItem("livima_jugador") || "null"); }
+  catch(e){ console.warn("LIVIMA: no se pudo leer el último jugador", e); }
+  const quien = entrada && entrada.destino === "juego" ? entrada : recordado;
+  if(entrada && entrada.destino === "juego") sessionStorage.removeItem("livima_entrada");
+  if(!quien) return;
+  $("bRegName").value = quien.nombre || ""; $("bRegGroup").value = quien.grupo || "";
+  if(quien === entrada && !validPlayer(quien.nombre, quien.grupo)) register();
+})();
+
+window.BANDA = {
+  pauseIfPlaying(){ if(G && G.state === "play") togglePause(); },
+  onShow(){ resize(); },
+  get state(){ return G; }, get progress(){ return P; },
+  startLevel, beginPlay, poner, quitar, LEVELS, FIG, suma, cuantas, frac
+};
+})();
+
+</script>
+<script type="module">
+import { abrirSala, conectarColeccion } from "./3d/sala-arcade.js";
+// la sala, la máquina y la cámara: 3d/sala-arcade.js. El juego de arriba es el del simulador clásico
+const pausar = () => window.BANDA.pauseIfPlaying();
+conectarColeccion({ pausar });
+window.__sala = abrirSala({ titulo: "La banda del desfile", slot: 5, pausar });   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guía de El Patio de Tales, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/libro.css">
+<style>
+  /* el texto que presenta el recuadro del boceto no se separa de él al imprimir */
+  @media print{ .todas .pagina:has(.boceto){break-inside:avoid} }
+  /* color del grado: el libro y sus estilos están en 3d/libro.css */
+  :root{ --acento:#1F8A8A; --acento-hondo:#16696A; --acento-suave:#E2F1F0; --acento-campo:rgba(31,138,138,.05); --acento-foco:rgba(31,138,138,.12); }
+  .caja.yine{border:1.5px solid var(--acento);background:var(--acento-suave);color:#174a4a}
+  .caja.yine b{color:var(--acento-hondo)}
+  .formula{text-align:center;font-size:1.05em;padding:.6em;border:1.5px solid var(--acento);border-radius:.5em;background:var(--acento-suave)}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Atril de la guía junto al patio de las sombras"></canvas>
+<a class="volver" id="volver" href="02-el-patio-de-tales-3d.html?desde=guia">Volver al patio</a>
+
+<div id="libro" aria-label="Guía de la expedición El Patio de Tales">
+  <div class="cara izq" id="caraIzq"></div>
+  <div class="cara der" id="caraDer"></div>
+  <div class="todas" id="todas"></div>
+</div>
+
+<nav class="mandos" aria-label="Pasar páginas">
+  <button class="btn" id="atras">Página anterior</button>
+  <span class="folio" id="folio" aria-live="polite"></span>
+  <button class="btn" id="adelante">Página siguiente</button>
+  <button class="btn principal" id="pdf">Guardar en PDF</button>
+</nav>
+
+<!-- las páginas de la guía: el mismo contenido del taller, una idea por página -->
+<template id="paginas">
+  <article class="pagina"><div class="portada">
+    <span class="grado">8° - Parada 2 de la expedición</span>
+    <div><h1>El Patio de Tales</h1><div class="lema">Guía de la expedición: el truco de medición más viejo del mundo</div></div>
+    <img src="3d/yine.webp" alt="Yine, la que mide">
+    <div class="pie">LIVIMA - Laboratorios Vivos de Matemática y Arte<br>Institución Educativa Juan XXIII, Montería</div>
+  </div></article>
+
+  <article class="pagina">
+    <h2>Ficha del equipo de agrimensores</h2>
+    <div class="campo"><label>Nombre: <input type="text"></label><label>Grado y grupo: <input type="text"></label></div>
+    <div class="campo"><label>Mi equipo: <input type="text"></label><label>Fecha: <input type="text"></label></div>
+    <p>Hace unos 2.600 años, el faraón de Egipto retó al sabio griego Tales de Mileto a medir la Gran Pirámide de Keops. Nadie podía subirse a ella con una cuerda. Tales clavó un bastón en la arena, esperó el momento justo y anunció la altura de la pirámide. Su único instrumento fue <b>una sombra</b>. Hoy tu equipo va a repetir ese truco en el patio del colegio.</p>
+    <div class="caja yine"><b>Pregunta orientadora:</b> ¿cómo midió Tales una pirámide usando solo una sombra?</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">1</span>Observo, la hora de las sombras</h2>
+    <p>En equipo, salgan al patio en una hora de buen sol. Miren las sombras: ¿quién tiene la más larga? ¿El más alto siempre tiene la sombra más larga? Apuesten antes de medir y registren:</p>
+    <table>
+      <tr><th>Objeto o persona</th><th>Sombra (m)</th><th>¿Altura conocida? (m)</th></tr>
+      <tr><td><input type="text" aria-label="Objeto 1"></td><td><input type="text" aria-label="Sombra 1"></td><td><input type="text" aria-label="Altura 1"></td></tr>
+      <tr><td><input type="text" aria-label="Objeto 2"></td><td><input type="text" aria-label="Sombra 2"></td><td><input type="text" aria-label="Altura 2"></td></tr>
+      <tr><td><input type="text" aria-label="Objeto 3"></td><td><input type="text" aria-label="Sombra 3"></td><td><input type="text" aria-label="Altura 3"></td></tr>
+      <tr><td><input type="text" aria-label="Objeto 4"></td><td><input type="text" aria-label="Sombra 4"></td><td><input type="text" aria-label="Altura 4"></td></tr>
+    </table>
+    <div class="caja yine"><b>Truco de campo:</b> marquen con tiza la punta de cada sombra: así miden con la cinta con calma, sin que el sol se les adelante.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">2</span>Investigo, el experimento clave</h2>
+    <p><b>En el mismo momento</b> (una ventana de pocos minutos), midan la altura y la sombra de tres cosas conocidas y calculen h ÷ s:</p>
+    <table>
+      <tr><th>Objeto conocido</th><th>Altura h (m)</th><th>Sombra s (m)</th><th>h ÷ s</th></tr>
+      <tr><td>El palo de 1 metro</td><td><input type="text" aria-label="Altura del palo"></td><td><input type="text" aria-label="Sombra del palo"></td><td><input type="text" aria-label="Razón del palo"></td></tr>
+      <tr><td>Un integrante del equipo</td><td><input type="text" aria-label="Altura del integrante"></td><td><input type="text" aria-label="Sombra del integrante"></td><td><input type="text" aria-label="Razón del integrante"></td></tr>
+      <tr><td>Una silla</td><td><input type="text" aria-label="Altura de la silla"></td><td><input type="text" aria-label="Sombra de la silla"></td><td><input type="text" aria-label="Razón de la silla"></td></tr>
+    </table>
+    <div class="caja yine"><b>En el patio 3D:</b> el sol se mueve de verdad y las sombras cambian contigo. Elige un objeto, tiende la cinta sobre su sombra y mira qué pasa con la razón del día si dejas pasar el tiempo entre una medida y otra.</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Los inalcanzables y el objeto de control</h2>
+    <p>Ahora midan <b>solo la sombra</b> de los objetos que no alcanzan, y también la de un <b>objeto de control</b> que sí puedan medir con cinta (el arco de la cancha, un muro bajo): el control dirá si el método funciona.</p>
+    <table>
+      <tr><th>Objetivo</th><th>Sombra S (m)</th><th>Mi estimación a ojo (m)</th></tr>
+      <tr><td>Control: <input type="text" aria-label="Objeto de control"></td><td><input type="text" aria-label="Sombra del control"></td><td><input type="text" aria-label="Estimación del control"></td></tr>
+      <tr><td>Objetivo 1: <input type="text" aria-label="Objetivo 1"></td><td><input type="text" aria-label="Sombra del objetivo 1"></td><td><input type="text" aria-label="Estimación del objetivo 1"></td></tr>
+      <tr><td>Objetivo 2: <input type="text" aria-label="Objetivo 2"></td><td><input type="text" aria-label="Sombra del objetivo 2"></td><td><input type="text" aria-label="Estimación del objetivo 2"></td></tr>
+      <tr><td>Objetivo 3: <input type="text" aria-label="Objetivo 3"></td><td><input type="text" aria-label="Sombra del objetivo 3"></td><td><input type="text" aria-label="Estimación del objetivo 3"></td></tr>
+    </table>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">3</span>Descubro la matemática, los triángulos gemelos</h2>
+    <p>Los rayos del sol llegan <b>paralelos</b>, así que cada objeto vertical y su sombra forman triángulos con la misma forma: <b>triángulos semejantes</b>. Es el teorema de Tales: H ÷ S = h ÷ s. Despejando la altura:</p>
+    <p class="formula"><b>Altura</b> = Sombra S × razón del día (h ÷ s)</p>
+    <table>
+      <tr><th>Objetivo</th><th>Sombra S (m)</th><th>× razón</th><th>Altura (m)</th></tr>
+      <tr><td><input type="text" aria-label="Objetivo, fila 1"></td><td><input type="text" aria-label="Sombra, fila 1"></td><td><input type="text" aria-label="Razón, fila 1"></td><td><input type="text" aria-label="Altura, fila 1"></td></tr>
+      <tr><td><input type="text" aria-label="Objetivo, fila 2"></td><td><input type="text" aria-label="Sombra, fila 2"></td><td><input type="text" aria-label="Razón, fila 2"></td><td><input type="text" aria-label="Altura, fila 2"></td></tr>
+      <tr><td><input type="text" aria-label="Objetivo, fila 3"></td><td><input type="text" aria-label="Sombra, fila 3"></td><td><input type="text" aria-label="Razón, fila 3"></td><td><input type="text" aria-label="Altura, fila 3"></td></tr>
+    </table>
+    <div class="caja yine"><b>En el patio 3D:</b> en el piso hay un molde gigante y dos triángulos de madera. Muévelos y agrándalos: solo encaja el que tiene la misma razón h ÷ s del molde.</div>
+  </article>
+
+  <article class="pagina">
+    <h2>La prueba de fuego y el momento mágico</h2>
+    <p><b>La prueba de fuego:</b> mide tu objeto de control con la cinta y compáralo con tu cálculo. Si el error es pequeño, heredaste bien el método de Tales. Compara también tus alturas con tus estimaciones a ojo: ¿quién ganó?</p>
+    <p><b>El momento mágico de Tales:</b> Tales esperó el instante en que la sombra del bastón midió igual que el bastón (h ÷ s = 1). En ese momento, la altura de cualquier cosa es su sombra, sin multiplicar.</p>
+    <p><b>Reto extra, nivel faraón:</b> la sombra de Keops caía en parte sobre la propia pirámide. Tales midió lo visible y le sumó la mitad del lado de la base. Eso sirve cuando el sol da de frente a una de las caras. Dibuja la situación vista de lado y explica por qué esa suma corrige el problema.</p>
+    <div class="caja yine"><b>En el arenal de la pirámide del patio 3D:</b> una maqueta grande de Keops a escala 1 : 40, con su sombra y el bastón de Tales. En tres pasos ves la sombra visible, la parte escondida bajo la pirámide y los dos triángulos gemelos, y haces la cuenta.</div>
+    <div class="campo"><label>¿Por qué el truco solo funciona si todas las sombras se miden en el mismo momento? <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">4</span>Creo, el Papiro del Agrimensor</h2>
+    <p>Tu obra cuenta la hazaña de tu equipo al estilo del antiguo Egipto:</p>
+    <ol class="pasos">
+      <li><b>Prepara el papiro:</b> papel kraft, o una hoja arrugada y teñida con café y dejada secar.</li>
+      <li><b>Compón la escena en estilo egipcio:</b> figuras de perfil y perspectiva plana: tu objetivo, el palo de referencia y tu equipo midiendo.</li>
+      <li><b>Traza los triángulos gemelos</b> con línea punteada: el grande del objetivo y el pequeño del palo.</li>
+      <li><b>Inscribe los números reales</b> dentro de cartelas, como inscripciones del escriba. Los datos son los de tu tabla.</li>
+      <li><b>El sello del canon:</b> los artistas egipcios dibujaban el cuerpo sobre una cuadrícula de 18 filas, de los pies a la frente. Usa una cuadrícula ligera para tus figuras, como en A Escala Humana.</li>
+    </ol>
+  </article>
+
+  <article class="pagina">
+    <h2>Boceto de mi papiro</h2>
+    <p class="etiqueta">Ubica el objetivo, el palo y los dos triángulos punteados.</p>
+    <div class="boceto">Dibuja aquí en la hoja impresa</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">5</span>Socializo, el Muro de los Papiros</h2>
+    <p>Los papiros de todos los equipos se cuelgan juntos en la ExpoLIVIMA: nuestra galería de mediciones imposibles.</p>
+    <div class="cartela">
+      <label>Título del papiro: <input type="text"></label>
+      <label>Objetivo medido y su altura calculada: <input type="text"></label>
+      <label>La razón del día (h ÷ s) que usamos: <input type="text"></label>
+      <label>Lo más difícil de medir y cómo lo resolvimos: <input type="text"></label>
+    </div>
+    <div class="caja mati"><b>Fibo, el que no se detiene:</b> el sol dibuja triángulos gemelos todos los días, gratis, en tu calle. Mide con sombras algo de tu barrio que nadie haya medido, la ceiba o el poste de la esquina, y trae el dato al Observatorio LIVIMA.</div>
+    <div class="campo"><label>En una frase: ¿por qué una sombra basta para medir una pirámide? <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2>Cómo reviso mi trabajo</h2>
+    <table>
+      <tr><th>Criterio</th><th>Aún no</th><th>En proceso</th><th>Logrado</th></tr>
+      <tr><td><b>La ventana de tiempo</b></td><td>Mido sombras en momentos distintos</td><td>Respeto la ventana con ayuda</td><td>Mido todo dentro de la misma ventana</td></tr>
+      <tr><td><b>La razón h ÷ s</b></td><td>Resto en vez de dividir</td><td>Calculo con ayuda</td><td>Calculo la razón y explico qué significa</td></tr>
+      <tr><td><b>Aplico el teorema</b></td><td>Confundo las medidas</td><td>Aplico con ayuda</td><td>Calculo alturas con Altura = S × razón</td></tr>
+      <tr><td><b>Valido con el control</b></td><td>No comparo</td><td>Comparo sin concluir</td><td>Uso el error del control para confiar en el método</td></tr>
+      <tr><td><b>Mi papiro</b></td><td>Solo decora</td><td>Integra algunos datos</td><td>Narra la medición con triángulos, datos y cartelas</td></tr>
+    </table>
+  </article>
+</template>
+
+<script type="module">
+import { abrirLibro } from "./3d/libro.js";
+window.__guia = abrirLibro({ clave: "livima_tales_guia", slot: 1, piso: { color: "#5FD0CC", tinta: "#16696A" } });   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

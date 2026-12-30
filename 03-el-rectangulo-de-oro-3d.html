@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El Rectángulo de Oro 3D, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script>
+  // el mapa, el pasaporte y los códigos QR abren el juego y la guía con #juego y #guia: cada uno tiene su propio lugar
+  if (location.hash === "#juego") location.replace("03-el-rectangulo-de-oro-juego.html");
+  if (location.hash === "#guia") location.replace("03-el-rectangulo-de-oro-guia.html");
+</script>
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/estacion.css">
+<style>
+  /* color del grado (8°, Yine) y estilos de los paneles: lo común está en 3d/estacion.css */
+  :root{ --acento:#1F8A8A; --acento-hondo:#16696A; }
+  .panel-oro{gap:6px}
+  .grupo{background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:4px 10px 6px;min-width:0}
+  .grupo>span{display:block;font-size:13px;font-weight:700;color:var(--marino);margin-bottom:3px}
+  .datos{display:flex;flex-wrap:wrap;gap:4px}
+  .chip{background:#ffffffee;border:1.5px solid var(--linea);border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700;color:var(--marino);white-space:nowrap}
+  .chip.oro{background:#FFF6DC;border-color:#E9C46A}
+  .lectura{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid var(--acento);border-radius:10px;padding:5px 10px;font-size:13.5px}
+  .lectura.ok{border-left-color:#4A9B2E} .lectura.no{border-left-color:#D9701A}
+  .lectura:empty{display:none}
+  .muestras{display:flex;gap:6px;flex-wrap:wrap}
+  .muestras button{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--linea);cursor:pointer}
+  .muestras button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--marino)}
+  .nombre{width:100%;min-height:38px;border:1.5px solid var(--linea);border-radius:8px;padding:2px 8px;font-size:16px;background:#fff;box-sizing:border-box}
+  .fib{width:100%;border-collapse:collapse;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;overflow:hidden;font-size:12.5px;text-align:center}
+  .fib th,.fib td{padding:2px 3px;border-bottom:1px solid #edf0ea}
+  .fib th{color:var(--gris);font-weight:600;text-align:left;padding-left:6px}
+  .fib td.hecho{font-weight:700;color:var(--marino)} .fib td.falta{color:#b7bfc9}
+  .razones2{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .razones2 div{background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:2px 6px;text-align:center;font-size:12px;color:var(--gris)}
+  .razones2 b{display:block;font:700 20px Georgia,serif;color:var(--marino)}
+  .razones2 .ok{border-color:#E9C46A;background:#FFF6DC}
+  .fino{display:flex;align-items:center;gap:6px}
+  .fino input[type=range]{flex:1;min-height:32px;accent-color:#D9701A}
+  .fino .btn{min-width:64px}
+  .campos{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px}
+  .campos label{display:flex;flex-direction:column;font-size:12px;font-weight:700;color:var(--marino);min-width:0}
+  .campos input{min-height:38px;border:1.5px solid var(--linea);border-radius:8px;padding:2px 6px;font-size:16px;background:#fff;min-width:0}
+  .conocidos{display:flex;flex-wrap:wrap;gap:4px}
+  .conocidos button{border:1.5px solid var(--linea);border-radius:999px;background:#fff;padding:3px 10px;font-size:12.5px;min-height:32px;cursor:pointer;color:var(--marino)}
+  @media (max-width:759px){
+    .panel-oro{gap:4px}
+    .grupo{padding:2px 8px 4px}
+    .grupo>span{display:none}
+    .chip{font-size:11.5px;padding:1px 8px}
+    .muestras button{width:30px;height:30px}
+    .fib{font-size:11.5px}
+    .razones2 b{font-size:16px}
+    .btn{min-height:40px;padding:4px 8px;font-size:13px}
+    .fila{gap:4px}
+    .fila .btn{flex:1 1 30%}
+    .panel-oro .lectura{display:none}   /* en celular ese texto sale en el globo de Yine */
+    .ocultar-celular{display:none}
+    .campos{grid-template-columns:1.4fr 1fr 1fr}
+  }
+  @media (min-width:760px){
+    .panel-oro{left:auto;right:max(12px,env(safe-area-inset-right,0px));transform:none;top:calc(60px + env(safe-area-inset-top,0px));bottom:auto;
+      width:330px;max-height:calc(100vh - 72px);overflow:auto;gap:6px}
+    .panel-oro .fila{flex-direction:column;align-items:stretch;gap:6px}
+    .panel-oro .btn{min-height:40px;font-size:14px;padding:6px 10px}
+    .panel-oro .fino .btn{min-height:36px}
+  }
+  .ligera{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;background:#e9eef3;padding:calc(64px + env(safe-area-inset-top,0px)) 12px 0}
+  .ligera canvas{height:auto;border-radius:16px;border:1.5px solid #c4d6d4;background:#FBFAF6}
+  .panel-oro .campos label{background:#ffffffee;border-radius:9px;padding:3px 6px}
+  .mito{margin:0;background:#FFF9E8;border:1.5px solid #E9CF8A;border-radius:10px;padding:6px 10px;font-size:13.5px}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<script>
+  // al volver del juego o de la guía, el destello que se apaga es el mismo con el que se salió
+  { const desde = new URLSearchParams(location.search).get("desde"); if (desde === "juego") document.getElementById("velo").classList.add("arcade"); if (desde === "guia") document.getElementById("velo").classList.add("papel"); }
+</script>
+<script>
+  // si el 3D no arranca (navegador muy antiguo), no se queda la pantalla encendida: se ofrece la versión clásica
+  setTimeout(() => {
+    if (window.__listo) return;
+    document.getElementById("velo").classList.remove("on");
+    const p = document.createElement("p");
+    p.style.cssText = "position:fixed;inset:auto 16px 40% 16px;background:#fff;padding:16px;border-radius:12px;z-index:90;font:16px/1.4 system-ui";
+    p.innerHTML = 'Este navegador no pudo abrir la estación. <a href="?ligera=1">Abrir la vista ligera</a> o <a href="03-el-rectangulo-de-oro.html">el simulador clásico</a>.';
+    document.body.append(p);
+  }, 15000);
+</script>
+<canvas id="mundo" aria-label="Plaza a la orilla del río Sinú con una espiral de Fibonacci gigante en el piso, una galería de marcos y un marco dorado"></canvas>
+<div class="ligera" id="ligera" hidden></div>
+
+<header class="hud">
+  <a class="volver" href="index.html#g8">Volver a la ronda</a>
+</header>
+
+<div class="globo" id="globo" role="status" hidden>
+  <p id="globoTexto"></p>
+  <button class="cerrar" id="globoCerrar" aria-label="Cerrar la pista">×</button>
+</div>
+<div class="aviso" id="aviso" role="alert" hidden></div>
+
+<!-- la espiral del piso -->
+<div class="barra panel-oro" id="panelEspiral" hidden>
+  <div class="datos">
+    <span class="chip" id="spNivel">Nivel 0 de 7</span>
+    <span class="chip oro" id="spRazon">rectángulo: ?</span>
+  </div>
+  <table class="fib" aria-label="Sucesión de Fibonacci y cocientes">
+    <tr id="fibLados"></tr>
+    <tr id="fibCocientes"></tr>
+  </table>
+  <div class="grupo"><span>Color del próximo cuadrado</span><div class="muestras" id="spColores" role="group" aria-label="Color del próximo cuadrado"></div></div>
+  <p class="lectura" id="spMsg" aria-live="polite"></p>
+  <input class="nombre ocultar-celular" id="spNombre" type="text" maxlength="30" placeholder="Nombre de la espiral, ej: Espiral del equipo 3" aria-label="Nombre de la espiral">
+  <div class="fila">
+    <button class="btn principal" id="spAgregar">Agregar el cuadrado de 1 × 1</button>
+    <button class="btn" id="spReiniciar">Empezar de nuevo</button>
+    <button class="btn ocultar-celular" id="spDescargar">Descargar la plantilla</button>
+    <button class="btn" data-recorrer>Seguir caminando</button>
+  </div>
+</div>
+
+<!-- el marco dorado: el punto de equilibrio -->
+<div class="barra panel-oro" id="panelMarco" hidden>
+  <div class="razones2">
+    <div id="rAB">a ÷ b<b id="vAB">1,632</b>mayor ÷ menor</div>
+    <div id="rABA">(a + b) ÷ a<b id="vABA">1,613</b>todo ÷ mayor</div>
+  </div>
+  <div class="grupo"><span id="abTxt">a = 12,4 cm, b = 7,6 cm</span>
+    <div class="fino">
+      <button class="btn" id="bMenos" aria-label="Correr el punto una décima de centímetro a la izquierda">− 0,1</button>
+      <input type="range" id="puntoA" min="10" max="19.5" step="0.1" value="15" aria-label="Dónde va el punto: la parte mayor a, en centímetros">
+      <button class="btn" id="bMas" aria-label="Correr el punto una décima de centímetro a la derecha">+ 0,1</button>
+    </div>
+  </div>
+  <p class="lectura" id="marcoMsg" aria-live="polite"></p>
+  <p class="lectura ocultar-celular" id="ecuacion"></p>
+  <div class="fila">
+    <button class="btn" data-recorrer>Seguir caminando</button>
+  </div>
+</div>
+
+<!-- la galería de marcos -->
+<div class="barra panel-oro" id="panelGaleria" hidden>
+  <p class="mito" id="mito"><b>¿φ está en todas partes?</b> Se dice que sí: en el Partenón, en los caracoles, en las tarjetas. Muchos de esos casos se discuten, porque al medir no dan 1,618. Aquí no hay que creer: mide y decide.</p>
+  <div class="campos">
+    <label>Qué es<input id="oNombre" type="text" maxlength="30" placeholder="Mi cuaderno"></label>
+    <label>Lado mayor<input id="oMayor" type="text" inputmode="decimal" placeholder="27,9 cm"></label>
+    <label>Lado menor<input id="oMenor" type="text" inputmode="decimal" placeholder="21,6 cm"></label>
+  </div>
+  <div class="grupo"><span>O prueba con un objeto conocido</span><div class="conocidos" id="conocidos"></div></div>
+  <p class="lectura" id="galMsg" aria-live="polite"></p>
+  <div class="fila">
+    <button class="btn principal" id="btnColgar">Colgar en la galería</button>
+    <button class="btn ocultar-celular" id="btnDescolgar" hidden>Quitar el último cuadro</button>
+    <button class="btn" data-recorrer>Seguir caminando</button>
+  </div>
+</div>
+
+<!-- mundo libre: el estudiante es Yine -->
+<div class="barra" id="panelRecorrido" hidden>
+  <div class="fila">
+    <button class="btn" id="btnVista" aria-pressed="true">Ver con mis ojos</button>
+    <button class="btn" id="btnSalto" hidden>Saltar</button>
+    <button class="btn principal" id="btnAccion">Ir a la espiral</button>
+  </div>
+</div>
+
+<noscript><p style="padding:80px 16px">Esta estación necesita JavaScript. Abre la versión clásica: 03-el-rectangulo-de-oro.html</p></noscript>
+
+<script type="module">
+import { THREE, hayWebGL, almacen, crearMundo, construirRonda, pisoDeParada, ALTO_PISO_PARADA, crearPortal, personajes, crearRecorrido } from "./3d/livima3d.js";
+import { texturaLetrero, conLuz, totemDeParada } from "./3d/piezas.js";
+import { crearRincon, crearCruce, rumboHacia } from "./3d/rincon.js";
+import { latir, crearMision, pedirPrediccion } from "./3d/mision.js";
+
+const $ = id => document.getElementById(id);
+const NAVY = "#1B3A6B", TEAL = "#1F8A8A", TEAL_CLARO = "#5FD0CC", TEAL_HONDO = "#16696A", NARANJA = "#D9701A", MORADO = "#6B3FA0", VERDE = "#4A9B2E", ORO = "#E9B730";
+const PHI = (1 + Math.sqrt(5)) / 2;
+const fmt = (v, d = 2) => v.toFixed(d).replace(".", ",");
+const leerNumero = s => { const n = parseFloat(String(s).replace(",", ".").replace(/[^0-9.\-]/g, "")); return isFinite(n) ? n : null; };
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+/* ---------- la espiral: los mismos niveles y la misma forma de pegar los cuadrados del clásico ---------- */
+const LADOS = [1, 1, 2, 3, 5, 8, 13];   // cm, la tabla de niveles de la guía
+const COLORES = [VERDE, TEAL, NAVY, NARANJA, MORADO, "#C0392B"];
+let cuadrados = [], colorSel = 0, nombreEspiral = "";
+// cada cuadrado se pega girando: a la derecha, arriba, a la izquierda y abajo
+function colocar(n) {
+  const lista = [{ x: 0, y: 0, s: LADOS[0], dir: -1 }];
+  let x0 = 0, y0 = 0, x1 = LADOS[0], y1 = LADOS[0];
+  for (let i = 1; i < n; i++) {
+    const s = LADOS[i], dir = (i - 1) % 4;
+    if (dir === 0) { lista.push({ x: x1, y: y0, s, dir }); x1 += s; }
+    else if (dir === 1) { lista.push({ x: x0, y: y0 - s, s, dir }); y0 -= s; }
+    else if (dir === 2) { lista.push({ x: x0 - s, y: y1 - s, s, dir }); x0 -= s; }
+    else { lista.push({ x: x1 - s, y: y1, s, dir }); y1 += s; }
+  }
+  return { lista, caja: [x0, y0, x1, y1] };
+}
+// el arco de cada cuadrado: centro y ángulos como en el lienzo del clásico (y hacia abajo)
+function arcoDe(q) {
+  const { x, y, s, dir } = q;
+  if (dir === -1 || dir === 3) return { cx: x + s, cy: y, a0: Math.PI, a1: Math.PI * 0.5 };
+  if (dir === 0) return { cx: x, cy: y, a0: Math.PI * 0.5, a1: 0 };
+  if (dir === 1) return { cx: x, cy: y + s, a0: 0, a1: -Math.PI * 0.5 };
+  return { cx: x + s, cy: y + s, a0: -Math.PI * 0.5, a1: -Math.PI };
+}
+function fibonacci(n) { const f = [1, 1]; while (f.length < n) f.push(f[f.length - 1] + f[f.length - 2]); return f.slice(0, n); }
+
+/* ---------- el marco dorado: el segmento de 20 cm es su lado largo ---------- */
+const LARGO = 20, TOL_EQUILIBRIO = 0.02;   // con pasos de 0,1 cm, el mejor punto (a = 12,4) deja una diferencia de 0,019
+let puntoA = 15, equilibrioVisto = false;
+
+/* ---------- la galería ---------- */
+const CONOCIDOS = [
+  { nombre: "Carné o tarjeta", mayor: 8.56, menor: 5.40 },
+  { nombre: "Hoja carta", mayor: 27.94, menor: 21.59 },
+  { nombre: "Hoja oficio", mayor: 33.02, menor: 21.59 },
+  { nombre: "Pantalla 16:9", mayor: 16, menor: 9 }
+];
+const CUADROS_VISIBLES = 4;
+let objetos = [];   // [{ nombre, mayor, menor }]
+const veredictoObjeto = d => d < 0.05 ? "muy cerca de φ" : d < 0.15 ? "cerca de φ" : "lejos de φ";
+
+/* ---------- guardar y recuperar ---------- */
+const guardado = almacen("livima_oro3d");
+let yaAvisado = false;
+function guardar() {
+  const ok = guardado.guardar({ cuadrados, nombreEspiral, puntoA, equilibrioVisto, objetos });
+  if (!ok && !yaAvisado) { yaAvisado = true; avisar("Este navegador no deja guardar: lo que hagas sigue aquí, pero se perderá si cierras la página."); }
+}
+function recuperar() {
+  const p = guardado.leer();
+  if (!p) return false;
+  if (Array.isArray(p.cuadrados)) cuadrados = p.cuadrados.filter(c => COLORES.includes(c)).slice(0, LADOS.length);
+  if (typeof p.nombreEspiral === "string") nombreEspiral = p.nombreEspiral.slice(0, 30);
+  if (isFinite(+p.puntoA) && +p.puntoA >= 10 && +p.puntoA <= 19.5) puntoA = +p.puntoA;
+  equilibrioVisto = !!p.equilibrioVisto;
+  if (Array.isArray(p.objetos)) objetos = p.objetos.filter(o => o && +o.mayor > 0 && +o.menor > 0).map(o => ({ nombre: String(o.nombre || "Objeto").slice(0, 30), mayor: +o.mayor, menor: +o.menor })).slice(-12);
+  return !!(cuadrados.length || objetos.length || equilibrioVisto);
+}
+
+/* ---------- mensajes de Yine y avisos ---------- */
+let globoTimer = 0, avisoTimer = 0;
+const bajoLaBarra = () => `${document.querySelector(".hud").getBoundingClientRect().bottom + 8}px`;
+function decirYine(html, { segundos = 0 } = {}) {
+  $("globoTexto").innerHTML = html; $("globo").style.top = bajoLaBarra(); $("globo").hidden = false;
+  clearTimeout(globoTimer); if (segundos) globoTimer = setTimeout(() => { $("globo").hidden = true; }, segundos * 1000);
+}
+$("globoCerrar").onclick = () => { $("globo").hidden = true; };
+function avisar(texto) {
+  $("aviso").textContent = texto; $("aviso").style.top = bajoLaBarra(); $("aviso").hidden = false;
+  clearTimeout(avisoTimer); avisoTimer = setTimeout(() => { $("aviso").hidden = true; }, 4500);
+}
+const panelAlLado = () => matchMedia("(min-width: 760px)").matches;
+function mensaje(id, texto, ok, segundos = 9) {
+  const el = $(id); el.innerHTML = texto; el.className = "lectura" + (texto ? (ok ? " ok" : " no") : "");
+  if (texto && !panelAlLado()) decirYine(texto, { segundos });
+}
+
+/* ---------- panel de la espiral ---------- */
+function pintarEspiral() {
+  const n = cuadrados.length;
+  $("spNivel").textContent = `Nivel ${n} de ${LADOS.length}`;
+  const f = fibonacci(LADOS.length);
+  $("fibLados").innerHTML = "<th>Lado</th>" + f.map((v, i) => `<td class="${i < n ? "hecho" : "falta"}">${i < n ? v : "?"}</td>`).join("");
+  $("fibCocientes").innerHTML = "<th>÷ anterior</th><td>-</td>" + f.slice(1).map((v, i) => `<td class="${i + 1 < n ? "hecho" : "falta"}">${i + 1 < n ? fmt(v / f[i], 3) : "?"}</td>`).join("");
+  $("spAgregar").textContent = n < LADOS.length ? n < 2 ? `Agregar el cuadrado de ${LADOS[n]} × ${LADOS[n]}` : "Agregar el próximo cuadrado" : "Espiral completa";
+  $("spAgregar").disabled = n >= LADOS.length;
+  $("spColores").replaceChildren(...COLORES.map((c, i) => {
+    const b = document.createElement("button"); b.type = "button"; b.style.background = c; b.setAttribute("aria-label", `Color ${i + 1}`); b.setAttribute("aria-pressed", String(i === colorSel));
+    b.onclick = () => { colorSel = i; pintarEspiral(); }; return b;
+  }));
+  if (n >= 2) { const { caja: [x0, y0, x1, y1] } = colocar(n), w = x1 - x0, h = y1 - y0, M = Math.max(w, h), m = Math.min(w, h); $("spRazon").textContent = `rectángulo ${M} × ${m}: ${fmt(M / m, 3)}`; }
+  else $("spRazon").textContent = "rectángulo: ?";
+}
+function textoEspiral() {
+  const n = cuadrados.length;
+  if (!n) return "Agrega el primer cuadrado: mide 1 × 1 cm. En el piso, cada centímetro son 24 cm.";
+  if (n === 1) return "Un cuadrado de 1 × 1. Agrega el segundo: también mide 1.";
+  const { caja: [x0, y0, x1, y1] } = colocar(n), w = x1 - x0, h = y1 - y0, M = Math.max(w, h), m = Math.min(w, h);
+  if (n === LADOS.length) return `<b>¡Espiral completa!</b> Los cuadrados forman un rectángulo de ${M} × ${m} cm: ${M} ÷ ${m} = <b>${fmt(M / m, 3)}</b>, casi φ. Nadie dibujó la espiral: salió sola de pegar cuadrados.`;
+  return `El nuevo lado (${LADOS[n - 1]}) es la suma de los dos anteriores. Los cuadrados forman un rectángulo de ${M} × ${m} cm: ${M} ÷ ${m} = <b>${fmt(M / m, 3)}</b>${n >= 4 ? ", cada vez más cerca de φ." : "."}`;
+}
+$("spAgregar").onclick = () => {
+  if (cuadrados.length >= LADOS.length) return;
+  cuadrados.push(COLORES[colorSel]); colorSel = (colorSel + 1) % COLORES.length;
+  pintarEspiral(); armarEspiral(true); guardar();
+  mensaje("spMsg", textoEspiral(), true);
+  if (cuadrados.length === LADOS.length) decirYine("<b>Insignia Guardián de la Espiral.</b> Ensayaste los siete niveles, del cuadrado de 1 cm al de 13 cm. Ya pueden llevarla al pliego.", { segundos: 12 });
+  if (usarLigera) dibujarLigera();
+};
+$("spReiniciar").onclick = () => { cuadrados = []; pintarEspiral(); armarEspiral(); guardar(); mensaje("spMsg", textoEspiral(), true); if (usarLigera) dibujarLigera(); };
+$("spNombre").addEventListener("input", () => { nombreEspiral = $("spNombre").value.trim(); guardar(); });
+// la plantilla para el pliego: la espiral dibujada en papel, con sus medidas
+function dibujarEspiral2D(g, W, H) {
+  g.fillStyle = "#FBF8F0"; g.fillRect(0, 0, W, H);
+  const n = cuadrados.length; if (!n) return;
+  const { lista, caja: [x0, y0, x1, y1] } = colocar(n), bw = x1 - x0, bh = y1 - y0;
+  const s = Math.min((W - 60) / bw, (H - 60) / bh), ox = (W - bw * s) / 2 - x0 * s, oy = (H - bh * s) / 2 - y0 * s;
+  lista.forEach((q, i) => {
+    const px = ox + q.x * s, py = oy + q.y * s, ps = q.s * s, a = arcoDe(q);
+    g.fillStyle = cuadrados[i]; g.fillRect(px, py, ps, ps);
+    g.strokeStyle = "#FBF8F0"; g.lineWidth = 3; g.strokeRect(px, py, ps, ps);
+    g.strokeStyle = "#fff"; g.lineWidth = Math.max(3, ps * 0.03); g.beginPath(); g.arc(ox + a.cx * s, oy + a.cy * s, ps, a.a0, a.a1, true); g.stroke();
+    const fq = Math.min(15, ps * 0.24);
+    if (fq >= 10) { g.fillStyle = "rgba(255,255,255,.92)"; g.font = `700 ${fq}px 'Segoe UI', Arial`; g.textAlign = "center"; g.fillText(q.s + " cm", px + ps / 2, py + ps / 2 + fq * 0.35); }
+  });
+}
+$("spDescargar").onclick = () => {
+  if (!cuadrados.length) { mensaje("spMsg", "Agrega al menos un cuadrado antes de descargar la plantilla.", false); return; }
+  const out = document.createElement("canvas"); out.width = 1000; out.height = 900; const o = out.getContext("2d");
+  o.fillStyle = "#FBFAF6"; o.fillRect(0, 0, 1000, 900);
+  [VERDE, TEAL, NAVY, NARANJA, MORADO].forEach((c, i) => { o.fillStyle = c; o.fillRect(i * 200, 0, 200, 10); });
+  o.textAlign = "center"; o.fillStyle = NAVY; o.font = "bold 36px Georgia, serif"; o.fillText(nombreEspiral || "Nuestra espiral de Fibonacci", 500, 66);
+  o.fillStyle = "#555"; o.font = "16px 'Segoe UI', Arial"; o.fillText("LIVIMA, Expedición El Número de Oro, 8°. Plantilla para el pliego (medidas en cm)", 500, 96);
+  const lienzo = document.createElement("canvas"); lienzo.width = 640; lienzo.height = 460; dibujarEspiral2D(lienzo.getContext("2d"), 640, 460); o.drawImage(lienzo, 180, 130);
+  o.fillStyle = "#23303F"; o.font = "18px 'Segoe UI', Arial"; o.fillText("Niveles: " + LADOS.slice(0, cuadrados.length).join(", ") + " cm", 500, 640);
+  o.fillStyle = "#9FB3D1"; o.font = "italic 18px Georgia, serif"; o.fillText("\"Matemáticas que se ven, arte que se piensa\"", 500, 860);
+  const a = document.createElement("a"); a.download = "espiral_LIVIMA.png"; a.href = out.toDataURL("image/png"); a.click();
+};
+
+/* ---------- panel del marco dorado ---------- */
+const partes = () => ({ a: puntoA, b: +(LARGO - puntoA).toFixed(1) });
+function pintarMarcoPanel() {
+  const { a, b } = partes(), ab = a / b, aba = (a + b) / a, ok = Math.abs(ab - aba) < TOL_EQUILIBRIO;
+  $("puntoA").value = a; $("abTxt").textContent = `a = ${fmt(a, 1)} cm, b = ${fmt(b, 1)} cm (el segmento mide 20 cm)`;
+  $("vAB").textContent = fmt(ab, 3); $("vABA").textContent = fmt(aba, 3);
+  $("rAB").classList.toggle("ok", ok); $("rABA").classList.toggle("ok", ok);
+  $("ecuacion").innerHTML = `Con x = a ÷ b = ${fmt(ab, 3)}: x² = ${fmt(ab * ab, 3)} y x + 1 = ${fmt(ab + 1, 3)}` + (Math.abs(ab * ab - ab - 1) < 0.05 ? ", <b>casi iguales</b>." : ", todavía distintos.");
+  return { a, b, ab, aba, ok };
+}
+function moverPunto(v) {
+  puntoA = Math.round(Math.max(10, Math.min(19.5, v)) * 10) / 10;
+  const r = pintarMarcoPanel(); armarMarco();
+  if (r.ok) {
+    const nuevo = !equilibrioVisto; equilibrioVisto = true;
+    mensaje("marcoMsg", `<b>¡Equilibrio!</b> Con a = ${fmt(r.a, 1)} cm y b = ${fmt(r.b, 1)} cm las dos razones dan casi ${fmt(r.ab, 3)}. El rectángulo pequeño tiene la misma forma que el marco completo: es un <b>rectángulo de oro</b>. Anótalo en tu guía.`, true, nuevo ? 10 : 0);
+  } else {
+    const el = $("marcoMsg"); el.className = "lectura";
+    el.textContent = r.ab > r.aba ? "a ÷ b todavía es mayor: acerca el punto al centro del marco." : "a ÷ b todavía es menor: aleja el punto del centro.";
+  }
+  guardar();
+}
+$("puntoA").addEventListener("input", e => moverPunto(+e.target.value));
+$("bMenos").onclick = () => moverPunto(puntoA - 0.1);
+$("bMas").onclick = () => moverPunto(puntoA + 0.1);
+
+/* ---------- panel de la galería ---------- */
+function compararObjeto(nombre, mayor, menor) {
+  if (!(mayor > 0) || !(menor > 0)) { mensaje("galMsg", "Escribe las dos medidas con números, por ejemplo 27,9 y 21,6.", false); return; }
+  if (menor > mayor) [mayor, menor] = [menor, mayor];
+  objetos.push({ nombre: nombre || `Objeto ${objetos.length + 1}`, mayor, menor }); if (objetos.length > 12) objetos.shift();
+  const r = mayor / menor, d = Math.abs(r - PHI);
+  mensaje("galMsg", `<b>${esc(nombre || "Tu objeto")}</b>: ${fmt(mayor, 1)} ÷ ${fmt(menor, 1)} = <b>${fmt(r, 3)}</b>, a ${fmt(d, 3)} de φ: <b>${veredictoObjeto(d)}</b>. Un rectángulo de oro con ese lado menor mediría ${fmt(menor * PHI, 1)} cm: es el marco dorado punteado de su cuadro.`, d < 0.15);
+  $("btnDescolgar").hidden = !objetos.length; armarGaleria(); guardar();
+}
+$("btnColgar").onclick = () => compararObjeto($("oNombre").value.trim(), leerNumero($("oMayor").value), leerNumero($("oMenor").value));
+$("btnDescolgar").onclick = () => { objetos.pop(); $("btnDescolgar").hidden = !objetos.length; armarGaleria(); guardar(); $("galMsg").textContent = ""; $("galMsg").className = "lectura"; };
+$("conocidos").replaceChildren(...CONOCIDOS.map(o => { const b = document.createElement("button"); b.type = "button"; b.textContent = o.nombre; b.onclick = () => { $("oNombre").value = o.nombre; $("oMayor").value = fmt(o.mayor, 2); $("oMenor").value = fmt(o.menor, 2); compararObjeto(o.nombre, o.mayor, o.menor); }; return b; }));
+
+/* ---------- el mundo 3D o la vista ligera ---------- */
+const usarLigera = new URLSearchParams(location.search).has("ligera") || !hayWebGL();
+let mundo = null, recorrido = null, portal = null, R_YINE = null, guias = null, troncos = [], rincon = null, cruce = null;
+const circulos = [], obstaculos = [];
+const Y = ALTO_PISO_PARADA, PISO = Y + 0.02;   // la baldosa de la plaza sobresale 2 cm
+const ESPIRAL = { x: 0, z: -0.3, escala: 0.24 };   // 1 cm del pliego = 24 cm en el piso: el rectángulo final mide 5 × 3 m
+const MESA = { x: -3.6, z: 3.6 };
+const GALERIA = { x: 0, z: -4.6, ancho: 6.4, alto: 2.5 };
+const MARCO = { x: -8.6, z: 5.2, escala: 0.2 };     // fuera de la plaza, a la izquierda: 20 cm del segmento = 4 m de marco
+const PORTAL = { x: 1.8, z: 5.7 };
+const JUEGO = { x: 8.6, z: 0.2 };
+const ATRIL = { x: 7.0, z: 3.7 };
+const DESTINO_JUEGO = "03-el-rectangulo-de-oro-juego.html", DESTINO_GUIA = "03-el-rectangulo-de-oro-guia.html";
+
+const propio = mt => { mt.userData.propio = true; return mt; };
+const material = o => propio(new THREE.MeshStandardMaterial(o));
+const luz = (mapa, fuerza) => propio(conLuz(mapa, fuerza));
+const disponer = obj => obj.traverse(o => {
+  if (o.geometry) o.geometry.dispose();
+  if (o.material) [].concat(o.material).forEach(mt => { if (!mt.userData.propio) return; if (mt.map) mt.map.dispose(); mt.dispose(); });
+});
+function etiqueta(lineas, { color = TEAL, ancho = 1.2, alto = 0.38 } = {}) {
+  const tex = texturaLetrero(512, 160, (x, w, h) => {
+    x.fillStyle = "#FBFAF6"; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 26); x.fill();
+    x.strokeStyle = color; x.lineWidth = 8; x.stroke();
+    x.fillStyle = NAVY; x.textAlign = "center"; x.textBaseline = "middle";
+    lineas.forEach((t, i) => {
+      let tam = i ? 40 : 50; const fuente = () => `${i ? 600 : 700} ${tam}px ${i ? "'Segoe UI', Arial" : "Georgia, serif"}`; x.font = fuente();
+      while (x.measureText(t).width > w - 40 && tam > 22) { tam -= 2; x.font = fuente(); }
+      if (i) x.fillStyle = color;
+      x.fillText(t, w / 2, lineas.length === 1 ? h / 2 : h * (0.34 + i * 0.36));
+    });
+  });
+  const s = new THREE.Sprite(propio(new THREE.SpriteMaterial({ map: tex, transparent: true })));
+  s.scale.set(ancho, alto, 1); s.renderOrder = 5;
+  return s;
+}
+// una tarima de madera bajo una pieza que va fuera de la plaza, para que quede derecha aunque el terreno no lo esté
+function tarima(cx, cz, ancho, fondo, giro = 0) {
+  const { M, malla, alturaLocal, escena } = mundo, muestras = [];
+  for (const fx of [-0.5, 0, 0.5]) for (const fz of [-0.5, 0, 0.5]) {
+    const lx = fx * ancho, lz = fz * fondo;
+    muestras.push(alturaLocal(cx + lx * Math.cos(giro) + lz * Math.sin(giro), cz - lx * Math.sin(giro) + lz * Math.cos(giro)));
+  }
+  const y = Math.max(...muestras) + 0.12, caida = y - Math.min(...muestras) + 0.25;
+  const m = malla(new THREE.BoxGeometry(ancho, caida, fondo), M("#8A6A44"), cx, y - caida / 2, cz); m.rotation.y = giro;
+  return y;
+}
+
+/* ---------- la espiral gigante en el piso ---------- */
+let grupoEspiral = null;
+function armarEspiral(animarUltimo = false) {
+  if (!mundo) return;
+  if (grupoEspiral) { mundo.escena.remove(grupoEspiral); disponer(grupoEspiral); }
+  const g = new THREE.Group(); mundo.escena.add(g); grupoEspiral = g;
+  // la caja final (13 × 21 en el dibujo) queda centrada y acostada en la plaza, con su lado largo de oriente a occidente;
+  // cada cuadrado aparece en su sitio definitivo
+  const { caja: [X0, Y0, X1, Y1] } = colocar(LADOS.length), cx = (X0 + X1) / 2, cy = (Y0 + Y1) / 2, E = ESPIRAL.escala;
+  const aMundo = (x, y) => [ESPIRAL.x - (y - cy) * E, ESPIRAL.z + (x - cx) * E];
+  // el contorno punteado del rectángulo final y su medida
+  const [ax, az] = aMundo(X0, Y0), [bx, bz] = aMundo(X1, Y1), xMin = Math.min(ax, bx), zMax = Math.max(az, bz);
+  const borde = new THREE.Line(new THREE.BufferGeometry().setFromPoints([[ax, az], [bx, az], [bx, bz], [ax, bz], [ax, az]].map(([x, z]) => new THREE.Vector3(x, PISO + 0.01, z))), propio(new THREE.LineDashedMaterial({ color: NAVY, dashSize: 0.18, gapSize: 0.12 })));
+  borde.computeLineDistances(); g.add(borde);
+  // el marco dorado del rectángulo final: con el piso vacío se ve dónde va a crecer la espiral
+  const oro = material({ color: "#E9B72E", emissive: "#B8860B", emissiveIntensity: 0.45, roughness: 0.4, metalness: 0.3 }), GRUESO = 0.07;
+  [[(ax + bx) / 2, az, Math.abs(bx - ax) + GRUESO, GRUESO], [(ax + bx) / 2, bz, Math.abs(bx - ax) + GRUESO, GRUESO], [ax, (az + bz) / 2, GRUESO, Math.abs(bz - az)], [bx, (az + bz) / 2, GRUESO, Math.abs(bz - az)]]
+    .forEach(([x, z, w, h]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.035, h), oro); m.position.set(x, PISO + 0.02, z); g.add(m); });
+  const n = cuadrados.length;
+  if (n) {
+    const { lista } = colocar(n);
+    lista.forEach((q, i) => {
+      const lado = q.s * E, [x, z] = aMundo(q.x + q.s / 2, q.y + q.s / 2), alto = 0.05;
+      const pieza = new THREE.Group(); pieza.position.set(x, PISO, z); g.add(pieza);
+      const baldosa = new THREE.Mesh(new THREE.BoxGeometry(lado - 0.03, alto, lado - 0.03), material({ color: cuadrados[i], roughness: 0.6 })); baldosa.position.y = alto / 2; baldosa.receiveShadow = true; pieza.add(baldosa);
+      if (lado > 0.4) {
+        const num = texturaLetrero(256, 128, (c, w, h) => { c.fillStyle = "rgba(255,255,255,.92)"; c.font = "700 72px 'Segoe UI', Arial"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(q.s + " cm", w / 2, h / 2); });
+        const ancho = Math.min(1.1, lado * 0.45), placa = new THREE.Mesh(new THREE.PlaneGeometry(ancho, ancho / 2), propio(new THREE.MeshBasicMaterial({ map: num, transparent: true })));
+        placa.rotation.x = -Math.PI / 2; placa.position.y = alto + 0.004; pieza.add(placa);
+      }
+      // el arco blanco, de esquina a esquina
+      const a = arcoDe(q), pts = [];
+      for (let k = 0; k <= 24; k++) { const t = a.a0 + (a.a1 - a.a0) * k / 24, [px, pz] = aMundo(a.cx + q.s * Math.cos(t), a.cy + q.s * Math.sin(t)); pts.push(new THREE.Vector3(px - x, alto + 0.012, pz - z)); }
+      const arco = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, Math.max(0.012, lado * 0.012), 6, false), material({ color: "#ffffff", emissive: "#ffffff", emissiveIntensity: 0.35 }));
+      pieza.add(arco);
+      if (animarUltimo && i === n - 1) { pieza.position.y = PISO + 1.2; pieza.userData.cae = true; }
+    });
+  }
+  const medida = etiqueta(n >= 2 ? (() => { const { caja: [x0, y0, x1, y1] } = colocar(n), w = x1 - x0, h = y1 - y0; return [`${Math.max(w, h)} × ${Math.min(w, h)} cm`, `razón ${fmt(Math.max(w, h) / Math.min(w, h), 3)}`]; })() : ["Rectángulo final", "21 × 13 cm"], { color: ORO, ancho: 1.2, alto: 0.38 });
+  medida.position.set(xMin - 0.5, PISO + 0.35, zMax + 0.3); g.add(medida);
+}
+// el cuadrado nuevo baja hasta su lugar
+function animarEspiral(dt) {
+  if (!grupoEspiral) return;
+  grupoEspiral.children.forEach(p => { if (!p.userData.cae) return; p.position.y = Math.max(PISO, p.position.y - dt * 3.2); if (p.position.y === PISO) p.userData.cae = false; });
+}
+
+/* ---------- el marco dorado ---------- */
+let grupoMarco = null;
+function armarMarco() {
+  if (!mundo || MARCO.y === undefined) return;
+  if (grupoMarco) { mundo.escena.remove(grupoMarco); disponer(grupoMarco); }
+  const { a, b } = partes(), K = MARCO.escala, W = LARGO * K, H = a * K, xa = a * K, ok = Math.abs(a / b - (a + b) / a) < TOL_EQUILIBRIO;
+  // girado hacia la plaza: su largo corre de norte a sur, centrado en la tarima
+  const g = new THREE.Group(); g.position.set(MARCO.x, MARCO.y + 0.6, MARCO.z + W / 2); g.rotation.y = Math.PI / 2; mundo.escena.add(g); grupoMarco = g;
+  const madera = material({ color: ok ? ORO : "#9A6B3A", roughness: ok ? 0.35 : 0.7, metalness: ok ? 0.3 : 0, emissive: ok ? "#8a6a10" : "#000000", emissiveIntensity: ok ? 0.35 : 0 });
+  const barra = (w, h, x, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.12), madera); m.position.set(x, y, 0); m.castShadow = true; g.add(m); };
+  const T = 0.1;
+  barra(W + T, T, W / 2, 0); barra(W + T, T, W / 2, H); barra(T, H, 0, H / 2); barra(T, H, W, H / 2);
+  // el palo que parte el marco donde está el punto
+  const divisor = new THREE.Mesh(new THREE.BoxGeometry(0.06, H, 0.1), material({ color: NARANJA, emissive: NARANJA, emissiveIntensity: 0.3 })); divisor.position.set(xa, H / 2, 0); g.add(divisor);
+  const bola = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 12), material({ color: NARANJA, emissive: NARANJA, emissiveIntensity: 0.5 })); bola.position.set(xa, 0, 0.05); g.add(bola);
+  // los dos vidrios: el cuadrado a × a y el rectángulo pequeño b × a
+  const vidrio = (w, h, x, color, op) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material({ color, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false })); m.position.set(x, H / 2, -0.01); g.add(m); };
+  vidrio(xa - T / 2, H - T, xa / 2, TEAL, 0.28); vidrio(W - xa - T / 2, H - T, (xa + W) / 2, ok ? ORO : NARANJA, ok ? 0.45 : 0.25);
+  // el marco completo, girado y achicado al ancho del rectángulo pequeño: encaja solo en el punto de equilibrio
+  const bw = b * K, bh = bw * (a + b) / a, x0 = xa, pts = [[x0, 0], [x0 + bw, 0], [x0 + bw, bh], [x0, bh], [x0, 0]].map(([x, y]) => new THREE.Vector3(x, y, 0.08));
+  const fantasma = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), propio(new THREE.LineDashedMaterial({ color: ok ? "#7a5a00" : NAVY, dashSize: 0.12, gapSize: 0.08 })));
+  fantasma.computeLineDistances(); g.add(fantasma);
+  // las patas
+  [0.3, W - 0.3].forEach(x => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.6, 0.1), material({ color: "#5c3d22" })); p.position.set(x, -0.3, 0); g.add(p); });
+  // los rótulos
+  const etA = etiqueta([`a = ${fmt(a, 1)} cm`, "parte mayor"], { color: TEAL, ancho: 1.05, alto: 0.34 }); etA.position.set(xa / 2, -0.3, 0.2); g.add(etA);
+  const etB = etiqueta([`b = ${fmt(b, 1)} cm`, "parte menor"], { color: NARANJA, ancho: 1.05, alto: 0.34 }); etB.position.set((xa + W) / 2 + 0.15, -0.3, 0.2); g.add(etB);
+  const etT = etiqueta(ok ? ["¡Rectángulo de oro!", `a ÷ b ≈ ${fmt(a / b, 3)} ≈ φ`] : ["El marco: 20 cm de largo", "el pequeño ¿tiene su misma forma?"], { color: ok ? "#b8860b" : NAVY, ancho: 1.9, alto: 0.6 });
+  etT.position.set(W / 2, H + 0.55, 0.1); g.add(etT);
+}
+
+/* ---------- la galería de marcos ---------- */
+let grupoGaleria = null;
+function cuadroCanvas(o) {
+  return texturaLetrero(640, 480, (x, w, h) => {
+    x.fillStyle = "#FBF8F0"; x.fillRect(0, 0, w, h);
+    const r = o.mayor / o.menor, d = Math.abs(r - PHI), largoOro = o.menor * PHI, ancho = Math.max(o.mayor, largoOro);
+    const s = Math.min((w - 70) / ancho, (h - 170) / o.menor), x0 = 35, y0 = 40;
+    x.fillStyle = "rgba(31,138,138,.18)"; x.strokeStyle = TEAL; x.lineWidth = 6;
+    x.fillRect(x0, y0, o.mayor * s, o.menor * s); x.strokeRect(x0, y0, o.mayor * s, o.menor * s);
+    x.setLineDash([16, 10]); x.strokeStyle = ORO; x.lineWidth = 6; x.strokeRect(x0, y0, largoOro * s, o.menor * s); x.setLineDash([]);
+    x.textAlign = "left"; x.fillStyle = NAVY; x.font = "700 40px Georgia, serif";
+    let nombre = o.nombre; while (x.measureText(nombre).width > w - 60 && nombre.length > 4) nombre = nombre.slice(0, -2);
+    x.fillText(nombre, 30, h - 100);
+    x.font = "600 30px 'Segoe UI', Arial"; x.fillStyle = "#23303F"; x.fillText(`${fmt(o.mayor, 1)} ÷ ${fmt(o.menor, 1)} = ${fmt(r, 3)}`, 30, h - 58);
+    x.fillStyle = d < 0.05 ? "#2E7D1A" : d < 0.15 ? "#9A6B00" : "#B0301F"; x.fillText(veredictoObjeto(d), 30, h - 20);
+  });
+}
+function armarGaleria() {
+  if (!mundo) return;
+  if (grupoGaleria) { mundo.escena.remove(grupoGaleria); disponer(grupoGaleria); }
+  const g = new THREE.Group(); g.position.set(GALERIA.x, PISO, GALERIA.z); mundo.escena.add(g); grupoGaleria = g;
+  const pared = new THREE.Mesh(new THREE.BoxGeometry(GALERIA.ancho, GALERIA.alto, 0.12), material({ color: "#F1E9DA", roughness: 0.9 })); pared.position.set(0, GALERIA.alto / 2, -0.1); pared.castShadow = pared.receiveShadow = true; g.add(pared);
+  const cartel = texturaLetrero(1024, 150, (x, w, h) => { x.fillStyle = NAVY; x.fillRect(0, 0, w, h); x.fillStyle = ORO; x.fillRect(0, h - 12, w, 12); x.fillStyle = "#FBF6EA"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 60px Georgia, serif"; x.fillText("Galería de marcos: ¿cuál se acerca a φ?", w / 2, h / 2 - 4); });
+  const c = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.6, 0.06), [material({ color: NAVY }), material({ color: NAVY }), material({ color: NAVY }), material({ color: NAVY }), luz(cartel, 0.4), material({ color: NAVY })]);
+  c.position.set(0, GALERIA.alto + 0.35, -0.06); g.add(c);
+  const lista = objetos.slice(-CUADROS_VISIBLES);
+  const paso = GALERIA.ancho / CUADROS_VISIBLES;
+  for (let i = 0; i < CUADROS_VISIBLES; i++) {
+    const x = -GALERIA.ancho / 2 + paso * (i + 0.5), o = lista[i];
+    const marco = new THREE.Mesh(new THREE.BoxGeometry(1.42, 1.08, 0.06), material({ color: o ? "#7A5230" : "#cfc3ad" })); marco.position.set(x, 1.45, 0); g.add(marco);
+    const lienzo = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.975), o ? luz(cuadroCanvas(o), 0.25) : material({ color: "#EFE7D6" }));
+    lienzo.position.set(x, 1.45, 0.035); g.add(lienzo);
+    if (!o && i === lista.length) { const et = etiqueta(["Aquí va", "tu objeto"], { color: TEAL, ancho: 0.9, alto: 0.3 }); et.position.set(x, 1.45, 0.2); g.add(et); }
+  }
+}
+
+// la mesa de la espiral: un atril con la sucesión pintada
+function mesa() {
+  const { M, malla, escena } = mundo, g = new THREE.Group(); g.position.set(MESA.x, Y, MESA.z); g.rotation.y = rumboHacia(ESPIRAL.x - MESA.x, ESPIRAL.z - MESA.z) + Math.PI; escena.add(g);
+  malla(new THREE.CylinderGeometry(0.12, 0.18, 0.95, 10), M("#5c3d22"), 0, 0.47, 0, g);
+  const tapa = texturaLetrero(512, 360, (x, w, h) => {
+    x.fillStyle = "#FBF6EA"; x.fillRect(0, 0, w, h);
+    const lados = [1, 1, 2, 3, 5, 8], cols = [VERDE, TEAL, NAVY, NARANJA, MORADO, "#C0392B"]; let px = 40;
+    lados.forEach((s, i) => { const t = 12 + s * 14; x.fillStyle = cols[i]; x.fillRect(px, h * 0.62 - t, t, t); px += t + 6; });
+    x.fillStyle = NAVY; x.font = "700 42px Georgia, serif"; x.textAlign = "center"; x.fillText("1, 1, 2, 3, 5, 8, 13", w / 2, h * 0.86);
+    x.fillStyle = "#b8860b"; x.font = "700 52px Georgia, serif"; x.fillText("φ ≈ 1,618", w / 2, 70);
+  });
+  const m = malla(new THREE.BoxGeometry(0.9, 0.06, 0.64), [M(NAVY), M(NAVY), luz(tapa, 0.45), M(NAVY), M(NAVY), M(NAVY)], 0, 1.0, 0, g); m.rotation.x = 0.45;
+  circulos.push([MESA.x, MESA.z, 0.45]);
+}
+
+function construirEstacion() {
+  pisoDeParada(mundo, { radio: 6, color: TEAL_CLARO, tinta: TEAL_HONDO, huecos: [[335, 25], [160, 200]] });
+  armarEspiral(); mesa(); armarGaleria();
+  obstaculos.push({ x: GALERIA.x, z: GALERIA.z - 0.1, ancho: GALERIA.ancho, fondo: 0.4 });
+  MARCO.y = tarima(MARCO.x, MARCO.z, 2.0, LARGO * MARCO.escala + 1.0);
+  obstaculos.push({ x: MARCO.x, z: MARCO.z, ancho: 0.5, fondo: LARGO * MARCO.escala + 0.4 });
+  armarMarco();
+  portal = crearPortal(mundo, { x: PORTAL.x, z: PORTAL.z, giro: Math.atan2(-PORTAL.x, -PORTAL.z), color: TEAL_CLARO });
+  totemDeParada(mundo, { x: -2.9, z: 7.2, giro: 0.35, grado: "8°", parada: 3, nombre: ["El Rectángulo", "de Oro"], lema: ["La razón perfecta", "se descubre"],
+    frase: ["1, 1, 2, 3,", "5, 8, 13...", "φ"], acento: TEAL_CLARO, hondo: TEAL_HONDO });
+  rincon = crearRincon(mundo, OPCIONES_RINCON);
+  LUGARES.push(...rincon.lugares);
+  guias = personajes(mundo);
+  R_YINE = guias.crearPersonaje("yine"); R_YINE.raiz.visible = false;
+  mundo.alAnimar.push((tiempo, dt) => { if (!recorrido || !recorrido.activo) guias.animarPersonaje(R_YINE, tiempo, dt, 0); animarEspiral(dt); });
+}
+
+/* ---------- el rincón del juego y el atril: 3d/rincon.js ---------- */
+function figuraDelAtril(x, cx, cy) {
+  const s = 26, cols = [VERDE, TEAL, NAVY, NARANJA, MORADO];
+  [[0, 0, 1], [1, 0, 1], [0, -2, 2], [-3, -2, 3], [-3, 1, 5]].forEach(([qx, qy, l], i) => { x.fillStyle = cols[i]; x.fillRect(cx + qx * s, cy + qy * s, l * s - 3, l * s - 3); });
+  x.strokeStyle = "#fff"; x.lineWidth = 4; x.beginPath(); x.arc(cx + 2 * s, cy + s, 5 * s, Math.PI, Math.PI * 1.5); x.stroke();
+}
+const OPCIONES_RINCON = {
+  juego: { ...JUEGO, titulo: "Estudio de diseño áureo", destino: DESTINO_JUEGO, tarjeta: "tu tarjeta de diseñador" },
+  guia: { ...ATRIL, destino: DESTINO_GUIA, grado: "8°", nombre: "El Rectángulo de Oro", acento: TEAL, hondo: TEAL_HONDO, dibujo: figuraDelAtril },
+  vistas: {
+    mostrar: v => mostrarPanel(v), recorrer: inicio => irARecorrido(inicio), avisar: texto => avisar(texto),
+    ocultarGlobo: () => { $("globo").hidden = true; }, cruzar: (destino, opciones) => cruzarPortal(destino, opciones)
+  }
+};
+
+/* ---------- las vistas de la estación ---------- */
+let vista = "llegada";
+function mostrarPanel(nueva) {
+  vista = nueva;
+  if (recorrido && nueva !== "recorrido") recorrido.desactivar();
+  if (R_YINE && nueva !== "recorrido") R_YINE.raiz.visible = false;
+  $("panelEspiral").hidden = nueva !== "espiral";
+  $("panelMarco").hidden = nueva !== "marco";
+  $("panelGaleria").hidden = nueva !== "galeria";
+  $("panelRecorrido").hidden = nueva !== "recorrido";
+  if (rincon) rincon.mostrar(nueva);
+  latir();
+}
+// encuadra un objeto de tamaño "tam" (o [ancho, alto]) visto desde "direccion", corriendo la cámara para que quede en el centro del espacio libre
+function encuadrar(panelId, centro, tam, direccion, ms = 900) {
+  const panel = $(panelId).getBoundingClientRect(), arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 6;
+  const libre = panelAlLado() ? { x0: 0, x1: Math.max(innerWidth * 0.3, panel.left - 12), y0: arriba, y1: innerHeight }
+                              : { x0: 0, x1: innerWidth, y0: arriba, y1: Math.max(arriba + innerHeight * 0.22, panel.top - 8) };
+  const tanMedio = Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)), aspecto = innerWidth / innerHeight;
+  const fraccionAncho = (libre.x1 - libre.x0) / innerWidth, fraccionAlto = (libre.y1 - libre.y0) / innerHeight;
+  const [tamAncho, tamAlto] = Array.isArray(tam) ? tam : [tam, tam];
+  const distancia = Math.max(1.2, tamAlto / (fraccionAlto * 2 * tanMedio), tamAncho / (fraccionAncho * 2 * tanMedio * aspecto));
+  const nx = ((libre.x0 + libre.x1) / innerWidth) - 1, ny = 1 - ((libre.y0 + libre.y1) / innerHeight);
+  const mitadAlto = distancia * tanMedio, mitadAncho = mitadAlto * aspecto, d = direccion.clone().normalize();
+  const arribaPantalla = Math.abs(d.y) > 0.99 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
+  const derecha = new THREE.Vector3().crossVectors(arribaPantalla, d).normalize(), sube = new THREE.Vector3().crossVectors(d, derecha).normalize();
+  const mira = centro.clone().add(derecha.multiplyScalar(-nx * mitadAncho)).add(sube.multiplyScalar(-ny * mitadAlto));
+  return mundo.viajar(mira.clone().addScaledVector(d, distancia), mira, ms);
+}
+// la espiral desde arriba y un poco de frente, inclinada hacia la mesa para no quedar dentro de la luz del portal
+const encuadrarEspiral = ms => encuadrar("panelEspiral", new THREE.Vector3(ESPIRAL.x, PISO, ESPIRAL.z), [21 * ESPIRAL.escala + 1.8, 13 * ESPIRAL.escala + 1.2], new THREE.Vector3(-0.15, 1.4, 0.8), ms);
+const encuadrarGaleria = ms => encuadrar("panelGaleria", new THREE.Vector3(GALERIA.x, PISO + 1.55, GALERIA.z), [GALERIA.ancho + 0.4, GALERIA.alto + 1.0], new THREE.Vector3(-0.1, 0.12, 1), ms);
+// el marco de frente: está girado hacia la plaza, así que se mira desde el oriente
+function encuadrarMarco(ms) {
+  const { a } = partes(), H = a * MARCO.escala, W = LARGO * MARCO.escala;
+  return encuadrar("panelMarco", new THREE.Vector3(MARCO.x, (MARCO.y || 0.3) + 0.6 + H / 2 - 0.1, MARCO.z), [W + 1.0, 19.5 * MARCO.escala + 1.6], new THREE.Vector3(1, 0.18, -0.05), ms);
+}
+addEventListener("resize", () => { if (usarLigera) { ajustarLigera(); return; } if (!mundo) return; if (vista === "espiral") encuadrarEspiral(0); else if (vista === "marco") encuadrarMarco(0); else if (vista === "galeria") encuadrarGaleria(0); });
+
+async function irAEspiral() {
+  mostrarPanel("espiral"); $("globo").hidden = true; pintarEspiral(); $("spMsg").innerHTML = textoEspiral(); $("spMsg").className = "lectura";
+  if (usarLigera) { dibujarLigera(); $("ligera").replaceChildren(lienzoLigera); $("ligera").hidden = false; ajustarLigera(); return; }
+  mundo.soltarEncuadre(); await encuadrarEspiral();
+}
+async function irAMarco() {
+  if (usarLigera) return;
+  mostrarPanel("marco"); $("globo").hidden = true; const r = pintarMarcoPanel();
+  if (!r.ok) { $("marcoMsg").className = "lectura"; $("marcoMsg").textContent = "Mueve el punto: el palo naranja parte el marco en un cuadrado y un rectángulo pequeño. Busca el lugar donde las dos razones dan lo mismo."; }
+  mundo.soltarEncuadre(); await encuadrarMarco();
+}
+async function irAGaleria() { if (usarLigera) return; mostrarPanel("galeria"); $("globo").hidden = true; $("btnDescolgar").hidden = !objetos.length; mundo.soltarEncuadre(); await encuadrarGaleria(); }
+
+/* ---------- la vista ligera: la espiral dibujada ---------- */
+const lienzoLigera = document.createElement("canvas"); lienzoLigera.width = 640; lienzoLigera.height = 420;
+function dibujarLigera() {
+  const g = lienzoLigera.getContext("2d"); dibujarEspiral2D(g, 640, 420);
+  if (!cuadrados.length) { g.fillStyle = "#6A6F78"; g.font = "600 18px system-ui"; g.textAlign = "center"; g.fillText("Agrega el primer cuadrado de 1 × 1 cm", 320, 210); }
+}
+function ajustarLigera() {
+  const panel = $("panelEspiral"); if ($("ligera").hidden || panel.hidden) return;
+  const arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 10, r = panel.getBoundingClientRect();
+  const fondo = panelAlLado() ? innerHeight - 12 : r.top - 10, ancho = panelAlLado() ? r.left - 24 : innerWidth - 24;
+  const lado = Math.max(140, Math.min(ancho, (fondo - arriba) * 640 / 420, 640));
+  lienzoLigera.style.width = lado + "px";
+  $("ligera").style.paddingTop = arriba + "px"; if (panelAlLado()) $("ligera").style.paddingRight = (innerWidth - r.left + 12) + "px";
+}
+
+/* ---------- mundo libre: el estudiante camina como Yine ---------- */
+const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
+const PASO_EXTRA_TERCERA = 1.8;
+const PISTA_CAMINAR = (ES_TACTIL
+  ? "Eres Yine. Mueve la palanca para caminar y arrastra la pantalla para mirar."
+  : "Eres Yine. Camina con W, A, S, D o las flechas y mueve el ratón para mirar; con E usas lo que tienes cerca.")
+  + " En la mesa armas la espiral gigante del piso. Al fondo está la galería de marcos y a la izquierda, fuera de la plaza, el marco dorado.";
+let cerca = null;
+const LUGARES = [
+  { id: "mesa", x: MESA.x, z: MESA.z, radio: 1.5, texto: "Armar la espiral", accion: () => irAEspiral() },
+  { id: "galeria", x: GALERIA.x, z: GALERIA.z + 1.4, radio: 1.9, texto: "Colgar un objeto en la galería", accion: () => irAGaleria() },
+  { id: "marco", x: MARCO.x + 1.9, z: MARCO.z, radio: 2.0, texto: "Mover el punto del marco", accion: () => irAMarco() },
+  { id: "portal", x: PORTAL.x, z: PORTAL.z, radio: 1.6, texto: "Volver a la ronda", accion: () => cruzarPortal("index.html#g8") }
+];
+function actualizarCerca(x, z, forzar = false) {
+  let nuevo = null;
+  for (const l of LUGARES) if (Math.hypot(x - l.x, z - l.z) < l.radio) { nuevo = l; break; }
+  if (nuevo === cerca && !forzar) return;
+  cerca = nuevo;
+  $("btnAccion").textContent = cerca ? cerca.texto + (ES_TACTIL ? "" : " (E)") : "Ir a la espiral";
+}
+$("btnAccion").onclick = () => { $("globo").hidden = true; if (cerca) cerca.accion(); else irAEspiral(); };
+addEventListener("keydown", e => {
+  if (e.code !== "KeyE" || !recorrido || !recorrido.activo || !cerca || e.target.closest("input, textarea")) return;
+  e.preventDefault(); $("globo").hidden = true; cerca.accion();
+});
+let ultimaPos = { x: 0, z: 0 };
+function moverYine({ x, y, z, rumbo, vel, tercera, dt }) {
+  ultimaPos = { x, z }; actualizarCerca(x, z);
+  R_YINE.raiz.visible = tercera; R_YINE.raiz.position.set(x, y, z);
+  let giro = rumbo - R_YINE.raiz.rotation.y; giro = Math.atan2(Math.sin(giro), Math.cos(giro));
+  R_YINE.raiz.rotation.y += giro * Math.min(1, dt * 9);
+  guias.animarPersonaje(R_YINE, mundo.reloj.t, dt, vel);
+}
+$("btnVista").onclick = () => {
+  const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras);
+  $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con mis ojos" : "Ver a Yine";
+  $("btnVista").blur();
+};
+$("btnSalto").hidden = !ES_TACTIL;
+$("btnSalto").onclick = () => recorrido.saltar();
+async function irARecorrido(inicio) {
+  if (!recorrido) return;
+  mostrarPanel("recorrido");
+  cerca = undefined; actualizarCerca(inicio ? inicio.x : ultimaPos.x, inicio ? inicio.z : ultimaPos.z, true);
+  await recorrido.activar(inicio);
+}
+document.querySelectorAll("[data-recorrer]").forEach(b => b.onclick = () => {
+  $("globo").hidden = true;
+  if (vista === "marco") { const x = MARCO.x + 2.4, z = MARCO.z; irARecorrido({ x, z, yaw: rumboHacia(-1, 0), ms: 700 }); return; }
+  if (vista === "galeria") { const x = GALERIA.x + 0.4, z = GALERIA.z + 2.2; irARecorrido({ x, z, yaw: rumboHacia(0, -1), ms: 700 }); return; }
+  const x = MESA.x + 0.5, z = MESA.z + 0.9; irARecorrido({ x, z, yaw: rumboHacia(ESPIRAL.x - x, ESPIRAL.z - z), ms: 700 });
+});
+
+/* ---------- el portal del juego, el atril y el cruce de portales (3d/rincon.js) ---------- */
+const cruzarPortal = (destino, opciones = {}) => cruce.cruzar(destino, { puerta: portal, ...opciones });
+document.querySelector(".hud .volver").addEventListener("click", e => { e.preventDefault(); cruzarPortal(e.currentTarget.getAttribute("href")); });
+
+/* ---------- arranque ---------- */
+const habiaAvance = recuperar();
+$("spNombre").value = nombreEspiral; $("btnDescolgar").hidden = !objetos.length;
+pintarEspiral(); pintarMarcoPanel();
+const antesDeCruzar = () => { $("globo").hidden = true; mostrarPanel("cruce"); if (recorrido) recorrido.desactivar(); };
+if (usarLigera) {
+  rincon = crearRincon(null, OPCIONES_RINCON);
+  cruce = crearCruce({ mundo: null, antes: antesDeCruzar });
+  $("mundo").hidden = true;
+  document.querySelectorAll("[data-recorrer]").forEach(b => { b.hidden = true; });
+  $("velo").classList.remove("on");
+  if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D: estás en la vista ligera, con la misma espiral.");
+  irAEspiral();
+  decirYine(habiaAvance ? "Aquí está tu espiral, tal como la dejaste." : "Agrega los cuadrados uno por uno: cada lado es la suma de los dos anteriores. La espiral sale sola.", { segundos: 9 });
+} else {
+  mundo = crearMundo($("mundo"), { slot: 2 });
+  const zonaLibre = (x, z) => (x > -4 && x < 8 && z > 4 && z < 18) || Math.hypot(x, z + 0.5) < 11 || (x > -12 && x < -3 && z > 0 && z < 10);
+  ({ troncos } = construirRonda(mundo, { zonaLibre }));
+  construirEstacion();
+  cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => { rincon.apagar(); irARecorrido(); } });
+  recorrido = crearRecorrido(mundo, {
+    limites: { xMin: -60, xMax: 60, zMin: -40, zMax: 60 },
+    permitido: (x, z) => z > mundo.rioLocal(x) + 7.5,
+    piso: (x, z) => {
+      if (Math.hypot(x, z) < 5.4) return ALTO_PISO_PARADA;
+      if (Math.abs(x - MARCO.x) < 1.0 && Math.abs(z - MARCO.z) < (LARGO * MARCO.escala + 1) / 2) return MARCO.y;
+      const enLaLosa = rincon.piso(x, z); if (enLaLosa !== null) return enLaLosa;
+      return mundo.alturaLocal(x, z);
+    },
+    alMoverse: moverYine,
+    obstaculos,
+    circulos: (circulos.push(...troncos, [PORTAL.x, PORTAL.z, 0.8], ...rincon.circulos), circulos)
+  });
+  const desde = new URLSearchParams(location.search).get("desde");
+  const { puerta, paso } = rincon.puertaDeLlegada(desde, portal);
+  mundo.colocar(puerta.centro.clone().addScaledVector(puerta.normal, -0.6), puerta.centro.clone().addScaledVector(puerta.normal, 4));
+  const salida = puerta.centro.clone().addScaledVector(puerta.normal, paso + PASO_EXTRA_TERCERA);
+  requestAnimationFrame(() => requestAnimationFrame(async () => {
+    $("velo").classList.remove("on");
+    await irARecorrido({ x: salida.x, z: salida.z, yaw: Math.atan2(-puerta.normal.x, -puerta.normal.z), ms: 1500 });
+    if (!desde) decirYine(habiaAvance ? `Tu espiral sigue en el piso con ${cuadrados.length} de 7 cuadrados. ` + PISTA_CAMINAR : PISTA_CAMINAR, { segundos: 14 });
+  }));
+}
+/* ---------- la misión y las predicciones: 3d/mision.js ---------- */
+const PREGUNTAR_EN = [3, 5];   // con cuántos cuadrados puestos se pregunta por el siguiente
+pedirPrediccion({ panel: "panelEspiral", antesDe: "#spMsg", caso: () => "lado" + cuadrados.length, activa: () => vista === "espiral" && PREGUNTAR_EN.includes(cuadrados.length),
+  pregunta: () => `los lados van ${LADOS.slice(0, cuadrados.length).join(", ")}. ¿Cuánto mide el que sigue?`, unidad: "cm", real: () => LADOS[cuadrados.length],
+  comenta: (dijo, r, ok) => { const n = cuadrados.length; return `${ok ? "¡Sí!" : `Dijiste ${dijo}.`} ${LADOS[n - 2]} + ${LADOS[n - 1]} = <b>${r}</b>: tiene que tapar los dos últimos lados juntos.`; } });
+pedirPrediccion({ panel: "panelGaleria", antesDe: ".campos", tapar: ["#panelGaleria .campos", "#panelGaleria .grupo"], caso: () => "mito", activa: () => vista === "galeria", despues: false,
+  pregunta: "de una hoja carta, una hoja oficio, un carné y una pantalla, ¿cuántos quedan a menos de 0,05 de φ?", opciones: [0, 1, 2, 4], real: () => CONOCIDOS.filter(o => Math.abs(o.mayor / o.menor - PHI) < 0.05).length,
+  comenta: (dijo, r, ok) => `${ok ? "Así es" : `Dijiste ${dijo}`}: ${r === 1 ? "solo <b>uno</b>" : `<b>${r}</b>`}. Toca cada objeto y busca cuál. Después mide tres cosas tuyas.` });
+crearMision({ clave: "livima_oro3d", insignia: "Guardián de la Espiral", pasos: [
+  { texto: "Arma la espiral, cuadrado a cuadrado", ayuda: "Antes de cada cuadrado, piensa cuánto mide.", hecho: () => cuadrados.length === LADOS.length, ir: () => irAEspiral(), boton: "Al piso" },
+  { texto: "Encuentra el punto de equilibrio", ayuda: "Corre el punto hasta que las dos razones den igual.", hecho: () => equilibrioVisto, ir: () => irAMarco(), boton: "Al marco" },
+  { texto: "Pon a prueba el mito de φ", ayuda: "Compara dos objetos conocidos con el número de oro.", hecho: () => objetos.length >= 2, ir: () => irAGaleria(), boton: "Medir" },
+  { texto: "Mide algo tuyo", ayuda: "Tu cuaderno, tu celular o tu carné, con regla.", hecho: () => objetos.some(o => !CONOCIDOS.some(c => c.nombre === o.nombre)), ir: () => irAGaleria(), boton: "Medir" }
+] });
+window.__estacion = { get mundo() { return mundo; }, get recorrido() { return recorrido; }, get cuadrados() { return cuadrados; }, get objetos() { return objetos; },
+  irAEspiral, irAMarco, irAGaleria, moverPunto };   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

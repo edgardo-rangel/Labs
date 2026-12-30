@@ -835,6 +835,7 @@ function drawTest(){
 }
 function drawButtons(){
   const C = G.C; if(G.state!=="play" && G.state!=="count") return;
+  if($("mMobBar").offsetParent) return;   // en celular los mismos botones ya están debajo, más grandes
   BTNS.forEach(b=>{
     let x = b.x;
     if(b.opt !== undefined){ const sh = G.fx.find(e=>e.type==="shakeopt" && e.i===b.opt); if(sh) x += Math.sin(sh.t*70)*6*(1 - sh.t/sh.dur); }

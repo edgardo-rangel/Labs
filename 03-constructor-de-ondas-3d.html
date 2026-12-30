@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El Constructor de Ondas 3D, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script>
+  // el mapa, el pasaporte y los códigos QR abren la guía con #guia
+  if (location.hash === "#juego") location.replace("03-constructor-de-ondas-juego.html");
+  if (location.hash === "#guia") location.replace("03-constructor-de-ondas-guia.html");
+</script>
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/estacion.css">
+<style>
+  /* color del grado (10°, Arte) y estilos de los paneles: lo común está en 3d/estacion.css */
+  :root{ --acento:#6B3FA0; --acento-hondo:#4F2D7A; }
+  .panel-on{gap:6px}
+  .lectura{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid var(--acento);border-radius:10px;padding:5px 10px;font-size:13.5px}
+  .lectura.ok{border-left-color:#4A9B2E} .lectura.no{border-left-color:#D9701A}
+  .lectura:empty{display:none}
+  .chips{display:flex;flex-wrap:wrap;gap:4px}
+  .chips button{border:1.5px solid var(--linea);border-radius:999px;background:#fff;padding:3px 10px;font-size:12.5px;min-height:36px;cursor:pointer;color:var(--marino);font-weight:600}
+  .chips button[aria-pressed="true"]{background:var(--acento);border-color:var(--acento);color:#fff}
+  .chips button.toca{background:#E6F4EA;border-color:#7BC08F}
+  .control{display:grid;grid-template-columns:1fr;gap:3px;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:4px 10px}
+  .control label{font-size:12px;font-weight:700;color:var(--marino);display:flex;flex-direction:column;gap:1px}
+  .control input[type=range]{width:100%;accent-color:var(--acento);margin:0;min-height:30px}
+  .control small{font-weight:500;color:var(--gris)}
+  .nota-chip{margin:0;font-size:12.5px;font-weight:700;color:#5b4a73;background:#F3EEFA;border-radius:8px;padding:3px 8px}
+  .nota-chip.toca{color:#2E6B1A;background:#E6F4EA}
+  .estado{margin:0;font-size:12.5px;color:#23303F;background:#ffffffee;border-radius:8px;padding:3px 8px}
+  .mini-btns{display:flex;flex-wrap:wrap;gap:4px}
+  .mini-btns button{border:1.5px solid var(--linea);border-radius:8px;background:#fff;color:var(--marino);font:600 12.5px system-ui;min-height:36px;padding:2px 10px;cursor:pointer}
+  .mini-btns button:disabled{opacity:.5}
+  .nombre{width:100%;min-height:38px;border:1.5px solid var(--linea);border-radius:8px;padding:2px 8px;font-size:16px;background:#fff;box-sizing:border-box}
+  #nombreIn{text-transform:uppercase;font-weight:700;text-align:center}
+  .letras{display:flex;gap:4px;overflow-x:auto;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:4px;scrollbar-width:thin}
+  .letras:empty{display:none}
+  .caja-letra{flex:none;border:1.5px solid var(--linea);border-radius:8px;padding:2px 4px;text-align:center;min-width:64px;background:#fff}
+  .caja-letra b{display:block;font-size:16px}
+  .caja-letra select{font-size:12px;width:100%;min-height:28px;border:1px solid #d9d2e4;border-radius:5px;background:#fff;margin-top:2px}
+  .caja-letra.sonando{outline:3px solid #F7D774}
+  @media (max-width:759px){
+    .panel-on{gap:4px}
+    .btn{min-height:40px;padding:4px 8px;font-size:13px}
+    .fila{gap:4px}
+    .fila .btn{flex:1 1 30%}
+    .chips button{min-height:32px;font-size:12px;padding:2px 9px}
+    .panel-on .lectura{display:none}   /* en celular ese texto sale en el globo de Arte */
+    .ocultar-celular{display:none!important}
+  }
+  @media (min-width:760px){
+    .panel-on{left:auto;right:max(12px,env(safe-area-inset-right,0px));transform:none;top:calc(60px + env(safe-area-inset-top,0px));bottom:auto;
+      width:380px;max-height:calc(100vh - 72px);overflow:auto;gap:6px}
+    .panel-on .fila{flex-direction:column;align-items:stretch;gap:6px}
+    .panel-on .btn{min-height:40px;font-size:14px;padding:6px 10px}
+  }
+  .ligera{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;background:#ece8f3;padding:calc(64px + env(safe-area-inset-top,0px)) 12px 0}
+  .ligera canvas{height:auto;border-radius:16px;border:1.5px solid #d3c7e4;background:#FBFAF6}
+  .oido{margin:0;font-size:13px;color:#4b3a63;background:#ffffffe6;border-radius:9px;padding:4px 10px}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<script>
+  // al volver de la guía, el destello que se apaga es el mismo con el que se salió
+  { const desde = new URLSearchParams(location.search).get("desde"); if (desde === "guia") document.getElementById("velo").classList.add("papel"); }
+</script>
+<script>
+  // si el 3D no arranca (navegador muy antiguo), no se queda la pantalla encendida: se ofrece la versión clásica
+  setTimeout(() => {
+    if (window.__listo) return;
+    document.getElementById("velo").classList.remove("on");
+    const p = document.createElement("p");
+    p.style.cssText = "position:fixed;inset:auto 16px 40% 16px;background:#fff;padding:16px;border-radius:12px;z-index:90;font:16px/1.4 system-ui";
+    p.innerHTML = 'Este navegador no pudo abrir la estación. <a href="?ligera=1">Abrir la vista ligera</a> o <a href="03-constructor-de-ondas.html">el simulador clásico</a>.';
+    document.body.append(p);
+  }, 15000);
+</script>
+<canvas id="mundo" aria-label="Plaza con un osciloscopio gigante, una tarima costeña con una flauta de millo y un acordeón, y un muro con un pentagrama gigante donde tu nombre se dibuja como ondas"></canvas>
+<div class="ligera" id="ligera" hidden></div>
+
+<header class="hud">
+  <a class="volver" href="index.html#g10">Volver a la ronda</a>
+</header>
+
+<div class="globo" id="globo" role="status" hidden>
+  <p id="globoTexto"></p>
+  <button class="cerrar" id="globoCerrar" aria-label="Cerrar la pista">×</button>
+</div>
+<div class="aviso" id="aviso" role="alert" hidden></div>
+
+<!-- el osciloscopio gigante: amplitud, frecuencia y adivina la onda -->
+<div class="barra panel-on" id="panelOsc" hidden>
+  <div class="chips" id="modos" role="group" aria-label="Qué haces en el osciloscopio">
+    <button data-modo="explorar" aria-pressed="true">Explorar la onda</button>
+    <button data-modo="adivina" aria-pressed="false">Adivina la onda</button>
+  </div>
+  <div class="control">
+    <label for="aIn">Amplitud A: qué tan alta es la ola <span>A = <b id="aOut">0,60</b></span><input type="range" id="aIn" min="0.2" max="1" step="0.02" value="0.6"></label>
+    <label for="fIn">Frecuencia f: cuántas olas por segundo <span>f = <b id="fOut">330</b> Hz <small id="tOut">· T = 0,00303 s</small></span><input type="range" id="fIn" min="220" max="530" step="1" value="330"></label>
+  </div>
+  <p class="nota-chip" id="notaChip" aria-live="polite">Sin coincidir con ninguna nota</p>
+  <p class="oido" id="oido">El volumen que sientes depende sobre todo de la amplitud, pero también de la frecuencia: el oído capta mejor unos sonidos que otros.</p>
+  <div class="chips" id="notas" role="group" aria-label="Saltar a una nota"></div>
+  <div id="zonaAdivina" hidden>
+    <p class="estado" id="adivinadas">Ondas adivinadas: 0 de 4</p>
+    <div class="mini-btns" style="margin-top:4px">
+      <button id="escMisterio">🔊 El misterioso</button>
+      <button id="escIntento">🔊 Mi intento</button>
+      <button id="nuevoMisterio">Otro sonido</button>
+    </div>
+  </div>
+  <p class="lectura" id="oscMsg" aria-live="polite"></p>
+  <div class="fila">
+    <button class="btn principal" id="accionOsc">🔊 Escuchar esta onda</button>
+    <button class="btn" data-ir="tarima">Ir a la tarima costeña</button>
+    <button class="btn" data-recorrer>Seguir caminando</button>
+  </div>
+</div>
+
+<!-- la tarima costeña: el timbre -->
+<div class="barra panel-on" id="panelTarima" hidden>
+  <div class="chips" id="instrumentos" role="group" aria-label="Instrumento">
+    <button data-inst="flauta" aria-pressed="true">Flauta de millo</button>
+    <button data-inst="acordeon" aria-pressed="false">Acordeón</button>
+  </div>
+  <p class="estado" id="timbreTxt">Los dos tocan Mi, 330 Hz.</p>
+  <p class="lectura" id="tarimaMsg" aria-live="polite"></p>
+  <div class="fila">
+    <button class="btn principal" id="escTimbre">🔊 Escuchar este instrumento</button>
+    <button class="btn" data-ir="muro">Ir al muro-pentagrama</button>
+    <button class="btn" data-recorrer>Seguir caminando</button>
+  </div>
+</div>
+
+<!-- el muro-pentagrama: mi Partitura de Ondas -->
+<div class="barra panel-on" id="panelMuro" hidden>
+  <input class="nombre" id="nombreIn" type="text" maxlength="30" autocomplete="off" placeholder="Tu nombre completo, ej: ANA MARÍA GÓMEZ" aria-label="Mi nombre completo">
+  <input class="nombre ocultar-celular" id="tituloIn" type="text" maxlength="50" autocomplete="off" placeholder="Título de mi obra, ej: El eco de mi nombre" aria-label="Título de mi obra">
+  <div class="letras" id="letras" aria-label="Nota y amplitud de cada letra"></div>
+  <p class="lectura" id="muroMsg" aria-live="polite"></p>
+  <div class="fila">
+    <button class="btn principal" id="tocarNombre">🔊 Reproducir mi Partitura</button>
+    <button class="btn" id="guardarPartitura">Guardar mi Partitura</button>
+    <button class="btn" data-recorrer>Seguir caminando</button>
+  </div>
+</div>
+
+<!-- mundo libre: el estudiante es Arte -->
+<div class="barra" id="panelRecorrido" hidden>
+  <div class="fila">
+    <button class="btn" id="btnVista" aria-pressed="true">Ver con mis ojos</button>
+    <button class="btn" id="btnSalto" hidden>Saltar</button>
+    <button class="btn principal" id="btnAccion">Usar el osciloscopio</button>
+  </div>
+</div>
+
+<noscript><p style="padding:80px 16px">Esta estación necesita JavaScript. Abre la versión clásica: 03-constructor-de-ondas.html</p></noscript>
+
+<script type="module">
+import { THREE, hayWebGL, almacen, crearMundo, construirRonda, pisoDeParada, ALTO_PISO_PARADA, crearPortal, personajes, crearRecorrido } from "./3d/livima3d.js";
+import { texturaLetrero, conLuz, totemDeParada } from "./3d/piezas.js";
+import { crearRincon, crearCruce, rumboHacia } from "./3d/rincon.js";
+import { latir, crearMision, porEtapas, pedirPrediccion } from "./3d/mision.js";
+
+const $ = id => document.getElementById(id);
+const NAVY = "#1B3A6B", TEAL = "#1F8A8A", NARANJA = "#D9701A", MORADO = "#6B3FA0", MORADO_CLARO = "#B79BE0", MORADO_HONDO = "#4F2D7A", VERDE = "#4A9B2E";
+const TAU = Math.PI * 2;
+const fmt = (v, d = 2) => v.toFixed(d).replace(".", ",");
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+/* ---------- la matemática y el sonido del simulador clásico, igual ---------- */
+const NOTAS = [["Do", 262], ["Re", 294], ["Mi", 330], ["Fa", 349], ["Sol", 392], ["La", 440], ["Si", 494], ["Do agudo", 523]];
+const VENTANA_S = 0.01;                 // la pantalla muestra 10 milésimas de segundo
+const TOL_A = 0.06, TOL_F = 4;          // tolerancias de Adivina la onda
+const F_TIMBRE = 330, A_TIMBRE = 0.55;
+const ARMONICOS = [[2, 0.35], [3, 0.18]];
+const ABC = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ", NOTA7 = NOTAS.slice(0, 7).map(n => n[0]), NIVELES = ["baja", "media", "alta"];
+// cada letra trae siempre la misma nota y la misma amplitud; el espacio es el respiro entre palabras
+function tonoDeLetra(ch) {
+  if (ch === " ") return { nota: "Do agudo", amp: "baja" };
+  const i = ABC.indexOf(ch); if (i < 0) return { nota: NOTA7[0], amp: NIVELES[1] };
+  return { nota: NOTA7[Math.floor(i / 3) % NOTA7.length], amp: NIVELES[i % 3] };
+}
+const verLetra = ch => ch === " " ? "␣" : ch;
+const ampDe = tag => tag === "baja" ? 0.35 : tag === "alta" ? 0.95 : 0.65;
+const frecDe = nota => NOTAS.find(n => n[0] === nota)[1];
+function notaCercana(f) { let mejor = null, d = 1e9; for (const [n, v] of NOTAS) { const e = Math.abs(v - f); if (e < d) { d = e; mejor = n; } } return d <= 4 ? mejor : null; }
+const PALETA = [VERDE, TEAL, NAVY, NARANJA, MORADO, "#B8862E"];
+
+let ctxAudio = null, avisoAudifonos = false;
+function audio() { if (!ctxAudio) ctxAudio = new (window.AudioContext || window.webkitAudioContext)(); if (ctxAudio.state === "suspended") ctxAudio.resume(); return ctxAudio; }
+// la misma onda que se dibuja, pero sonando; con armónicos suma el doble y el triple de la frecuencia
+function programarTono(t0, f, A, dur, conArmonicos) {
+  if (!avisoAudifonos) { avisoAudifonos = true; avisar("Si usas audífonos, baja el volumen antes de escuchar y súbelo de a poco."); }
+  const ac = audio(), master = ac.createGain(); master.connect(ac.destination);
+  const pico = 0.22 * Math.max(0.05, A);   // volumen moderado, pensado para el salón
+  master.gain.setValueAtTime(0, t0); master.gain.linearRampToValueAtTime(pico, t0 + 0.02);
+  master.gain.setValueAtTime(pico, t0 + Math.max(0.03, dur - 0.06)); master.gain.linearRampToValueAtTime(0, t0 + dur);
+  const parcial = (k, g) => { const o = ac.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(f * k, t0); const gn = ac.createGain(); gn.gain.value = g; o.connect(gn); gn.connect(master); o.start(t0); o.stop(t0 + dur + 0.05); };
+  parcial(1, 1); if (conArmonicos) ARMONICOS.forEach(([k, g]) => parcial(k, g));
+}
+const tocar = (f, A, dur = 0.9, arm = false) => programarTono(audio().currentTime + 0.02, f, A, dur, arm);
+function botonSonido(boton, accion, ms = 950) { boton.addEventListener("click", () => { boton.disabled = true; accion(); setTimeout(() => { boton.disabled = false; }, ms); }); }
+
+/* ---------- estado ---------- */
+let modo = "explorar", A = 0.6, f = 330, misterio = { A: 0.7, f: 294, nota: "Re" }, adivinadas = 0, timbreVisto = false, instrumento = "flauta", insignia = false;
+let nombre = "", titulo = "", letras = [], sonandoLetra = -1;
+function nuevoMisterio() {
+  const [n, v] = NOTAS[Math.floor(Math.random() * NOTAS.length)];
+  misterio = { A: [0.4, 0.65, 0.9][Math.floor(Math.random() * 3)], f: v, nota: n };
+}
+nuevoMisterio();
+
+const guardado = almacen("livima_ondas3d");
+let yaAvisado = false, guardarTimer = 0;
+function guardar() {
+  clearTimeout(guardarTimer);
+  guardarTimer = setTimeout(() => {
+    const ok = guardado.guardar({ A, f, adivinadas, timbreVisto, insignia, nombre, titulo, letras: letras.map(l => ({ nota: l.nota, amp: l.amp, color: l.color })) });
+    if (!ok && !yaAvisado) { yaAvisado = true; avisar("Este navegador no deja guardar: lo que hagas sigue aquí, pero se perderá si cierras la página."); }
+  }, 250);
+}
+function recuperar() {
+  const p = guardado.leer(); if (!p) return false;
+  if (Number.isFinite(p.A) && p.A >= 0.2 && p.A <= 1) A = p.A;
+  if (Number.isFinite(p.f) && p.f >= 220 && p.f <= 530) f = Math.round(p.f);
+  if (Number.isInteger(p.adivinadas) && p.adivinadas >= 0) adivinadas = Math.min(99, p.adivinadas);
+  timbreVisto = p.timbreVisto === true; insignia = p.insignia === true;
+  if (typeof p.nombre === "string") nombre = limpiarNombre(p.nombre);
+  if (typeof p.titulo === "string") titulo = p.titulo.slice(0, 50);
+  armarLetras();
+  if (Array.isArray(p.letras) && p.letras.length === letras.length) p.letras.forEach((g, i) => {
+    if (g && NOTAS.some(n => n[0] === g.nota)) letras[i].nota = g.nota;
+    if (g && NIVELES.includes(g.amp)) letras[i].amp = g.amp;
+    if (g && PALETA.includes(g.color)) letras[i].color = g.color;
+  });
+  return true;
+}
+const limpiarNombre = s => s.toUpperCase().normalize("NFD").replace(/Ñ/g, "Ñ").replace(/[̀-ͯ]/g, "").replace(/[^A-ZÑ ]/g, "").slice(0, 30);
+function armarLetras() { letras = [...nombre].map((ch, i) => { const t = tonoDeLetra(ch); return { ch, nota: t.nota, amp: t.amp, color: PALETA[i % PALETA.length] }; }); }
+
+/* ---------- mensajes de Arte y avisos ---------- */
+let globoTimer = 0, avisoTimer = 0;
+const bajoLaBarra = () => `${document.querySelector(".hud").getBoundingClientRect().bottom + 8}px`;
+function decirArte(html, { segundos = 0 } = {}) {
+  $("globoTexto").innerHTML = html; $("globo").style.top = bajoLaBarra(); $("globo").hidden = false;
+  clearTimeout(globoTimer); if (segundos) globoTimer = setTimeout(() => { $("globo").hidden = true; }, segundos * 1000);
+}
+$("globoCerrar").onclick = () => { $("globo").hidden = true; };
+function avisar(texto) {
+  $("aviso").textContent = texto; $("aviso").style.top = bajoLaBarra(); $("aviso").hidden = false;
+  clearTimeout(avisoTimer); avisoTimer = setTimeout(() => { $("aviso").hidden = true; }, 4500);
+}
+const panelAlLado = () => matchMedia("(min-width: 760px)").matches;
+function mensaje(id, texto, ok, segundos = 10) {
+  const el = $(id); el.innerHTML = texto; el.className = "lectura" + (texto ? (ok ? " ok" : " no") : "");
+  if (texto && !panelAlLado()) decirArte(texto, { segundos });
+}
+function revisarInsignia() {
+  if (insignia || adivinadas < 3 || !timbreVisto) return;
+  insignia = true; guardar();
+  setTimeout(() => decirArte("🏅 <b>Insignia Escultor del Sonido.</b> Dominaste la amplitud y la frecuencia, adivinaste sonidos a ciegas y descubriste el timbre. Ahora convierte tu nombre en una Partitura de Ondas en el muro.", { segundos: 14 }), panelAlLado() ? 500 : 6500);
+}
+
+/* ---------- las ondas dibujadas: pantalla del osciloscopio, pantalla de la tarima y muro ---------- */
+function curva(g, W, H, amp, frec, { color, grosor = 3, guion = null, brillo = 0, fase = 0, armonicos = false, margen = 14 }) {
+  const medio = H / 2, px = H / 2 - margen;
+  g.save(); g.strokeStyle = color; g.lineWidth = grosor; g.setLineDash(guion || []); g.lineJoin = "round";
+  if (brillo) { g.shadowColor = color; g.shadowBlur = brillo; }
+  g.beginPath();
+  for (let x = 0; x <= W; x += 2) {
+    const t = x / W * VENTANA_S, a = TAU * frec * t + fase;
+    let y = Math.sin(a) * amp; if (armonicos) ARMONICOS.forEach(([k, gk]) => { y += Math.sin(k * a) * amp * gk; });
+    x ? g.lineTo(x, medio - y * px) : g.moveTo(x, medio - y * px);
+  }
+  g.stroke(); g.restore();
+}
+function rejillaFosforo(g, W, H) {
+  g.fillStyle = "#04140E"; g.fillRect(0, 0, W, H);
+  const v = g.createRadialGradient(W / 2, H / 2, H * 0.1, W / 2, H / 2, W * 0.7); v.addColorStop(0, "rgba(40,120,80,.18)"); v.addColorStop(1, "rgba(0,0,0,.35)"); g.fillStyle = v; g.fillRect(0, 0, W, H);
+  g.strokeStyle = "rgba(124,255,170,.13)"; g.lineWidth = 2;
+  for (let k = 0; k <= 10; k++) { const x = k * W / 10; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  for (let k = 0; k <= 8; k++) { const y = k * H / 8; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  g.strokeStyle = "rgba(124,255,170,.35)"; g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
+  for (let k = 0; k <= 50; k++) { const x = k * W / 50; g.beginPath(); g.moveTo(x, H / 2 - 6); g.lineTo(x, H / 2 + 6); g.stroke(); }
+}
+const lienzoPantalla = document.createElement("canvas"); lienzoPantalla.width = 1024; lienzoPantalla.height = 560;
+let faseAnim = 0;
+function pintarPantalla() {
+  const g = lienzoPantalla.getContext("2d"), W = 1024, H = 560;
+  rejillaFosforo(g, W, H);
+  if (modo === "adivina") curva(g, W, H, misterio.A, misterio.f, { color: "#C9D2CC", grosor: 4, guion: [16, 12], fase: faseAnim, margen: 40 });
+  curva(g, W, H, A, f, { color: modo === "adivina" ? "#FFA24A" : "#7CFFAA", grosor: 6, brillo: 18, fase: faseAnim, margen: 40 });
+  g.font = "700 30px 'Courier New', monospace"; g.fillStyle = "#9CFFC4"; g.textBaseline = "top";
+  g.fillText(`A = ${fmt(A)}   f = ${Math.round(f)} Hz   T = ${fmt(1 / f, 5)} s`, 22, 18);
+  const n = notaCercana(f); g.textAlign = "right"; g.fillStyle = n ? "#F7D774" : "rgba(156,255,196,.55)";
+  g.fillText(modo === "adivina" ? `adivinadas: ${Math.min(adivinadas, 4)} de 4` : (n ? `nota: ${n}` : "sin nota"), W - 22, H - 48); g.textAlign = "left";
+  g.fillStyle = "rgba(156,255,196,.55)"; g.font = "600 22px 'Courier New', monospace"; g.fillText("10 ms", 22, H - 44);
+  if (texPantalla) texPantalla.needsUpdate = true;
+}
+const lienzoTimbre = document.createElement("canvas"); lienzoTimbre.width = 768; lienzoTimbre.height = 400;
+function pintarTimbre() {
+  const g = lienzoTimbre.getContext("2d"), W = 768, H = 400;
+  rejillaFosforo(g, W, H);
+  const arm = instrumento === "acordeon";
+  curva(g, W, H, A_TIMBRE, F_TIMBRE, { color: "rgba(124,255,170,.35)", grosor: 3, guion: [10, 10], fase: faseAnim, margen: 30 });
+  curva(g, W, H, A_TIMBRE, F_TIMBRE, { color: arm ? "#C38BFF" : "#33E0D6", grosor: 6, brillo: 16, fase: faseAnim, armonicos: arm, margen: 30 });
+  g.font = "700 26px 'Courier New', monospace"; g.fillStyle = "#9CFFC4"; g.textBaseline = "top";
+  g.fillText(arm ? "Acordeón: Mi con armónicos" : "Flauta de millo: Mi, un solo seno", 18, 14);
+  g.fillStyle = "rgba(156,255,196,.6)"; g.font = "600 20px 'Courier New', monospace"; g.fillText("f = 330 Hz en los dos", 18, H - 36);
+  if (texTimbre) texTimbre.needsUpdate = true;
+}
+const lienzoMuro = document.createElement("canvas"); lienzoMuro.width = 2048; lienzoMuro.height = 540;
+let franjas = [];
+function pintarMuro(g = lienzoMuro.getContext("2d"), W = 2048, H = 540) {
+  g.fillStyle = "#FBF6EA"; g.fillRect(0, 0, W, H);
+  // el pentagrama, como el papel de una partitura de verdad, con su clave de sol
+  const arriba = H * 0.28, paso = H * 0.09, medio = H / 2, px = H / 2 - 40;
+  g.strokeStyle = "rgba(60,45,20,.28)"; g.lineWidth = 3;
+  for (let i = 0; i < 5; i++) { const y = arriba + i * paso; g.beginPath(); g.moveTo(24, y); g.lineTo(W - 24, y); g.stroke(); }
+  g.fillStyle = NAVY; g.font = "italic 700 40px Georgia, serif"; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText(titulo.trim() || "Mi Partitura de Ondas", W / 2, 56); g.textAlign = "left";
+  franjas = [];
+  if (!letras.length) { g.fillStyle = "#8a7f6a"; g.font = "600 34px 'Segoe UI', Arial"; g.textAlign = "center"; g.fillText("Escribe tu nombre para ver tu Partitura de Ondas.", W / 2, H / 2 + 12); g.textAlign = "left"; }
+  else {
+    const x0 = 150, seg = (W - x0 - 30) / letras.length;
+    letras.forEach((l, i) => {
+      const amp = ampDe(l.amp), ciclos = 6;   // ciclos dibujados por letra: referencial, no a escala real de f
+      if (i === sonandoLetra) { g.fillStyle = "rgba(247,215,116,.35)"; g.fillRect(x0 + i * seg, 70, seg, H - 110); }
+      g.strokeStyle = l.color; g.lineWidth = 6; g.lineJoin = "round"; g.beginPath();
+      for (let p = 0; p <= seg; p += 2) { const t = p / seg, y = medio - Math.sin(TAU * ciclos * t) * amp * px; p ? g.lineTo(x0 + i * seg + p, y) : g.moveTo(x0 + i * seg, y); }
+      g.stroke();
+      g.fillStyle = l.color; g.font = "700 30px 'Segoe UI', Arial"; g.textAlign = "center";
+      g.fillText(verLetra(l.ch), x0 + (i + 0.5) * seg, H - 52, seg - 6);
+      g.font = "600 20px 'Segoe UI', Arial"; g.fillText(l.nota, x0 + (i + 0.5) * seg, H - 22, seg - 6); g.textAlign = "left";
+      franjas.push({ i, x0: (x0 + i * seg) / W, x1: (x0 + (i + 1) * seg) / W });
+    });
+  }
+  if (texMuro && g === lienzoMuro.getContext("2d")) texMuro.needsUpdate = true;
+  if (usarLigera && vista === "muro" && g === lienzoMuro.getContext("2d")) dibujarLigera();
+}
+
+/* ---------- el panel del osciloscopio ---------- */
+$("notas").innerHTML = NOTAS.map(([n, v]) => `<button data-f="${v}">${n} <small>${v}</small></button>`).join("");
+$("notas").querySelectorAll("button").forEach(b => b.onclick = () => { f = Number(b.dataset.f); actualizarOsc(); guardar(); });
+function actualizarOsc() {
+  $("aIn").value = A; $("fIn").value = f; $("aOut").textContent = fmt(A); $("fOut").textContent = Math.round(f); $("tOut").textContent = `· T = ${fmt(1 / f, 5)} s`;
+  const n = notaCercana(f), chip = $("notaChip");
+  chip.textContent = modo === "adivina" ? "La onda punteada es la del sonido misterioso." : n ? `¡Coincide con ${n}!` : "Sin coincidir con ninguna nota";
+  chip.className = "nota-chip" + (n && modo === "explorar" ? " toca" : "");
+  $("notas").querySelectorAll("button").forEach(b => b.classList.toggle("toca", modo === "explorar" && n !== null && frecDe(n) === Number(b.dataset.f)));
+  $("adivinadas").textContent = `Ondas adivinadas: ${Math.min(adivinadas, 4)} de 4`;
+  pintarPantalla(); if (mundo) moverPerillas();
+  if (usarLigera) dibujarLigera();
+}
+$("aIn").oninput = e => { A = Math.round(Number(e.target.value) * 50) / 50; actualizarOsc(); guardar(); };
+$("fIn").oninput = e => { f = Math.round(Number(e.target.value)); actualizarOsc(); guardar(); };
+function elegirModo(m) {
+  modo = m;
+  $("modos").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.modo === m)));
+  $("notas").hidden = m !== "explorar"; $("oido").hidden = m !== "explorar"; $("zonaAdivina").hidden = m !== "adivina";
+  $("accionOsc").textContent = m === "explorar" ? "🔊 Escuchar esta onda" : "Comprobar coincidencia";
+  mensaje("oscMsg", m === "explorar" ? "Gira las perillas: la <b>amplitud</b> sube y baja la ola, la <b>frecuencia</b> la aprieta o la estira. Prueba llegar a la frecuencia exacta de cada nota." : "La onda punteada es la de un sonido misterioso. Ajusta tu onda, la naranja, hasta que coincida. Mira primero qué tan apretada está y luego qué tan alta.", true, 9);
+  actualizarOsc();
+}
+$("modos").querySelectorAll("button").forEach(b => b.onclick = () => elegirModo(b.dataset.modo));
+$("accionOsc").addEventListener("click", () => {
+  if (modo === "explorar") { const b = $("accionOsc"); b.disabled = true; tocar(f, A); setTimeout(() => { b.disabled = false; }, 950); return; }
+  const okA = Math.abs(A - misterio.A) <= TOL_A, okF = Math.abs(f - misterio.f) <= TOL_F;
+  if (okA && okF) {
+    adivinadas++; guardar();
+    mensaje("oscMsg", `¡Coincide! Era la nota <b>${misterio.nota}</b> (${misterio.f} Hz) con amplitud ${fmt(misterio.A)}.`, true, 8);
+    revisarInsignia();
+    setTimeout(() => { nuevoMisterio(); actualizarOsc(); }, 1400);
+  } else {
+    let pista = "Todavía no. ";
+    if (!okF) pista += f < misterio.f ? "Sube la frecuencia: la onda misteriosa está más apretada. " : "Baja la frecuencia: tu onda está demasiado apretada. ";
+    if (!okA) pista += A < misterio.A ? "Y súbele la amplitud: la ola misteriosa es más alta." : "Y bájale la amplitud: la ola misteriosa es más baja.";
+    mensaje("oscMsg", pista, false, 8);
+  }
+  actualizarOsc();
+});
+botonSonido($("escMisterio"), () => tocar(misterio.f, misterio.A));
+botonSonido($("escIntento"), () => tocar(f, A));
+$("nuevoMisterio").onclick = () => { nuevoMisterio(); mensaje("oscMsg", "Otro sonido misterioso: escúchalo y mira su onda punteada.", true, 6); actualizarOsc(); };
+
+/* ---------- el panel de la tarima ---------- */
+function elegirInstrumento(i) {
+  instrumento = i;
+  $("instrumentos").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.inst === i)));
+  $("timbreTxt").textContent = i === "flauta" ? "Flauta de millo: Mi, 330 Hz, casi un solo seno." : "Acordeón: el mismo Mi, 330 Hz, con armónicos.";
+  if (i === "acordeon" && !timbreVisto) { timbreVisto = true; guardar(); revisarInsignia(); }
+  mensaje("tarimaMsg", i === "flauta" ? "La flauta de millo da una onda suave, casi un solo seno. Escúchala y compárala con el acordeón." : "El acordeón toca la misma nota, Mi: su onda se repite igual de rápido. Pero se le suman senos más débiles con el doble y el triple de la frecuencia: los <b>armónicos</b>. Por eso suena más rico. Eso es el timbre.", true, 11);
+  pintarTimbre(); if (mundo) encenderInstrumento();
+  if (usarLigera) dibujarLigera();
+}
+$("instrumentos").querySelectorAll("button").forEach(b => b.onclick = () => elegirInstrumento(b.dataset.inst));
+botonSonido($("escTimbre"), () => tocar(F_TIMBRE, 0.7, 1.1, instrumento === "acordeon"), 1150);
+
+/* ---------- el panel del muro ---------- */
+function pintarLetras() {
+  $("letras").innerHTML = letras.map((l, i) => `<div class="caja-letra${i === sonandoLetra ? " sonando" : ""}"><b style="color:${l.color}">${verLetra(l.ch)}</b>
+    <select data-i="${i}" data-k="nota" aria-label="Nota de la letra ${i + 1}">${NOTAS.map(([n]) => `<option${n === l.nota ? " selected" : ""}>${n}</option>`).join("")}</select>
+    <select data-i="${i}" data-k="amp" aria-label="Amplitud de la letra ${i + 1}"><option value="baja"${l.amp === "baja" ? " selected" : ""}>suave</option><option value="media"${l.amp === "media" ? " selected" : ""}>media</option><option value="alta"${l.amp === "alta" ? " selected" : ""}>fuerte</option></select></div>`).join("");
+  $("letras").querySelectorAll("select").forEach(s => s.onchange = () => { letras[Number(s.dataset.i)][s.dataset.k] = s.value; pintarMuro(); guardar(); if (usarLigera) dibujarLigera(); });
+}
+$("nombreIn").oninput = e => { nombre = limpiarNombre(e.target.value); armarLetras(); pintarLetras(); pintarMuro(); guardar(); if (usarLigera) dibujarLigera(); };
+$("tituloIn").oninput = e => { titulo = e.target.value.slice(0, 50); pintarMuro(); guardar(); if (usarLigera) dibujarLigera(); };
+function cambiarColor(i) { const l = letras[i]; l.color = PALETA[(PALETA.indexOf(l.color) + 1) % PALETA.length]; pintarLetras(); pintarMuro(); guardar(); }
+let reproduccion = null;
+$("tocarNombre").onclick = () => {
+  if (!letras.length) { mensaje("muroMsg", "Escribe tu nombre para escuchar tu Partitura de Ondas.", false); return; }
+  const DUR = 0.42, PAUSA = 0.07, ac = audio(), t0 = ac.currentTime + 0.05;
+  letras.forEach((l, i) => programarTono(t0 + i * (DUR + PAUSA), frecDe(l.nota), ampDe(l.amp), DUR, false));
+  reproduccion = { t0, paso: DUR + PAUSA, n: letras.length };
+  $("tocarNombre").disabled = true; setTimeout(() => { $("tocarNombre").disabled = false; }, (DUR + PAUSA) * letras.length * 1000 + 200);
+};
+// mientras suena, se ilumina la letra que va sonando en el muro y en el panel
+function seguirReproduccion() {
+  if (!reproduccion) return;
+  const k = Math.floor((audio().currentTime - reproduccion.t0) / reproduccion.paso), nuevo = k >= 0 && k < reproduccion.n ? k : -1;
+  if (k >= reproduccion.n) reproduccion = null;
+  if (nuevo !== sonandoLetra) { sonandoLetra = nuevo; pintarMuro(); $("letras").querySelectorAll(".caja-letra").forEach((c, i) => c.classList.toggle("sonando", i === sonandoLetra)); if (usarLigera) dibujarLigera(); }
+}
+$("guardarPartitura").onclick = () => {
+  if (!letras.length) { mensaje("muroMsg", "Escribe tu nombre primero.", false); return; }
+  const c = document.createElement("canvas"); c.width = 2048; c.height = 540; const was = sonandoLetra; sonandoLetra = -1; pintarMuro(c.getContext("2d")); sonandoLetra = was;
+  const a = document.createElement("a"); a.download = (titulo.trim() || "mi-partitura-de-ondas").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9\-_ ]/gi, "").replace(/\s+/g, "-").toLowerCase() + ".png";
+  a.href = c.toDataURL("image/png"); a.click();
+  mensaje("muroMsg", "Guardaste tu Partitura de Ondas. En la guía la dibujas a mano, con su título.", true, 7);
+};
+
+/* ---------- el mundo 3D o la vista ligera ---------- */
+const usarLigera = new URLSearchParams(location.search).has("ligera") || !hayWebGL();
+let mundo = null, recorrido = null, portal = null, R_ARTE = null, guias = null, troncos = [], rincon = null, cruce = null;
+let texPantalla = null, texTimbre = null, texMuro = null;
+const circulos = [], obstaculos = [];
+const PISO = ALTO_PISO_PARADA + 0.02;
+const PORTAL = { x: 1.8, z: 5.7 };
+const ATRIL = { x: 7.0, z: 3.7 };
+const OSC = { x: 0, z: -0.6 };                 // el osciloscopio, en el centro de la plaza, mirando hacia el portal
+const TARIMA = { x: -11.5, z: 1.2 };           // la tarima costeña, a la izquierda
+const MURO = { x: 12.5, z: 10.5 };             // el muro-pentagrama, a la derecha y atrás, mirando hacia la plaza (-x)
+const DESTINO_GUIA = "03-constructor-de-ondas-guia.html";
+const JUEGO = { x: -7.5, z: 9.2, giro: 2.32 };   // el portal del juego, de frente a la plaza
+const DESTINO_JUEGO = "03-constructor-de-ondas-juego.html";
+let TARIMA_Y = 0, MURO_Y = 0;
+
+const propio = mt => { mt.userData.propio = true; return mt; };
+const material = o => propio(new THREE.MeshStandardMaterial(o));
+const luz = (mapa, fuerza) => propio(conLuz(mapa, fuerza));
+const GEOS = {}, MATS = {};
+const compartida = (k, crear) => { if (!GEOS[k]) { GEOS[k] = crear(); GEOS[k].userData.compartida = true; } return GEOS[k]; };
+const matDe = (color, o = {}) => { const k = color + JSON.stringify(o); if (!MATS[k]) MATS[k] = new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o }); return MATS[k]; };
+const caja = () => compartida("cajaU", () => new THREE.BoxGeometry(1, 1, 1));
+const cilindro = () => compartida("cilU", () => new THREE.CylinderGeometry(1, 1, 1, 12));
+function pieza(padre, geo, mat, sx, sy, sz, x, y, z) { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; padre.add(m); return m; }
+const bloque = (padre, mat, sx, sy, sz, x, y, z) => pieza(padre, caja(), mat, sx, sy, sz, x, y, z);
+const tubo = (padre, mat, r, alto, x, y, z) => pieza(padre, cilindro(), mat, r, alto, r, x, y + alto / 2, z);
+const EJE_Y = new THREE.Vector3(0, 1, 0);
+function vara(padre, mat, grosor, a, b) { const m = new THREE.Mesh(cilindro(), mat), v = b.clone().sub(a), L = v.length(); m.position.copy(a).addScaledVector(v, 0.5); m.scale.set(grosor, L, grosor); m.quaternion.setFromUnitVectors(EJE_Y, v.divideScalar(L)); m.castShadow = true; padre.add(m); return m; }
+function rotulo(lineas, { color = MORADO, ancho = 1.3, alto = 0.4 } = {}) {
+  const tex = texturaLetrero(512, 160, (x, w, h) => {
+    x.fillStyle = "#FBFAF6"; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 26); x.fill(); x.strokeStyle = color; x.lineWidth = 8; x.stroke();
+    x.textAlign = "center"; x.textBaseline = "middle";
+    lineas.forEach((t, i) => { let tam = i ? 44 : 52; const fuente = () => `${i ? 700 : 600} ${tam}px ${i ? "'Segoe UI', Arial" : "Georgia, serif"}`; x.font = fuente(); while (x.measureText(t).width > w - 40 && tam > 22) { tam -= 2; x.font = fuente(); } x.fillStyle = i ? color : NAVY; x.fillText(t, w / 2, lineas.length === 1 ? h / 2 : h * (0.34 + i * 0.36)); });
+  });
+  const s = new THREE.Sprite(propio(new THREE.SpriteMaterial({ map: tex, transparent: true }))); s.scale.set(ancho, alto, 1); s.renderOrder = 5; return s;
+}
+
+/* ---------- texturas ---------- */
+function texturaRepetida(w, h, dibujar, rx, ry) { const t = texturaLetrero(w, h, dibujar); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4; return t; }
+const ladrillo = (rx, ry) => texturaRepetida(256, 128, (x, w, h) => { x.fillStyle = "#E8DDCB"; x.fillRect(0, 0, w, h); for (let fi = 0; fi < 4; fi++) for (let c = -1; c < 5; c++) { x.fillStyle = ["#A9583A", "#B76546", "#9E4F33"][(fi + c + 6) % 3]; x.fillRect(c * 64 + (fi % 2) * 32 + 3, fi * 32 + 3, 58, 26); } }, rx, ry);
+const tablas = (rx, ry) => texturaRepetida(128, 128, (x, w, h) => { x.fillStyle = "#A87A4F"; x.fillRect(0, 0, w, h); for (let c = 0; c < 4; c++) { x.fillStyle = `rgba(0,0,0,${0.04 + (c % 2) * 0.06})`; x.fillRect(c * 32, 0, 32, h); x.fillStyle = "rgba(40,25,10,.55)"; x.fillRect(c * 32, 0, 2, h); } for (let k = 0; k < 16; k++) { x.strokeStyle = "rgba(60,35,15,.12)"; x.beginPath(); const cx = Math.random() * w; x.moveTo(cx, 0); x.bezierCurveTo(cx + 3, h / 3, cx - 3, h * 2 / 3, cx + 1, h); x.stroke(); } }, rx, ry);
+const teja = (rx, ry) => texturaRepetida(128, 128, (x, w, h) => { x.fillStyle = "#8E3A24"; x.fillRect(0, 0, w, h); for (let fi = 0; fi < 4; fi++) for (let c = -1; c < 5; c++) { const cx = c * 32 + (fi % 2) * 16 + 16, cy = fi * 32, g = x.createLinearGradient(cx - 16, 0, cx + 16, 0); g.addColorStop(0, "#9C4128"); g.addColorStop(0.5, "#C8603C"); g.addColorStop(1, "#8A3621"); x.fillStyle = g; x.beginPath(); x.moveTo(cx - 15, cy); x.lineTo(cx + 15, cy); x.lineTo(cx + 15, cy + 26); x.quadraticCurveTo(cx, cy + 34, cx - 15, cy + 26); x.closePath(); x.fill(); } }, rx, ry);
+const baldosaHidraulica = (rx, ry) => texturaRepetida(256, 256, (x, w) => {
+  x.fillStyle = "#EFE4CC"; x.fillRect(0, 0, w, w);
+  x.fillStyle = "#6B3FA0"; [[0, 0], [w, 0], [0, w], [w, w]].forEach(([cx, cy]) => { x.beginPath(); x.arc(cx, cy, w * 0.26, 0, TAU); x.fill(); });
+  x.fillStyle = "#EFE4CC"; [[0, 0], [w, 0], [0, w], [w, w]].forEach(([cx, cy]) => { x.beginPath(); x.arc(cx, cy, w * 0.14, 0, TAU); x.fill(); });
+  // una onda que cruza la baldosa de lado a lado
+  x.strokeStyle = "#1F6F6B"; x.lineWidth = 12; x.beginPath(); for (let px = 0; px <= w; px += 4) { const y = w / 2 - Math.sin(px / w * TAU) * w * 0.18; px ? x.lineTo(px, y) : x.moveTo(px, y); } x.stroke();
+  x.strokeStyle = "rgba(40,30,20,.35)"; x.lineWidth = 3; x.strokeRect(1.5, 1.5, w - 3, w - 3);
+}, rx, ry);
+const estuco = (rx, ry) => texturaRepetida(256, 256, (x, w) => { x.fillStyle = "#EFE6D2"; x.fillRect(0, 0, w, w); for (let k = 0; k < 900; k++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? "120,100,70" : "255,255,255"},${Math.random() * 0.08})`; x.fillRect(Math.random() * w, Math.random() * w, 3, 3); } }, rx, ry);
+const rejilla = (rx, ry) => texturaRepetida(64, 64, (x, w) => { x.fillStyle = "#1A1F1E"; x.fillRect(0, 0, w, w); x.fillStyle = "#3C4644"; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { x.beginPath(); x.arc(8 + i * 16, 8 + j * 16, 5, 0, TAU); x.fill(); } }, rx, ry);
+const adoquin = (rx, ry) => texturaRepetida(256, 256, (x, w) => {
+  x.fillStyle = "#6E4A36"; x.fillRect(0, 0, w, w);
+  const tonos = ["#B86A4B", "#A65D41", "#C27955", "#9C553C"], l = w / 4, a = w / 8;
+  for (let fy = -1; fy < 9; fy++) for (let fx = -1; fx < 5; fx++) { x.fillStyle = tonos[(fx * 3 + fy * 5 + 16) % 4]; x.fillRect(fx * l + (fy % 2) * a + 2, fy * a + 2, l - 4, a - 4); }
+}, rx, ry);
+// los caminos de adoquín con su bordillo: siguen el terreno, para que nada quede suelto sobre el pasto
+let TEX_CAMINO = null;
+function camino(puntos, ancho = 2.2) {
+  if (!TEX_CAMINO) TEX_CAMINO = adoquin(1, 1);
+  const g = new THREE.Group(); mundo.escena.add(g);
+  const borde = new THREE.MeshStandardMaterial({ color: "#D8D0C0", roughness: 0.85 });
+  for (let k = 0; k < puntos.length - 1; k++) {
+    const [ax, az] = puntos[k], [bx, bz] = puntos[k + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(2, Math.ceil(L / 0.6));
+    const ux = (bx - ax) / L, uz = (bz - az) / L, px = -uz, pz = ux;   // a lo largo y de lado
+    const tira = (desde, hasta, alto) => {
+      const pos = [], uv = [], idx = [];
+      for (let i = 0; i <= n; i++) for (let j = 0; j <= 1; j++) {
+        const t = i / n, s = desde + (hasta - desde) * j, x = ax + ux * L * t + px * s, z = az + uz * L * t + pz * s;
+        pos.push(x, mundo.alturaLocal(x, z) + alto, z); uv.push(s / 1.6, L * t / 1.6);
+      }
+      for (let i = 0; i < n; i++) { const a = i * 2, b = a + 1, c = a + 2, d = a + 3; idx.push(a, b, c, b, d, c); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+      return geo;
+    };
+    const suelo = new THREE.Mesh(tira(-ancho / 2, ancho / 2, 0.05), new THREE.MeshStandardMaterial({ map: TEX_CAMINO, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 }));
+    suelo.receiveShadow = true; g.add(suelo);
+    [-1, 1].forEach(lado => { const b = new THREE.Mesh(tira(lado * ancho / 2 - (lado > 0 ? 0.14 : 0), lado * ancho / 2 + (lado < 0 ? 0.14 : 0), 0.09), borde); b.receiveShadow = true; g.add(b); });
+  }
+  return g;
+}
+function nivelarTerreno(cx, cz, ancho, fondo) {
+  const m = []; for (const fx of [-0.5, -0.25, 0, 0.25, 0.5]) for (const fz of [-0.5, -0.25, 0, 0.25, 0.5]) m.push(mundo.alturaLocal(cx + fx * ancho, cz + fz * fondo));
+  const y = Math.max(...m) + 0.12; return { y, caida: y - Math.min(...m) + 0.3 };
+}
+function farol(g, x, y, z, alto = 2.8) {
+  const negro = matDe("#23272F", { roughness: 0.5 });
+  tubo(g, negro, 0.06, alto, x, y, z);
+  pieza(g, compartida("baseF", () => new THREE.CylinderGeometry(0.15, 0.19, 0.32, 8)), negro, 1, 1, 1, x, y + 0.16, z);
+  pieza(g, compartida("vidrioF", () => new THREE.CylinderGeometry(0.14, 0.1, 0.34, 6)), matDe("#FFE7A8", { emissive: "#FFD27A", emissiveIntensity: 0.9 }), 1, 1, 1, x, y + alto + 0.14, z);
+  pieza(g, compartida("tapaF", () => new THREE.ConeGeometry(0.2, 0.2, 6)), negro, 1, 1, 1, x, y + alto + 0.4, z);
+}
+function banca(g, x, y, z, giro) {
+  const b = new THREE.Group(); b.position.set(x, y, z); b.rotation.y = giro; g.add(b);
+  const madera = matDe("#8A5A32", { roughness: 0.75 }), hierro = matDe("#2E3036", { roughness: 0.45, metalness: 0.3 });
+  for (let k = 0; k < 4; k++) bloque(b, madera, 1.6, 0.04, 0.09, 0, 0.45, -0.16 + k * 0.11);
+  for (let k = 0; k < 3; k++) bloque(b, madera, 1.6, 0.09, 0.03, 0, 0.62 + k * 0.12, -0.25);
+  [-0.65, 0.65].forEach(px => { bloque(b, hierro, 0.05, 0.45, 0.05, px, 0.225, 0.12); bloque(b, hierro, 0.05, 0.85, 0.05, px, 0.42, -0.24); });
+}
+let TEX_VUELTIAO = null;
+function sombrero() {
+  if (!TEX_VUELTIAO) TEX_VUELTIAO = texturaLetrero(256, 256, (x, w) => { x.fillStyle = "#EDE2C6"; x.fillRect(0, 0, w, w); for (let r = w / 2; r > 8; r -= 9) { x.strokeStyle = (r / 9 | 0) % 2 ? "#1E1A17" : "#EDE2C6"; x.lineWidth = 5; x.beginPath(); x.arc(w / 2, w / 2, r, 0, TAU); x.stroke(); } });
+  const s = new THREE.Group(), m = matDe("#EDE2C6", { map: TEX_VUELTIAO, roughness: 0.9 });
+  s.add(new THREE.Mesh(compartida("ala", () => new THREE.CylinderGeometry(0.27, 0.27, 0.012, 32)), m));
+  const copa = new THREE.Mesh(compartida("copa", () => new THREE.CylinderGeometry(0.1, 0.12, 0.13, 20)), m); copa.position.y = 0.07; s.add(copa);
+  return s;
+}
+function banderines(g, a, b, colores = ["#6B3FA0", "#D9701A", "#1F8A8A", "#F2B705", "#B5532A"]) {
+  vara(g, matDe("#3A2A1C"), 0.012, a, b); const L = a.distanceTo(b), k = Math.floor(L / 0.45);
+  const geo = compartida("banderin", () => new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-0.14, 0), new THREE.Vector2(0.14, 0), new THREE.Vector2(0, -0.3)])));
+  for (let i = 1; i < k; i++) { const t = i / k, p = a.clone().lerp(b, t); p.y -= Math.sin(t * Math.PI) * 0.35; const m = new THREE.Mesh(geo, matDe(colores[i % colores.length], { side: THREE.DoubleSide })); m.position.copy(p); m.lookAt(p.x + (b.z - a.z), p.y, p.z - (b.x - a.x)); g.add(m); }
+}
+// columna torneada, como las de los kioscos de retreta
+const geoColumna = () => compartida("columna", () => new THREE.LatheGeometry([[0.13, 0], [0.13, 0.12], [0.09, 0.18], [0.08, 0.5], [0.1, 0.62], [0.07, 0.8], [0.07, 1.8], [0.1, 1.92], [0.08, 2.02], [0.13, 2.1], [0.13, 2.2]].map(([r, y]) => new THREE.Vector2(r, y)), 14));
+
+/* ---------- el osciloscopio gigante ---------- */
+let PERILLA_A = null, PERILLA_F = null, TECLAS = [];
+const ANCHO_OSC = 6.2, ALTO_OSC = 3.5;
+function crearOsciloscopio() {
+  // la tarima redonda de tablas, con su escalón
+  const base = new THREE.Group(); base.position.set(OSC.x, PISO, OSC.z); mundo.escena.add(base);
+  pieza(base, new THREE.CylinderGeometry(3.5, 3.6, 0.32, 48), [material({ color: "#7A5230" }), material({ color: "#ffffff", map: tablas(7, 7), roughness: 0.8 }), material({ color: "#7A5230" })], 1, 1, 1, 0, 0.16, 0);
+  pieza(base, new THREE.TorusGeometry(3.5, 0.05, 6, 64), matDe("#E8C547", { metalness: 0.5, roughness: 0.35 }), 1, 1, 1, 0, 0.33, 0).rotation.x = Math.PI / 2;
+  const g = new THREE.Group(); g.position.set(OSC.x, PISO + 0.32, OSC.z); mundo.escena.add(g);
+  const carcasa = matDe("#2F4A44", { roughness: 0.45, metalness: 0.35 }), oscuro = matDe("#1A2422", { roughness: 0.5 }), cromo = matDe("#C9CED4", { metalness: 0.8, roughness: 0.25 });
+  // patas y cuerpo del aparato, con sus esquinas reforzadas
+  [-1, 1].forEach(s => { bloque(g, oscuro, 0.3, 0.9, 0.9, s * (ANCHO_OSC / 2 - 0.4), 0.45, 0); bloque(g, cromo, 0.34, 0.06, 0.94, s * (ANCHO_OSC / 2 - 0.4), 0.92, 0); });
+  const yC = 0.95 + ALTO_OSC / 2;
+  bloque(g, carcasa, ANCHO_OSC, ALTO_OSC, 1.0, 0, yC, 0);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => bloque(g, cromo, 0.16, 0.16, 1.04, sx * (ANCHO_OSC / 2 - 0.06), yC + sy * (ALTO_OSC / 2 - 0.06), 0));
+  // la pantalla de fósforo verde, hundida en su marco
+  texPantalla = new THREE.CanvasTexture(lienzoPantalla); texPantalla.colorSpace = THREE.SRGBColorSpace; texPantalla.anisotropy = 8;
+  const W = 4.2, H = W * 560 / 1024, xP = -0.65, yP = yC + 0.25;
+  bloque(g, oscuro, W + 0.36, H + 0.36, 0.1, xP, yP, 0.5);
+  const pantalla = new THREE.Mesh(new THREE.PlaneGeometry(W, H), propio(new THREE.MeshBasicMaterial({ map: texPantalla, toneMapped: false })));
+  pantalla.position.set(xP, yP, 0.56); g.add(pantalla);
+  const vidrio = new THREE.Mesh(new THREE.PlaneGeometry(W, H), propio(new THREE.MeshPhysicalMaterial({ color: "#ffffff", transparent: true, opacity: 0.08, roughness: 0.05, clearcoat: 1 }))); vidrio.position.set(xP, yP, 0.57); g.add(vidrio);
+  // las dos perillas grandes, con su escala grabada
+  const xK = ANCHO_OSC / 2 - 0.68;
+  const texEscala = (titulo, min, max) => texturaLetrero(256, 256, (x, w) => {
+    x.fillStyle = "#2F4A44"; x.fillRect(0, 0, w, w); x.strokeStyle = "#E9F5EE"; x.fillStyle = "#E9F5EE"; x.textAlign = "center"; x.textBaseline = "middle";
+    for (let k = 0; k <= 10; k++) { const a = (-135 + k * 27) * Math.PI / 180 - Math.PI / 2; x.lineWidth = k % 5 ? 3 : 6; x.beginPath(); x.moveTo(w / 2 + Math.cos(a) * 92, w / 2 + Math.sin(a) * 92); x.lineTo(w / 2 + Math.cos(a) * (k % 5 ? 108 : 116), w / 2 + Math.sin(a) * (k % 5 ? 108 : 116)); x.stroke(); }
+    x.font = "700 30px 'Segoe UI', Arial"; x.fillText(min, w * 0.22, w * 0.86); x.fillText(max, w * 0.78, w * 0.86); x.font = "800 40px Georgia, serif"; x.fillText(titulo, w / 2, w * 0.9);
+  });
+  const perilla = (y, titulo, min, max) => {
+    const placa = new THREE.Mesh(compartida("placaK", () => new THREE.PlaneGeometry(1.05, 1.05)), propio(new THREE.MeshStandardMaterial({ map: texEscala(titulo, min, max), roughness: 0.6 }))); placa.position.set(xK, y, 0.505); g.add(placa);
+    const k = new THREE.Group(); k.position.set(xK, y, 0.5); g.add(k);
+    const cuerpo = new THREE.Mesh(compartida("perilla", () => new THREE.CylinderGeometry(0.3, 0.34, 0.22, 32)), matDe("#151817", { roughness: 0.4 })); cuerpo.rotation.x = Math.PI / 2; cuerpo.position.z = 0.11; k.add(cuerpo);
+    const tapa = new THREE.Mesh(compartida("tapaK", () => new THREE.CylinderGeometry(0.22, 0.22, 0.02, 32)), cromo); tapa.rotation.x = Math.PI / 2; tapa.position.z = 0.23; k.add(tapa);
+    bloque(k, matDe("#F2B705", { emissive: "#F2B705", emissiveIntensity: 0.5 }), 0.05, 0.24, 0.03, 0, 0.14, 0.245);
+    return k;
+  };
+  PERILLA_A = perilla(yC + 1.0, "A", "0,2", "1"); PERILLA_F = perilla(yC - 0.25, "f", "220", "530");
+  // la rejilla del parlante
+  bloque(g, propio(new THREE.MeshStandardMaterial({ map: rejilla(5, 3), roughness: 0.7 })), 1.05, 0.62, 0.04, xK, yC - 1.22, 0.51);
+  // las teclas de las notas, bajo la pantalla: se encienden cuando la frecuencia coincide
+  TECLAS = NOTAS.map(([n, v], i) => {
+    const x = xP - W / 2 + 0.26 + i * (W - 0.52) / 7, mat = material({ color: "#E9F5EE", emissive: "#F7D774", emissiveIntensity: 0, roughness: 0.5 });
+    const tecla = bloque(g, mat, 0.42, 0.24, 0.1, x, yP - H / 2 - 0.36, 0.52);
+    const tx = texturaLetrero(128, 64, (c, w, h) => { c.fillStyle = "#2F4A44"; c.fillRect(0, 0, w, h); c.fillStyle = "#E9F5EE"; c.font = "700 26px 'Segoe UI', Arial"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(n === "Do agudo" ? "Do'" : n, w / 2, h / 2); });
+    const lab = new THREE.Mesh(compartida("labTecla", () => new THREE.PlaneGeometry(0.42, 0.21)), propio(new THREE.MeshBasicMaterial({ map: tx }))); lab.position.set(x, yP - H / 2 - 0.66, 0.505); g.add(lab);
+    return { tecla, mat, f: v };
+  });
+  // el letrero de arriba y los cables que bajan a la tarima
+  const texT = texturaLetrero(1024, 160, (x, w, h) => { x.fillStyle = "#1A2422"; x.fillRect(0, 0, w, h); x.fillStyle = "#9CFFC4"; x.font = "700 64px 'Courier New', monospace"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("OSCILOSCOPIO", w * 0.3, h / 2); x.fillStyle = "#F7D774"; x.font = "700 54px Georgia, serif"; x.fillText("y = A · sen(2πft)", w * 0.73, h / 2); });
+  const letrero = new THREE.Mesh(new THREE.PlaneGeometry(ANCHO_OSC - 0.4, 0.42), propio(new THREE.MeshBasicMaterial({ map: texT, toneMapped: false }))); letrero.position.set(0, yC + ALTO_OSC / 2 + 0.3, 0.2); g.add(letrero);
+  [-1, 1].forEach(s => vara(g, cromo, 0.03, new THREE.Vector3(s * 2.6, yC + ALTO_OSC / 2, 0.2), new THREE.Vector3(s * 2.6, yC + ALTO_OSC / 2 + 0.52, 0.2)));
+  const cable = new THREE.CatmullRomCurve3([new THREE.Vector3(-ANCHO_OSC / 2 + 0.1, 1.2, -0.3), new THREE.Vector3(-ANCHO_OSC / 2 - 0.4, 0.4, -0.6), new THREE.Vector3(-ANCHO_OSC / 2 - 0.2, 0.02, -1.4), new THREE.Vector3(-1.2, 0.02, -2.6)]);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(cable, 30, 0.04, 6), matDe("#151817")));
+  const caja2 = bloque(g, matDe("#3B3F3E"), 0.5, 0.36, 0.4, -1.2, 0.18, -2.7);
+  bloque(g, matDe("#7CFF4F", { emissive: "#7CFF4F", emissiveIntensity: 0.9 }), 0.06, 0.06, 0.02, -1.05, 0.26, -2.49);
+  // la parte de atrás del aparato: rejillas de ventilación, tornillos y su placa
+  [-1.6, 0, 1.6].forEach(px => bloque(g, propio(new THREE.MeshStandardMaterial({ map: rejilla(3, 2), roughness: 0.7 })), 1.2, 0.8, 0.04, px, yC + 0.6, -0.51));
+  [[-2.9, 1], [2.9, 1], [-2.9, -1], [2.9, -1]].forEach(([px, sy]) => pieza(g, compartida("tornillo", () => new THREE.CylinderGeometry(0.05, 0.05, 0.03, 10)), cromo, 1, 1, 1, px, yC + sy * 1.5, -0.51).rotation.x = Math.PI / 2);
+  const texAtras = texturaLetrero(512, 160, (x, w, h) => { x.fillStyle = "#C9CED4"; x.fillRect(0, 0, w, h); x.fillStyle = "#1A2422"; x.font = "700 40px 'Courier New', monospace"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("LIVIMA · 10°", w / 2, 52); x.font = "600 30px 'Courier New', monospace"; x.fillText("220 Hz a 530 Hz", w / 2, 112); });
+  const placaAtras = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.44), propio(new THREE.MeshStandardMaterial({ map: texAtras, metalness: 0.4, roughness: 0.4 }))); placaAtras.position.set(0, yC - 0.9, -0.52); placaAtras.rotation.y = Math.PI; g.add(placaAtras);
+  obstaculos.push({ x: OSC.x, z: OSC.z, ancho: ANCHO_OSC + 0.2, fondo: 1.3 });
+  moverPerillas();
+}
+function moverPerillas() {
+  if (!PERILLA_A) return;
+  PERILLA_A.rotation.z = -((A - 0.2) / 0.8 * 270 - 135) * Math.PI / 180;
+  PERILLA_F.rotation.z = -((f - 220) / 310 * 270 - 135) * Math.PI / 180;
+  const n = modo === "explorar" ? notaCercana(f) : null;
+  TECLAS.forEach(t => { t.mat.emissiveIntensity = n !== null && frecDe(n) === t.f ? 0.9 : 0; });
+}
+
+/* ---------- la tarima costeña: flauta de millo y acordeón ---------- */
+let FOCO_FLAUTA = null, FOCO_ACORDEON = null, TARIMA_G = null;
+function crearTarima() {
+  const W = 6.0, D = 4.2, ALTO = 0.6;
+  const nv = nivelarTerreno(TARIMA.x, TARIMA.z, W + 1, D + 1); TARIMA_Y = nv.y + ALTO;
+  const g = TARIMA_G = new THREE.Group(); g.position.set(TARIMA.x, nv.y, TARIMA.z); g.rotation.y = Math.PI / 2; mundo.escena.add(g);   // el frente (+z local) mira hacia la plaza (+x)
+  const alto = ALTO + nv.caida;
+  const muroL = material({ color: "#C9876A", map: ladrillo(W / 2, alto), roughness: 0.9 }), muroF = material({ color: "#C9876A", map: ladrillo(D / 2, alto), roughness: 0.9 });
+  const plataforma = new THREE.Mesh(new THREE.BoxGeometry(W, alto, D), [muroF, muroF, material({ color: "#ffffff", map: tablas(W, D / 1.2), roughness: 0.8 }), material({ color: "#6E5A48" }), muroL, muroL]);
+  plataforma.position.y = ALTO - alto / 2; plataforma.receiveShadow = true; g.add(plataforma);
+  const filo = matDe("#E9E1CF", { roughness: 0.7 });
+  [[W + 0.12, 0.14, 0, D / 2], [W + 0.12, 0.14, 0, -D / 2], [0.14, D + 0.12, W / 2, 0], [0.14, D + 0.12, -W / 2, 0]].forEach(([sx, sz, px, pz]) => bloque(g, filo, sx, 0.05, sz, px, ALTO + 0.01, pz));
+  // escalones al frente
+  [0, 1].forEach(k => bloque(g, matDe("#D8D0C0", { roughness: 0.85 }), 1.6, ALTO * (1 - k * 0.5) - 0.02, 0.35, 0, (ALTO * (1 - k * 0.5)) / 2, D / 2 + 0.17 + k * 0.35));
+  // cuatro columnas torneadas y el techo de teja a cuatro aguas
+  const blanco = matDe("#F4EFE4", { roughness: 0.6 });
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const c = new THREE.Mesh(geoColumna(), blanco); c.position.set(sx * (W / 2 - 0.25), ALTO, sz * (D / 2 - 0.25)); c.scale.y = 1.25; c.castShadow = true; g.add(c); });
+  const yT = ALTO + 2.75;
+  bloque(g, matDe("#7A5230"), W + 0.2, 0.18, D + 0.2, 0, yT, 0);
+  const techo = new THREE.Mesh(new THREE.ConeGeometry(Math.hypot(W, D) / 2 + 0.6, 1.3, 4, 1, true), propio(new THREE.MeshStandardMaterial({ color: "#ffffff", map: teja(6, 3), roughness: 0.8, side: THREE.DoubleSide })));
+  techo.rotation.y = Math.PI / 4; techo.scale.set(W / D, 1, 1); techo.position.y = yT + 0.74; techo.castShadow = true; g.add(techo);
+  // el telón morado al fondo, con la pantalla del timbre
+  const telon = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.5, 2.6, 24, 1), material({ color: "#5B2E8C", roughness: 0.9, side: THREE.DoubleSide }));
+  { const p = telon.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 7) * 0.06); telon.geometry.computeVertexNormals(); }
+  telon.position.set(0, ALTO + 1.35, -D / 2 + 0.3); g.add(telon);
+  texTimbre = new THREE.CanvasTexture(lienzoTimbre); texTimbre.colorSpace = THREE.SRGBColorSpace;
+  bloque(g, matDe("#1A2422"), 2.3, 1.3, 0.08, 0, ALTO + 1.7, -D / 2 + 0.42);
+  const pant = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.1 * 400 / 768), propio(new THREE.MeshBasicMaterial({ map: texTimbre, toneMapped: false }))); pant.position.set(0, ALTO + 1.7, -D / 2 + 0.47); g.add(pant);
+  // la flauta de millo: caña con sus huecos y su cordón, en un soporte
+  const fl = new THREE.Group(); fl.position.set(-1.5, ALTO, 0.2); g.add(fl);
+  tubo(fl, matDe("#5A3E2B"), 0.03, 1.0, 0, 0, 0); pieza(fl, compartida("baseSop", () => new THREE.CylinderGeometry(0.22, 0.26, 0.06, 16)), matDe("#5A3E2B"), 1, 1, 1, 0, 0.03, 0);
+  const cana = new THREE.Group(); cana.position.set(0, 1.12, 0); cana.rotation.z = Math.PI / 2 - 0.25; fl.add(cana);
+  pieza(cana, cilindro(), matDe("#D7B56D", { roughness: 0.55 }), 0.045, 1.25, 0.045, 0, 0, 0);
+  [-0.35, -0.2, -0.05, 0.1].forEach(y => pieza(cana, compartida("hueco", () => new THREE.SphereGeometry(0.018, 8, 6)), matDe("#2A1E12"), 1, 1, 0.5, 0.044, y, 0));
+  pieza(cana, cilindro(), matDe("#B5532A"), 0.047, 0.05, 0.047, 0, 0.5, 0); pieza(cana, cilindro(), matDe("#B5532A"), 0.047, 0.05, 0.047, 0, -0.55, 0);
+  const borla = vara(cana, matDe("#C0392B"), 0.012, new THREE.Vector3(0, 0.5, 0.05), new THREE.Vector3(0.25, 0.45, 0.12));
+  // el acordeón: dos cajas, el fuelle plegado y los botones
+  const ac = new THREE.Group(); ac.position.set(1.4, ALTO, 0.2); g.add(ac);
+  const silla = matDe("#7A5230", { roughness: 0.75 });
+  bloque(ac, silla, 0.5, 0.05, 0.5, 0, 0.5, 0); [[-0.21, -0.21], [0.21, -0.21], [-0.21, 0.21], [0.21, 0.21]].forEach(([px, pz]) => bloque(ac, silla, 0.05, 0.5, 0.05, px, 0.25, pz)); bloque(ac, silla, 0.5, 0.5, 0.05, 0, 0.78, -0.22);
+  const acord = new THREE.Group(); acord.position.set(0, 0.86, 0.02); acord.scale.setScalar(1.5); ac.add(acord);
+  const rojo = matDe("#B3261E", { roughness: 0.3, metalness: 0.1 }), nacar = matDe("#F4EEDF", { roughness: 0.3 });
+  bloque(acord, rojo, 0.1, 0.36, 0.2, -0.2, 0, 0); bloque(acord, rojo, 0.1, 0.36, 0.2, 0.2, 0, 0);
+  for (let k = 0; k < 9; k++) bloque(acord, matDe(k % 2 ? "#1E1A17" : "#E8C547"), 0.032, 0.34, 0.19, -0.13 + k * 0.033, 0, 0);
+  for (let k = 0; k < 8; k++) bloque(acord, k % 3 === 1 ? matDe("#1E1A17") : nacar, 0.012, 0.03, 0.05, 0.255, 0.13 - k * 0.036, 0.04);
+  for (let k = 0; k < 12; k++) pieza(acord, compartida("boton", () => new THREE.CylinderGeometry(0.012, 0.012, 0.01, 8)), nacar, 1, 1, 1, -0.255, 0.12 - (k % 6) * 0.045, -0.04 + Math.floor(k / 6) * 0.06).rotation.z = Math.PI / 2;
+  // los focos: un cono de luz sobre el instrumento que suena
+  const foco = x => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.8, 2.6, 24, 1, true), propio(new THREE.MeshBasicMaterial({ color: "#FFF1B8", transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }))); m.position.set(x, ALTO + 1.3, 0.2); g.add(m); return m; };
+  FOCO_FLAUTA = foco(-1.5); FOCO_ACORDEON = foco(1.4);
+  // banderines y un sombrero vueltiao colgado de una columna
+  banderines(g, new THREE.Vector3(-W / 2 + 0.25, yT - 0.1, D / 2 - 0.25), new THREE.Vector3(W / 2 - 0.25, yT - 0.1, D / 2 - 0.25));
+  const s = sombrero(); s.position.set(W / 2 - 0.25, ALTO + 1.6, D / 2 - 0.05); s.rotation.x = Math.PI / 2 - 0.2; g.add(s);
+  // el letrero de la tarima
+  const tex = texturaLetrero(1024, 240, (x, w, h) => { x.fillStyle = "#FBF6EA"; x.fillRect(0, 0, w, h); x.fillStyle = MORADO; x.fillRect(0, 0, w, 70); x.fillStyle = "#fff"; x.font = "700 46px Georgia, serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("Tarima costeña: el timbre", w / 2, 38); x.fillStyle = NAVY; x.font = "600 40px 'Segoe UI', Arial"; x.fillText("la misma nota, otro dibujo", w / 2, 130); x.fillStyle = MORADO_HONDO; x.font = "italic 600 34px Georgia, serif"; x.fillText("f, 2f y 3f sonando juntas", w / 2, 192); });
+  const lt = new THREE.Group(); lt.position.set(W / 2 + 0.9, ALTO - nv.caida * 0 - 0.6, D / 2 + 0.9); lt.rotation.y = -0.5; g.add(lt);
+  [-1.15, 1.15].forEach(px => tubo(lt, matDe("#5A3E2B"), 0.06, 2.1, px, 0, 0));
+  bloque(lt, luz(tex, 0.2), 2.6, 0.61, 0.05, 0, 1.75, 0.03);
+  farol(mundo.escena, TARIMA.x + 3.6, mundo.alturaLocal(TARIMA.x + 3.6, TARIMA.z + 3.6), TARIMA.z + 3.6);
+  farol(mundo.escena, TARIMA.x + 3.6, mundo.alturaLocal(TARIMA.x + 3.6, TARIMA.z - 3.6), TARIMA.z - 3.6);
+  obstaculos.push({ x: TARIMA.x - 0.3, z: TARIMA.z, ancho: D - 0.6, fondo: W });
+  encenderInstrumento();
+}
+function encenderInstrumento() { if (!FOCO_FLAUTA) return; FOCO_FLAUTA.material.opacity = instrumento === "flauta" ? 0.16 : 0; FOCO_ACORDEON.material.opacity = instrumento === "acordeon" ? 0.16 : 0; }
+
+/* ---------- el muro-pentagrama ---------- */
+let LIENZO_MURO = null;
+const ANCHO_MURO = 10, ALTO_MURO = 3.2;
+function crearMuro() {
+  const nv = nivelarTerreno(MURO.x, MURO.z, 4, ANCHO_MURO + 2); MURO_Y = nv.y;
+  // la plazoleta de baldosa hidráulica frente al muro
+  const piso = new THREE.Mesh(new THREE.BoxGeometry(4.2, nv.caida, ANCHO_MURO + 1.6), [material({ color: "#8C7A66" }), material({ color: "#8C7A66" }), material({ color: "#ffffff", map: baldosaHidraulica(4, 11), roughness: 0.6 }), material({ color: "#6E5A48" }), material({ color: "#8C7A66" }), material({ color: "#8C7A66" })]);
+  piso.position.set(MURO.x - 0.6, MURO_Y - nv.caida / 2, MURO.z); piso.receiveShadow = true; mundo.escena.add(piso);
+  const g = new THREE.Group(); g.position.set(MURO.x + 1.2, MURO_Y, MURO.z); g.rotation.y = -Math.PI / 2; mundo.escena.add(g);   // el frente (+z local) mira hacia la plaza (-x)
+  // el muro: zócalo de ladrillo, estuco y su remate de teja
+  bloque(g, material({ color: "#C9876A", map: ladrillo(ANCHO_MURO / 2, 0.5), roughness: 0.9 }), ANCHO_MURO + 0.3, 0.5, 0.4, 0, 0.25, 0);
+  bloque(g, material({ color: "#ffffff", map: estuco(ANCHO_MURO / 3, 1), roughness: 0.95 }), ANCHO_MURO, ALTO_MURO, 0.3, 0, 0.5 + ALTO_MURO / 2, 0);
+  bloque(g, matDe("#E9E1CF", { roughness: 0.7 }), ANCHO_MURO + 0.4, 0.14, 0.42, 0, 0.5 + ALTO_MURO + 0.07, 0);
+  const remate = new THREE.Mesh(new THREE.BoxGeometry(ANCHO_MURO + 0.6, 0.12, 0.7), material({ color: "#ffffff", map: teja(ANCHO_MURO / 1.5, 1), roughness: 0.8 })); remate.position.set(0, 0.5 + ALTO_MURO + 0.22, 0); g.add(remate);
+  [-1, 1].forEach(s => { bloque(g, matDe("#F4EFE4"), 0.5, ALTO_MURO + 0.7, 0.5, s * (ANCHO_MURO / 2 + 0.1), (ALTO_MURO + 0.7) / 2, 0); pieza(g, compartida("bolaMuro", () => new THREE.SphereGeometry(0.2, 14, 10)), matDe("#E9E1CF"), 1, 1, 1, s * (ANCHO_MURO / 2 + 0.1), ALTO_MURO + 0.9, 0); });
+  // el lienzo con el pentagrama y las ondas del nombre, en un marco de madera
+  texMuro = new THREE.CanvasTexture(lienzoMuro); texMuro.colorSpace = THREE.SRGBColorSpace; texMuro.anisotropy = 8;
+  const W = ANCHO_MURO - 0.6, H = W * 540 / 2048;
+  bloque(g, matDe("#7A5230"), W + 0.2, H + 0.2, 0.06, 0, 0.5 + ALTO_MURO / 2, 0.17);
+  LIENZO_MURO = new THREE.Mesh(new THREE.PlaneGeometry(W, H), propio(new THREE.MeshStandardMaterial({ map: texMuro, roughness: 0.85, emissive: "#ffffff", emissiveMap: texMuro, emissiveIntensity: 0.18 })));
+  LIENZO_MURO.position.set(0, 0.5 + ALTO_MURO / 2, 0.205); g.add(LIENZO_MURO);
+  // las bancas, las materas y los faroles de la plazoleta
+  banca(mundo.escena, MURO.x - 2.2, MURO_Y, MURO.z - 2.8, -Math.PI / 2); banca(mundo.escena, MURO.x - 2.2, MURO_Y, MURO.z + 2.8, -Math.PI / 2);
+  [[MURO.z - ANCHO_MURO / 2 - 0.3], [MURO.z + ANCHO_MURO / 2 + 0.3]].forEach(([z]) => farol(mundo.escena, MURO.x - 2.3, MURO_Y, z));
+  [-1.2, 1.2].forEach(dz => { const m = new THREE.Group(); m.position.set(MURO.x + 0.6, MURO_Y, MURO.z + dz * 4.6); mundo.escena.add(m); pieza(m, compartida("matera", () => new THREE.CylinderGeometry(0.3, 0.22, 0.45, 14)), matDe("#B5532A"), 1, 1, 1, 0, 0.22, 0); pieza(m, compartida("arbusto", () => new THREE.IcosahedronGeometry(0.38, 1)), matDe("#3F7A2E", { roughness: 0.9 }), 1, 0.8, 1, 0, 0.68, 0); });
+  obstaculos.push({ x: MURO.x + 1.2, z: MURO.z, ancho: 0.7, fondo: ANCHO_MURO + 1 });
+  pintarMuro();
+}
+
+/* ---------- tocar el muro cambia el color de la onda de esa letra ---------- */
+const rayo = new THREE.Raycaster(), punto = new THREE.Vector2();
+let tocado = null;
+function tocarEnElMundo(e) {
+  if (vista !== "muro" || !mundo || !LIENZO_MURO) return;
+  const r = $("mundo").getBoundingClientRect(); punto.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  rayo.setFromCamera(punto, mundo.camara);
+  const h = rayo.intersectObject(LIENZO_MURO, false)[0];
+  if (!h || !h.uv) return;
+  const fr = franjas.find(s => h.uv.x >= s.x0 && h.uv.x <= s.x1); if (fr) cambiarColor(fr.i);
+}
+$("mundo").addEventListener("pointerdown", e => { tocado = { x: e.clientX, y: e.clientY }; });
+$("mundo").addEventListener("pointerup", e => { if (tocado && Math.hypot(e.clientX - tocado.x, e.clientY - tocado.y) < 8) tocarEnElMundo(e); tocado = null; });
+
+function construirEstacion() {
+  pisoDeParada(mundo, { radio: 6, color: MORADO_CLARO, tinta: MORADO_HONDO, huecos: [[150, 210], [330, 52]] });
+  // primero los pisos: la plazoleta de adoquín de la tarima y el camino hacia el muro
+  camino([[-4.8, 1.2], [-16.2, 1.2]], 7.8); camino([[4.6, 4.2], [7.6, 7.4], [10.6, 8.6]], 2.2);
+  crearOsciloscopio(); crearTarima(); crearMuro();
+  portal = crearPortal(mundo, { x: PORTAL.x, z: PORTAL.z, giro: Math.atan2(-PORTAL.x, -PORTAL.z), color: MORADO_CLARO });
+  totemDeParada(mundo, { x: 4.6, z: 7.6, giro: -0.45, grado: "10°", parada: 3, nombre: ["El Constructor", "de Ondas"], lema: ["La música", "también se dibuja"],
+    frase: ["T = 1 ÷ f"], acento: MORADO_CLARO, hondo: MORADO_HONDO });
+  rincon = crearRincon(mundo, OPCIONES_RINCON);
+  LUGARES.push(...rincon.lugares);
+  guias = personajes(mundo);
+  R_ARTE = guias.crearPersonaje("arte"); R_ARTE.raiz.visible = false;
+  let acumulado = 0;
+  mundo.alAnimar.push((tiempo, dt) => {
+    if (!recorrido || !recorrido.activo) guias.animarPersonaje(R_ARTE, tiempo, dt, 0);
+    seguirReproduccion();
+    // las pantallas corren su onda unas 15 veces por segundo, solo cuando se están mirando
+    acumulado += dt; if (acumulado < 1 / 15) return; acumulado = 0; faseAnim -= 0.6;
+    if (vista === "osc") pintarPantalla(); else if (vista === "tarima") pintarTimbre();
+  });
+}
+
+/* ---------- el atril de la guía: 3d/rincon.js y el portal del juego ---------- */
+function figuraDelAtril(x, cx, cy) {
+  x.strokeStyle = "#6B3FA0"; x.lineWidth = 9; x.beginPath();
+  for (let px = -140; px <= 140; px += 4) { const y = cy - Math.sin(px / 280 * TAU * 2) * 70; px === -140 ? x.moveTo(cx + px, y) : x.lineTo(cx + px, y); } x.stroke();
+  x.strokeStyle = "#1B3A6B"; x.lineWidth = 3; x.beginPath(); x.moveTo(cx - 150, cy); x.lineTo(cx + 150, cy); x.stroke();
+  x.fillStyle = "#1B3A6B"; x.font = "italic 700 34px Georgia, serif"; x.textAlign = "center"; x.fillText("y = A · sen(2πft)", cx, cy + 140);
+}
+const OPCIONES_RINCON = {
+  juego: { ...JUEGO, titulo: "El afinador de la plaza", destino: DESTINO_JUEGO, tarjeta: "tu tarjeta" },
+  guia: { ...ATRIL, destino: DESTINO_GUIA, grado: "10°", nombre: "El Constructor de Ondas", acento: MORADO, hondo: MORADO_HONDO, dibujo: figuraDelAtril },
+  vistas: { mostrar: v => mostrarPanel(v), recorrer: inicio => irARecorrido(inicio), avisar: texto => avisar(texto), ocultarGlobo: () => { $("globo").hidden = true; }, cruzar: (destino, opciones) => cruzarPortal(destino, opciones) }
+};
+
+/* ---------- las vistas de la estación ---------- */
+let vista = "llegada";
+function mostrarPanel(nueva) {
+  vista = nueva;
+  if (recorrido && nueva !== "recorrido") recorrido.desactivar();
+  if (R_ARTE && nueva !== "recorrido") R_ARTE.raiz.visible = false;
+  $("panelOsc").hidden = nueva !== "osc"; $("panelTarima").hidden = nueva !== "tarima"; $("panelMuro").hidden = nueva !== "muro"; $("panelRecorrido").hidden = nueva !== "recorrido";
+  if (rincon) rincon.mostrar(nueva);
+  latir();
+}
+function encuadrar(panelId, centro, tam, direccion, ms = 900) {
+  const panel = $(panelId).getBoundingClientRect(), arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 6;
+  const libre = panelAlLado() ? { x0: 0, x1: Math.max(innerWidth * 0.3, panel.left - 12), y0: arriba, y1: innerHeight } : { x0: 0, x1: innerWidth, y0: arriba, y1: Math.max(arriba + innerHeight * 0.22, panel.top - 8) };
+  const tanMedio = Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)), aspecto = innerWidth / innerHeight;
+  const fraccionAncho = (libre.x1 - libre.x0) / innerWidth, fraccionAlto = (libre.y1 - libre.y0) / innerHeight, [tamAncho, tamAlto] = tam;
+  const distancia = Math.max(1.2, tamAlto / (fraccionAlto * 2 * tanMedio), tamAncho / (fraccionAncho * 2 * tanMedio * aspecto));
+  const nx = ((libre.x0 + libre.x1) / innerWidth) - 1, ny = 1 - ((libre.y0 + libre.y1) / innerHeight);
+  const mitadAlto = distancia * tanMedio, mitadAncho = mitadAlto * aspecto, d = direccion.clone().normalize();
+  const arribaPantalla = Math.abs(d.y) > 0.99 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
+  const derecha = new THREE.Vector3().crossVectors(arribaPantalla, d).normalize(), sube = new THREE.Vector3().crossVectors(d, derecha).normalize();
+  const mira = centro.clone().add(derecha.multiplyScalar(-nx * mitadAncho)).add(sube.multiplyScalar(-ny * mitadAlto));
+  return mundo.viajar(mira.clone().addScaledVector(d, distancia), mira, ms);
+}
+const encuadrarOsc = ms => encuadrar("panelOsc", new THREE.Vector3(OSC.x, PISO + 0.32 + 0.95 + ALTO_OSC / 2, OSC.z + 0.5), [ANCHO_OSC + 0.4, ALTO_OSC + 0.5], new THREE.Vector3(-0.28, 0.12, 1), ms);
+const encuadrarTarima = ms => encuadrar("panelTarima", new THREE.Vector3(TARIMA.x, TARIMA_Y + 1.25, TARIMA.z), [6.6, 3.2], new THREE.Vector3(1, 0.1, 0.15), ms);
+const encuadrarMuro = ms => encuadrar("panelMuro", new THREE.Vector3(MURO.x + 1.2, MURO_Y + 0.5 + ALTO_MURO / 2, MURO.z), [ANCHO_MURO - 0.2, 2.8], new THREE.Vector3(-1, 0.08, 0), ms);
+const ENCUADRES = { osc: encuadrarOsc, tarima: encuadrarTarima, muro: encuadrarMuro };
+addEventListener("resize", () => { if (usarLigera) { ajustarLigera(); return; } if (mundo && ENCUADRES[vista]) ENCUADRES[vista](0); });
+
+async function irA(cual) {
+  mostrarPanel(cual); $("globo").hidden = true;
+  if (cual === "osc") elegirModo(modo);
+  if (cual === "tarima") elegirInstrumento(instrumento);
+  if (cual === "muro") { $("nombreIn").value = nombre; $("tituloIn").value = titulo; pintarLetras(); pintarMuro(); mensaje("muroMsg", nombre ? "Cada letra trae su nota y su amplitud. Cámbialas si quieres, toca una onda del muro para cambiarle el color y reproduce tu partitura." : "Escribe tu nombre completo: cada letra trae su propia nota y amplitud, y hasta el espacio tiene la suya.", true, 9); }
+  if (usarLigera) { dibujarLigera(); $("ligera").replaceChildren(lienzoLigera); $("ligera").hidden = false; ajustarLigera(); return; }
+  mundo.soltarEncuadre(); await ENCUADRES[cual]();
+}
+document.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => irA(b.dataset.ir));
+
+/* ---------- la vista ligera ---------- */
+const lienzoLigera = document.createElement("canvas"); lienzoLigera.width = 820; lienzoLigera.height = 440;
+function dibujarLigera() {
+  const g = lienzoLigera.getContext("2d");
+  if (vista === "muro") { g.fillStyle = "#FBFAF6"; g.fillRect(0, 0, 820, 440); g.drawImage(lienzoMuro, 0, 0, 2048, 540, 0, 112, 820, 216); return; }
+  g.drawImage(vista === "tarima" ? lienzoTimbre : lienzoPantalla, 0, 0, 820, 440);
+}
+function ajustarLigera() {
+  const panel = [$("panelOsc"), $("panelTarima"), $("panelMuro")].find(p => !p.hidden); if ($("ligera").hidden || !panel) return;
+  const arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 10, r = panel.getBoundingClientRect();
+  const fondo = panelAlLado() ? innerHeight - 12 : r.top - 10, ancho = panelAlLado() ? r.left - 24 : innerWidth - 24;
+  lienzoLigera.style.width = Math.max(110, Math.min(ancho, (fondo - arriba) * 820 / 440, 820)) + "px";
+  $("ligera").style.paddingTop = arriba + "px"; if (panelAlLado()) $("ligera").style.paddingRight = (innerWidth - r.left + 12) + "px";
+}
+
+/* ---------- mundo libre: el estudiante camina como Arte ---------- */
+const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
+const PASO_EXTRA_TERCERA = 1.8;
+const PISTA_CAMINAR = (ES_TACTIL ? "Eres Arte. Mueve la palanca para caminar y arrastra la pantalla para mirar." : "Eres Arte. Camina con W, A, S, D o las flechas y mueve el ratón para mirar; con E usas lo que tienes cerca.")
+  + " Al frente está el osciloscopio gigante. A la izquierda, la tarima costeña; a la derecha, detrás del atril, el muro-pentagrama.";
+let cerca = null;
+const LUGARES = [
+  { id: "osc", x: OSC.x - 1.4, z: OSC.z + 3.0, radio: 2.2, texto: "Usar el osciloscopio", accion: () => irA("osc") },
+  { id: "tarima", x: TARIMA.x + 3.4, z: TARIMA.z, radio: 2.4, texto: "Subir a la tarima costeña", accion: () => irA("tarima") },
+  { id: "muro", x: MURO.x - 1.6, z: MURO.z, radio: 3.0, texto: "Escribir en el muro-pentagrama", accion: () => irA("muro") },
+  { id: "portal", x: PORTAL.x, z: PORTAL.z, radio: 1.6, texto: "Volver a la ronda", accion: () => cruzarPortal("index.html#g10") }
+];
+function actualizarCerca(x, z, forzar = false) {
+  let nuevo = null; for (const l of LUGARES) if (Math.hypot(x - l.x, z - l.z) < l.radio) { nuevo = l; break; }
+  if (nuevo === cerca && !forzar) return; cerca = nuevo;
+  $("btnAccion").textContent = cerca ? cerca.texto + (ES_TACTIL ? "" : " (E)") : "Usar el osciloscopio";
+}
+$("btnAccion").onclick = () => { $("globo").hidden = true; if (cerca) cerca.accion(); else irA("osc"); };
+addEventListener("keydown", e => { if (e.code !== "KeyE" || !recorrido || !recorrido.activo || !cerca || e.target.closest("input, textarea, select")) return; e.preventDefault(); $("globo").hidden = true; cerca.accion(); });
+let ultimaPos = { x: 0, z: 0 };
+function moverArte({ x, y, z, rumbo, vel, tercera, dt }) {
+  ultimaPos = { x, z }; actualizarCerca(x, z);
+  R_ARTE.raiz.visible = tercera; R_ARTE.raiz.position.set(x, y, z);
+  let giro = rumbo - R_ARTE.raiz.rotation.y; giro = Math.atan2(Math.sin(giro), Math.cos(giro)); R_ARTE.raiz.rotation.y += giro * Math.min(1, dt * 9);
+  guias.animarPersonaje(R_ARTE, mundo.reloj.t, dt, vel);
+}
+$("btnVista").onclick = () => { const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras); $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con mis ojos" : "Ver a Arte"; $("btnVista").blur(); };
+$("btnSalto").hidden = !ES_TACTIL; $("btnSalto").onclick = () => recorrido.saltar();
+async function irARecorrido(inicio) { if (!recorrido) return; mostrarPanel("recorrido"); cerca = undefined; actualizarCerca(inicio ? inicio.x : ultimaPos.x, inicio ? inicio.z : ultimaPos.z, true); await recorrido.activar(inicio); }
+document.querySelectorAll("[data-recorrer]").forEach(b => b.onclick = () => {
+  $("globo").hidden = true;
+  const l = LUGARES.find(x => x.id === (vista === "tarima" ? "tarima" : vista === "muro" ? "muro" : "osc"));
+  const destino = vista === "tarima" ? TARIMA : vista === "muro" ? MURO : OSC;
+  irARecorrido({ x: l.x, z: l.z, yaw: rumboHacia(destino.x - l.x, destino.z - l.z), ms: 700 });
+});
+
+/* ---------- el atril y el cruce de portales (3d/rincon.js) ---------- */
+const cruzarPortal = (destino, opciones = {}) => cruce.cruzar(destino, { puerta: portal, ...opciones });
+document.querySelector(".hud .volver").addEventListener("click", e => { e.preventDefault(); cruzarPortal(e.currentTarget.getAttribute("href")); });
+
+/* ---------- arranque ---------- */
+const habiaAvance = recuperar();
+elegirModo("explorar"); elegirInstrumento(instrumento); pintarLetras(); pintarMuro();
+$("oscMsg").textContent = ""; $("tarimaMsg").textContent = ""; $("globo").hidden = true;
+const antesDeCruzar = () => { $("globo").hidden = true; mostrarPanel("cruce"); if (recorrido) recorrido.desactivar(); };
+if (usarLigera) {
+  rincon = crearRincon(null, OPCIONES_RINCON);
+  cruce = crearCruce({ mundo: null, antes: antesDeCruzar });
+  $("mundo").hidden = true;
+  document.querySelectorAll("[data-recorrer]").forEach(b => { b.hidden = true; });
+  $("velo").classList.remove("on");
+  if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D: estás en la vista ligera, con los mismos controles.");
+  irA("osc");
+  // en la vista ligera también corre la onda y se sigue la partitura que suena
+  let ult = 0; (function anim(t) { seguirReproduccion(); if (t - ult > 66) { ult = t; faseAnim -= 0.6; if (vista === "osc") pintarPantalla(); if (vista === "tarima") pintarTimbre(); if (vista !== "muro") dibujarLigera(); } requestAnimationFrame(anim); })(0);
+} else {
+  mundo = crearMundo($("mundo"), { slot: 2 });
+  const zonaLibre = (x, z) => Math.hypot(x - JUEGO.x, z - JUEGO.z) < 4.5 || (x > -4 && x < 8 && z > 4 && z < 18) || Math.hypot(x, z + 0.5) < 11
+    || Math.hypot(x - TARIMA.x, z - TARIMA.z) < 6.5 || (x > MURO.x - 14 && x < MURO.x + 4 && z > MURO.z - 8 && z < MURO.z + 8);
+  ({ troncos } = construirRonda(mundo, { zonaLibre }));
+  construirEstacion();
+  cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => irARecorrido() });
+  recorrido = crearRecorrido(mundo, {
+    limites: { xMin: -60, xMax: 60, zMin: -40, zMax: 60 },
+    permitido: (x, z) => z > mundo.rioLocal(x) + 7.5,
+    piso: (x, z) => {
+      if (Math.hypot(x - OSC.x, z - OSC.z) < 3.5) return PISO + 0.32;
+      if (Math.hypot(x, z) < 5.4) return ALTO_PISO_PARADA;
+      if (Math.abs(x - TARIMA.x) < 2.1 && Math.abs(z - TARIMA.z) < 3.0) return TARIMA_Y;
+      if (Math.abs(x - (MURO.x - 0.6)) < 2.1 && Math.abs(z - MURO.z) < ANCHO_MURO / 2 + 0.8) return MURO_Y;
+      const enLaLosa = rincon.piso(x, z); if (enLaLosa !== null) return enLaLosa;
+      return mundo.alturaLocal(x, z);
+    },
+    alMoverse: moverArte, obstaculos,
+    circulos: (circulos.push(...troncos, [PORTAL.x, PORTAL.z, 0.8], ...rincon.circulos), circulos)
+  });
+  const desde = new URLSearchParams(location.search).get("desde");
+  const { puerta, paso } = rincon.puertaDeLlegada(desde, portal);
+  mundo.colocar(puerta.centro.clone().addScaledVector(puerta.normal, -0.6), puerta.centro.clone().addScaledVector(puerta.normal, 4));
+  const salida = puerta.centro.clone().addScaledVector(puerta.normal, paso + PASO_EXTRA_TERCERA);
+  requestAnimationFrame(() => requestAnimationFrame(async () => {
+    $("velo").classList.remove("on");
+    await irARecorrido({ x: salida.x, z: salida.z, yaw: Math.atan2(-puerta.normal.x, -puerta.normal.z), ms: 1500 });
+    if (!desde) decirArte(habiaAvance ? "Tus ondas siguen como las dejaste. " + PISTA_CAMINAR : "Aquí no hay cuerdas ni bandas de caucho, pero la matemática es la misma. " + PISTA_CAMINAR, { segundos: 15 });
+  }));
+}
+/* ---------- la misión, las partes del osciloscopio y la predicción: 3d/mision.js ---------- */
+const etapas = porEtapas("panelOsc", [
+  { nombre: "Amplitud", ver: [".control label:nth-of-type(1)", "#oido"] },
+  { nombre: "Frecuencia", ver: [".control label:nth-of-type(2)", "#notaChip", "#notas"] }
+], { alCambiar: () => { if (mundo) dispatchEvent(new Event("resize")); } });
+const ola = pedirPrediccion({ panel: "panelOsc", antesDe: ".control", caso: () => etapas.actual === 0 && !panelAlLado() ? "A" : "f", activa: () => vista === "osciloscopio" || vista === "osc",
+  pregunta: () => etapas.actual === 0 && !panelAlLado() ? "si subes la amplitud, ¿qué le pasa a la ola?" : "si subes la frecuencia, ¿qué le pasa a la ola?", opciones: ["Crece", "Se aprieta", "Sigue igual"],
+  real: () => etapas.actual === 0 && !panelAlLado() ? "Crece" : "Se aprieta",
+  comenta: (dijo, r, ok) => `${ok ? "Así es" : `Dijiste «${dijo.toLowerCase()}»`}: ${r === "Crece" ? "la ola crece y suena más fuerte. Muévela y mira la pantalla." : "caben más olas en el mismo tiempo y suena más agudo. Muévela y cuéntalas."}` });
+crearMision({ clave: "livima_ondas3d", insignia: "Escultor del Sonido", pasos: [
+  { texto: "Predice qué hace cada perilla", ayuda: "Amplitud y frecuencia cambian cosas distintas.", hecho: () => ola.respondidas >= 1, ir: () => { irA("osc"); elegirModo("explorar"); }, boton: "Probar" },
+  { texto: "Adivina tres ondas", ayuda: "Mira la punteada, escúchala e imítala.", hecho: () => adivinadas >= 3, ir: () => { irA("osc"); elegirModo("adivina"); }, boton: "Adivinar" },
+  { texto: "Descubre el timbre", ayuda: "La misma nota en flauta de millo y en acordeón.", hecho: () => timbreVisto, ir: () => irA("tarima"), boton: "A la tarima" },
+  { texto: "Escribe tu nombre en ondas", ayuda: "Cada letra tiene su nota y su amplitud.", hecho: () => letras.length >= 3, ir: () => irA("muro"), boton: "Al muro" }
+] });
+window.__estacion = { get mundo() { return mundo; }, get recorrido() { return recorrido; },
+  get estado() { return { A, f, modo, misterio: { ...misterio }, adivinadas, timbreVisto, insignia, nombre, letras: letras.map(l => ({ ...l })) }; },
+  irA, modo: elegirModo, poner(o) { if (o.A !== undefined) A = o.A; if (o.f !== undefined) f = o.f; actualizarOsc(); } };   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

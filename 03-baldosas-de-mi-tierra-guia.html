@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guía de Baldosas de Mi Tierra, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/libro.css">
+<style>
+  /* el texto que presenta el recuadro del boceto no se separa de él al imprimir */
+  @media print{ .todas .pagina:has(.boceto){break-inside:avoid} }
+  /* color del grado: el libro y sus estilos están en 3d/libro.css */
+  :root{ --acento:#4A9B2E; --acento-hondo:#2F6E1C; --acento-suave:#EEF6E7; --acento-campo:rgba(74,155,46,.05); --acento-foco:rgba(74,155,46,.12); }
+  /* los tres movimientos, uno al lado del otro */
+  .movimientos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6em;margin:.6em 0}
+  .movimientos div{border:1.5px solid var(--acento);border-radius:.5em;padding:.5em .6em;font-size:.92em}
+  .movimientos b{display:block;color:var(--acento-hondo)}
+  @media (max-width:520px){ .movimientos{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Atril de la guía junto a la plaza de baldosas"></canvas>
+<a class="volver" id="volver" href="03-baldosas-de-mi-tierra-3d.html?desde=guia">Volver a la plaza</a>
+
+<div id="libro" aria-label="Guía de la expedición Baldosas de Mi Tierra">
+  <div class="cara izq" id="caraIzq"></div>
+  <div class="cara der" id="caraDer"></div>
+  <div class="todas" id="todas"></div>
+</div>
+
+<nav class="mandos" aria-label="Pasar páginas">
+  <button class="btn" id="atras">Página anterior</button>
+  <span class="folio" id="folio" aria-live="polite"></span>
+  <button class="btn" id="adelante">Página siguiente</button>
+  <button class="btn principal" id="pdf">Guardar en PDF</button>
+</nav>
+
+<!-- las páginas de la guía: el mismo contenido del taller, una idea por página -->
+<template id="paginas">
+  <article class="pagina"><div class="portada">
+    <span class="grado">6° - Parada 3 de la expedición</span>
+    <div><h1>Baldosas de Mi Tierra</h1><div class="lema">Guía de la expedición: la baldosa que cubre el plano</div></div>
+    <img src="3d/mati.webp" alt="Mati, el que observa, con su lupa">
+    <div class="pie">LIVIMA - Laboratorios Vivos de Matemática y Arte<br>Institución Educativa Juan XXIII, Montería</div>
+  </div></article>
+
+  <article class="pagina">
+    <h2>Ficha del equipo</h2>
+    <p class="sub">Una misión de teselación, en equipos de cuatro.</p>
+    <div class="campo"><label>Nombre del mosaico: <input type="text"></label><label>Grado y grupo: <input type="text"></label></div>
+    <div class="campo"><label>Integrantes del equipo: <input type="text"></label><label>Fecha: <input type="text"></label></div>
+    <p>Mira el piso de tu colegio, una pared de ladrillos, un panal de abejas o el sombrero vueltiao de los Zenú. En todos pasa lo mismo: una figura se repite una y otra vez hasta cubrir toda la superficie, sin dejar huecos y sin montarse. A eso se le llama <b>teselación</b>, y es pura geometría hecha tradición.</p>
+    <div class="caja mati"><b>Pregunta orientadora:</b> ¿por qué unas figuras cubren el piso sin dejar huecos y otras no?</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">1</span>Observo, la misión</h2>
+    <p>Su misión es descubrir qué figuras pueden cubrir el plano, diseñar su propia baldosa y unirla con la de sus compañeros para crear un mosaico de su tierra.</p>
+    <p class="etiqueta">Busquen teselaciones a su alrededor y anoten tres</p>
+    <table>
+      <tr><th>¿Dónde la vi?</th><th>¿Qué figura se repite?</th></tr>
+      <tr><td><i>El piso del salón</i></td><td><i>Cuadrado</i></td></tr>
+      <tr><td><input type="text" aria-label="Lugar 1"></td><td><input type="text" aria-label="Figura 1"></td></tr>
+      <tr><td><input type="text" aria-label="Lugar 2"></td><td><input type="text" aria-label="Figura 2"></td></tr>
+      <tr><td><input type="text" aria-label="Lugar 3"></td><td><input type="text" aria-label="Figura 3"></td></tr>
+    </table>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">2</span>Investigo, ¿qué figuras cubren el plano?</h2>
+    <p>Recorten varias copias iguales de una figura e intenten cubrir una zona, juntándolas por los lados. Prueben con un triángulo, un cuadrado y un pentágono regular, el que tiene todos sus lados y ángulos iguales. Anoten cuáles encajan sin dejar huecos y cuáles no.</p>
+    <div class="campo"><label>Triángulo, ¿encaja? <input type="text"></label><label>Cuadrado, ¿encaja? <input type="text"></label><label>Pentágono, ¿encaja? <input type="text"></label></div>
+    <div class="caja mati"><b>En la plaza 3D:</b> junto a la fuente están las baldosas sueltas. Ponlas una por una alrededor de la esquina y mira si cierran sin hueco.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">3</span>Descubro la matemática, la regla de los 360°</h2>
+    <p>Una teselación cubre el plano sin huecos ni superposiciones. El secreto está en las esquinas: los ángulos que se juntan alrededor de un punto deben sumar exactamente <b>360°</b>.</p>
+    <table>
+      <tr><th>Figura</th><th>Cada ángulo</th><th>Alrededor de un punto</th><th>¿Tesela sola?</th></tr>
+      <tr><td>Triángulo equilátero</td><td>60°</td><td>6 × 60 = 360</td><td><b>Sí</b></td></tr>
+      <tr><td>Cuadrado</td><td>90°</td><td>4 × 90 = 360</td><td><b>Sí</b></td></tr>
+      <tr><td>Hexágono</td><td>120°</td><td>3 × 120 = 360</td><td><b>Sí</b></td></tr>
+      <tr><td>Pentágono regular</td><td>108°</td><td>108 no cabe exacto</td><td><b>No</b></td></tr>
+    </table>
+    <div class="campo"><label>Dos formas de sumar 360° que descubrimos: <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2>Tres movimientos para repetir una baldosa</h2>
+    <div class="movimientos">
+      <div><b>Traslación</b>Deslizar la baldosa sin girarla, como repetir un sello en fila.</div>
+      <div><b>Rotación</b>Girar la baldosa alrededor de un punto.</div>
+      <div><b>Reflexión</b>Voltear la baldosa como en un espejo.</div>
+    </div>
+    <div class="caja mati"><b>En el taller 3D:</b> pinta tu baldosa en la mesa del taller y elige cómo se repite. El piso de la plaza se cubre con ella y puedes caminar encima de tu mosaico. En el portal de Baldosas que caen cada esquina que cierres queda en el álbum.</div>
+    <div class="campo"><label>El movimiento que más me gustó y por qué: <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">4</span>Creo, mi mosaico</h2>
+    <p>La obra final no va en esta hoja: va en un pliego. Cada integrante diseña una baldosa con un motivo propio, inspirado en las pintas Zenú (sin copiar una pinta ya existente: se inspiran en el patrón, no en el dibujo exacto). Luego, entre todos, repiten sus baldosas con los tres movimientos hasta llenar el pliego.</p>
+    <div class="cartela">
+      <label>Nombre del mosaico: <input type="text"></label>
+      <label>Figura base: <input type="text"></label>
+      <label>Movimiento usado: <input type="text"></label>
+    </div>
+  </article>
+
+  <article class="pagina">
+    <h2>Boceto de mi baldosa base</h2>
+    <p class="etiqueta">Marca la diagonal y los colores. Materiales: lápiz, regla y colores.</p>
+    <div class="boceto">Dibuja aquí en la hoja impresa</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Lista antes de llevarlo a ExpoLIVIMA</h2>
+    <ul class="pasos">
+      <li>El mosaico cubre el pliego sin huecos ni encimes.</li>
+      <li>La cartela está completa junto al pliego.</li>
+      <li>Sabemos qué movimiento usamos y por qué encaja (la regla de los 360°).</li>
+      <li>El pliego resiste colgarse sin dañarse.</li>
+    </ul>
+    <h2><span class="num">5</span>Socializo, el patio embaldosado</h2>
+    <p>Cuelguen todos los mosaicos juntos. Al verlos en fila, el salón se vuelve un gran patio embaldosado. Caminen, observen y conversen.</p>
+  </article>
+
+  <article class="pagina">
+    <h2>Cómo revisamos nuestro trabajo</h2>
+    <table>
+      <tr><th>Criterio</th><th>Aún no</th><th>En proceso</th><th>Logrado</th></tr>
+      <tr><td><b>Observo teselaciones</b></td><td>No las reconozco</td><td>Reconozco alguna con ayuda</td><td>Identifico varias y su figura</td></tr>
+      <tr><td><b>Qué figuras teselan</b></td><td>No lo sé</td><td>Pruebo sin concluir</td><td>Explico la regla de los 360°</td></tr>
+      <tr><td><b>Mi baldosa y el mosaico</b></td><td>La baldosa no encaja</td><td>Encaja con huecos</td><td>Tesela sin huecos con un movimiento</td></tr>
+      <tr><td><b>Mirada crítica</b></td><td>No conecto nada</td><td>Idea suelta</td><td>Uno la matemática con la cultura Zenú</td></tr>
+    </table>
+  </article>
+
+  <article class="pagina">
+    <h2>Para seguir en casa</h2>
+    <table>
+      <tr><th>Observar</th><th>Preguntarte</th><th>Crear y compartir</th></tr>
+      <tr>
+        <td>Encuentra una teselación en tu casa (un piso, un enrejado, una tela) y calcula si sus ángulos suman 360°.</td>
+        <td>¿Por qué crees que las abejas construyen sus panales con hexágonos, y no con círculos o pentágonos? No busques la respuesta correcta, busca tu idea.</td>
+        <td>Diseña una segunda baldosa con una figura distinta a la que usaste en la fase 4 y tráela al Observatorio LIVIMA rumbo a la ExpoLIVIMA.</td>
+      </tr>
+    </table>
+    <div class="caja mati"><b>Mati:</b> entre todos los equipos vamos a armar el gran Mosaico de mi Tierra para la ExpoLIVIMA, un piso hecho con las baldosas de todo el curso.</div>
+  </article>
+</template>
+
+<script type="module">
+import { abrirLibro } from "./3d/libro.js";
+window.__guia = abrirLibro({ clave: "livima_baldosas_guia", slot: 2, piso: { color: "#8BD46A", tinta: "#2F6E1C" } });   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

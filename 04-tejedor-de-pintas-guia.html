@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guía del Tejedor de Pintas, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/libro.css">
+<style>
+  /* el texto que presenta el recuadro del boceto no se separa de él al imprimir */
+  @media print{ .todas .pagina:has(.boceto){break-inside:avoid} }
+  /* color del grado: el libro y sus estilos están en 3d/libro.css */
+  :root{ --acento:#4A9B2E; --acento-hondo:#2F6E1C; --acento-suave:#EEF6E7; --acento-campo:rgba(74,155,46,.05); --acento-foco:rgba(74,155,46,.12); }
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Atril de la guía junto al kiosco del sombrero vueltiao"></canvas>
+<a class="volver" id="volver" href="04-tejedor-de-pintas-3d.html?desde=guia">Volver al kiosco</a>
+
+<div id="libro" aria-label="Guía de la expedición El Hilo de los Zenú">
+  <div class="cara izq" id="caraIzq"></div>
+  <div class="cara der" id="caraDer"></div>
+  <div class="todas" id="todas"></div>
+</div>
+
+<nav class="mandos" aria-label="Pasar páginas">
+  <button class="btn" id="atras">Página anterior</button>
+  <span class="folio" id="folio" aria-live="polite"></span>
+  <button class="btn" id="adelante">Página siguiente</button>
+  <button class="btn principal" id="pdf">Guardar en PDF</button>
+</nav>
+
+<!-- las páginas de la guía: el mismo contenido del taller, una idea por página -->
+<template id="paginas">
+  <article class="pagina"><div class="portada">
+    <span class="grado">6° - Parada 4 de la expedición</span>
+    <div><h1>Tejedor de Pintas</h1><div class="lema">Guía de la expedición El Hilo de los Zenú: un motivo, una franja, una pinta con historia</div></div>
+    <img src="3d/mati.webp" alt="Mati, el que observa, con su lupa">
+    <div class="pie">LIVIMA - Laboratorios Vivos de Matemática y Arte<br>Institución Educativa Juan XXIII, Montería</div>
+  </div></article>
+
+  <article class="pagina">
+    <h2>Ficha de la pareja tejedora</h2>
+    <p class="sub">El hilo que se vuelve patrón: una misión de pintas, en parejas de exploradores.</p>
+    <div class="campo"><label>Nombre de mi pinta: <input type="text"></label><label>Grado y grupo: <input type="text"></label></div>
+    <div class="campo"><label>Explorador 1: <input type="text"></label><label>Explorador 2: <input type="text"></label></div>
+    <div class="campo"><label>Fecha: <input type="text"></label></div>
+    <p>En nuestra tierra, los Zenú tejen la caña flecha y crean el sombrero vueltiao. En cada tejido aparecen figuras llamadas pintas: franjas de patrones que se repiten, cada una con su nombre. Detrás de esa belleza hay matemática: un motivo que viaja a lo largo del hilo.</p>
+    <div class="caja mati"><b>Pregunta orientadora:</b> ¿qué patrón matemático se esconde en una pinta Zenú y cómo se repite a lo largo del tejido?</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">1</span>Observo, la pinta que se teje</h2>
+    <p>Miren un sombrero vueltiao o una mochila tejida. Los Zenú entrelazan fibras de caña flecha, claras y oscuras, y forman pintas. Hay muchas pintas con nombre propio, tomadas de la naturaleza y de la vida diaria: unos registros hablan de cerca de 80 y otros, de más de mil; un solo sombrero muestra por lo general apenas 4 pintas distintas en su copa.</p>
+    <table>
+      <tr><th>Pinta</th><th>Qué representa</th></tr>
+      <tr><td><b>Flor de la cocorilla</b></td><td>La flor de esa planta y la fertilidad de la tierra.</td></tr>
+      <tr><td><b>Diente de ñeque</b></td><td>La fuerza y la defensa.</td></tr>
+      <tr><td><b>La mariposa</b></td><td>La belleza, la metamorfosis y el equilibrio.</td></tr>
+      <tr><td><b>Ojo de babilla</b></td><td>La mirada de la babilla de los caños.</td></tr>
+      <tr><td><b>Espiga del maíz</b></td><td>El maíz, base de la vida Zenú.</td></tr>
+    </table>
+    <div class="campo"><label>La pinta que más nos gusta: <input type="text"></label><label>La figura que reconocemos: <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">2</span>Investigo, mirar de cerca el tejido</h2>
+    <p>De cerca, una pinta es una cuadrícula de dos colores: el hilo oscuro y el claro. Un mismo dibujo, el motivo, se repite a lo largo de la franja.</p>
+    <p>La calidad de un sombrero vueltiao se mide por cuántas parejas de hilos tiene su trenza: el más sencillo se teje con 15 parejas y los más finos llegan a 19, 21, 27 y hasta 31. Mientras más parejas, más fino, flexible y valioso es el tejido.</p>
+    <div class="campo"><label>¿Qué parte del motivo se repite? <input type="text"></label></div>
+    <div class="campo"><label>¿Hay un espejo escondido? ¿Dónde? <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">3</span>Descubro la matemática, el friso</h2>
+    <p>A una franja con un motivo que se repite se le llama <b>friso</b> (o cenefa). La regla principal es la <b>traslación</b>: el motivo se desliza, igualito, una y otra vez. Muchas pintas además tienen <b>reflexión</b>: un eje de espejo que las vuelve simétricas. Y todo ocurre sobre dos colores: es un patrón binario.</p>
+    <table>
+      <tr><th>Regla</th><th>Qué hace el motivo</th></tr>
+      <tr><td><b>Traslación</b></td><td>Se corre a lo largo de la franja, sin girar ni voltearse.</td></tr>
+      <tr><td><b>Arriba y abajo</b></td><td>Se une con su reflejo por la línea del medio.</td></tr>
+      <tr><td><b>Ida y vuelta</b></td><td>Uno normal, el siguiente al espejo, como un vaivén.</td></tr>
+      <tr><td><b>Doble simetría</b></td><td>Se refleja en las dos direcciones a la vez.</td></tr>
+    </table>
+    <div class="caja mati"><b>En el kiosco 3D:</b> en el telar pintas tu motivo de 8 × 8 y eliges la regla. Tu franja se enrolla como trenza en el sombrero vueltiao de la vitrina. Empieza por los tres encargos: imitar una franja y descubrir su regla. En el portal de El telar veloz descubres la regla de cada franja en 10 niveles.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">4</span>Creo, mi pinta</h2>
+    <p>Esta es la misión principal: diseñen su propia pinta sobre la cuadrícula, repitiendo un motivo a lo largo de una franja.</p>
+    <ol class="pasos">
+      <li>Dibujen un motivo pequeño, de unas 3 o 4 casillas de ancho por 3 de alto.</li>
+      <li>Repítanlo con traslación: cópienlo igual, deslizado, al menos 4 veces seguidas.</li>
+      <li>Si quieren, agreguen un eje de espejo para que sea simétrica.</li>
+      <li>Coloréenla como la caña flecha, oscuro y claro, y pónganle un nombre.</li>
+    </ol>
+    <div class="caja mati"><b>Con respeto por los Zenú:</b> la Ley 908 de 2004 declaró el sombrero vueltiao Símbolo Cultural de la Nación. Inspírense en su tejido, creen una pinta propia y reconozcan de dónde viene esa sabiduría.</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Boceto de nuestra pinta</h2>
+    <p class="etiqueta">Dibujen el motivo y repítanlo en la franja. Materiales: papel cuadriculado, lápiz, regla y dos colores.</p>
+    <div class="boceto">Dibuja aquí en la hoja impresa</div>
+    <div class="cartela">
+      <label>Nombre de la pinta: <input type="text"></label>
+      <label>Simetría usada: <input type="text"></label>
+      <label>Autores: <input type="text"></label>
+    </div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">5</span>Socializo, la gran cinta del curso</h2>
+    <p>Unan todas las pintas, una al lado de otra, en una sola cinta larga: el tejido de todo el curso. Caminen, obsérvenla y conversen.</p>
+    <p><b>La pregunta del tejedor:</b> ¿una pinta es solo adorno? No. Cada una lleva un nombre y un significado: los Zenú guardan en geometría su mundo de plantas, animales y agua. Tejer es escribir con hilos.</p>
+    <div class="campo"><label>La regla que repetimos y el nombre que le pusimos: <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2>Cómo revisamos nuestro trabajo</h2>
+    <table>
+      <tr><th>Criterio</th><th>Aún no</th><th>En proceso</th><th>Logrado</th></tr>
+      <tr><td><b>Observo la pinta</b></td><td>No veo el motivo</td><td>Lo veo con ayuda</td><td>Identifico el motivo que se repite</td></tr>
+      <tr><td><b>El friso</b></td><td>No reconozco la regla</td><td>La sigo con ayuda</td><td>Explico la traslación y la reflexión</td></tr>
+      <tr><td><b>Mi pinta</b></td><td>Sin motivo claro</td><td>Repito a medias</td><td>Motivo repetido y con simetría</td></tr>
+      <tr><td><b>Mirada crítica y respeto</b></td><td>Solo la veo bonita</td><td>Idea suelta</td><td>Explico su sentido y respeto su origen</td></tr>
+    </table>
+  </article>
+
+  <article class="pagina">
+    <h2>El vuelo de Fibo</h2>
+    <table>
+      <tr><th>Observar</th><th>Preguntarte</th><th>Crear y compartir</th></tr>
+      <tr>
+        <td>Busca frisos y pintas en tu casa, en una reja, en el sombrero vueltiao o en la ropa.</td>
+        <td>¿Por qué culturas de todo el mundo, sin conocerse, inventaron patrones que se repiten? No busques la respuesta correcta, busca tu idea.</td>
+        <td>Diseña una pinta para tu familia, con su nombre y su significado, y tráela al Observatorio LIVIMA rumbo a la ExpoLIVIMA.</td>
+      </tr>
+    </table>
+    <p><b>Reto del explorador curioso:</b> encuentra un patrón que se repita en la naturaleza (las escamas de un pez, las semillas del girasol, las olas del río) y anótalo en tu Pasaporte del Explorador.</p>
+  </article>
+</template>
+
+<script type="module">
+import { abrirLibro } from "./3d/libro.js";
+window.__guia = abrirLibro({ clave: "livima_tejedor_guia", slot: 3, piso: { color: "#8BD46A", tinta: "#2F6E1C" } });   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

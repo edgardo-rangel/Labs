@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guía de El Rectángulo de Oro, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/libro.css">
+<style>
+  /* el texto que presenta el recuadro del boceto no se separa de él al imprimir */
+  @media print{ .todas .pagina:has(.boceto){break-inside:avoid} }
+  /* color del grado: el libro y sus estilos están en 3d/libro.css */
+  :root{ --acento:#1F8A8A; --acento-hondo:#16696A; --acento-suave:#E2F1F0; --acento-campo:rgba(31,138,138,.05); --acento-foco:rgba(31,138,138,.12); }
+  .caja.yine{border:1.5px solid var(--acento);background:var(--acento-suave);color:#174a4a}
+  .caja.yine b{color:var(--acento-hondo)}
+  .formula{text-align:center;font-size:1.05em;padding:.6em;border:1.5px solid var(--acento);border-radius:.5em;background:var(--acento-suave)}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Atril de la guía junto a la plaza de la espiral de oro"></canvas>
+<a class="volver" id="volver" href="03-el-rectangulo-de-oro-3d.html?desde=guia">Volver a la plaza</a>
+
+<div id="libro" aria-label="Guía de la expedición El Número de Oro">
+  <div class="cara izq" id="caraIzq"></div>
+  <div class="cara der" id="caraDer"></div>
+  <div class="todas" id="todas"></div>
+</div>
+
+<nav class="mandos" aria-label="Pasar páginas">
+  <button class="btn" id="atras">Página anterior</button>
+  <span class="folio" id="folio" aria-live="polite"></span>
+  <button class="btn" id="adelante">Página siguiente</button>
+  <button class="btn principal" id="pdf">Guardar en PDF</button>
+</nav>
+
+<!-- las páginas de la guía: el mismo contenido del taller, una idea por página -->
+<template id="paginas">
+  <article class="pagina"><div class="portada">
+    <span class="grado">8° - Parada 3 de la expedición</span>
+    <div><h1>El Rectángulo de Oro</h1><div class="lema">Guía de la expedición: la razón perfecta no se inventa, se descubre</div></div>
+    <img src="3d/yine.webp" alt="Yine, la que mide">
+    <div class="pie">LIVIMA - Laboratorios Vivos de Matemática y Arte<br>Institución Educativa Juan XXIII, Montería</div>
+  </div></article>
+
+  <article class="pagina">
+    <h2>Ficha del equipo</h2>
+    <div class="campo"><label>Nombre: <input type="text"></label><label>Grado y grupo: <input type="text"></label></div>
+    <div class="campo"><label>Fecha: <input type="text"></label><label>Mi equipo: <input type="text"></label></div>
+    <p>Hay una manera de partir algo en dos que parece la más equilibrada de todas. Está en una sucesión de números muy sencilla, y se dice que también en marcos, templos y caracoles. Muchos de esos casos se discuten. Hoy vas a encontrarla y a ponerla a prueba con tus propias medidas.</p>
+    <div class="caja yine"><b>Pregunta orientadora:</b> ¿existe una forma de dividir algo en dos partes que sea la más equilibrada de todas?</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">1</span>Observo, el vocabulario de la proporción</h2>
+    <table>
+      <tr><th>Palabra</th><th>Qué significa</th></tr>
+      <tr><td><b>a, la parte mayor</b></td><td>El pedazo más largo del segmento que dividiste.</td></tr>
+      <tr><td><b>b, la parte menor</b></td><td>El pedazo más corto del mismo segmento.</td></tr>
+      <tr><td><b>razón</b></td><td>El resultado de dividir una cantidad entre otra, como a ÷ b.</td></tr>
+    </table>
+    <p><b>Tarea de campo:</b> busca en tu casa un objeto rectangular (una tarjeta, un cuaderno, un marco, una puerta). Mide su lado mayor y su lado menor en centímetros.</p>
+    <div class="campo"><label>Mi objeto: <input type="text"></label><label>Lado mayor: <input type="text"></label><label>Lado menor: <input type="text"></label></div>
+    <div class="caja yine"><b>En la plaza 3D:</b> en la galería de marcos escribes tus medidas y tu objeto se cuelga como un cuadro, junto a un rectángulo de oro con el mismo lado menor.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">2</span>Investigo, la razón que se busca sola</h2>
+    <p>Mueve el punto que parte el segmento de 20 cm y observa dos razones: <b>a ÷ b</b> (la parte mayor entre la menor) y <b>(a + b) ÷ a</b> (el segmento completo entre la parte mayor). Casi siempre son distintas. Busca por tanteo el único lugar donde coinciden.</p>
+    <div class="campo"><label>Mi punto de equilibrio: a = <input type="text"> cm</label><label>b = <input type="text"> cm</label><label>a ÷ b = <input type="text"></label></div>
+    <div class="caja yine"><b>En la plaza 3D:</b> el segmento es el lado largo de un marco dorado. El punto lo parte en un cuadrado y un rectángulo pequeño. En el punto de equilibrio, el rectángulo pequeño tiene la misma forma que el marco completo: es un rectángulo de oro.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">3</span>Descubro la matemática</h2>
+    <p>En el punto de equilibrio las dos razones son iguales:</p>
+    <p class="formula">a ÷ b = (a + b) ÷ a</p>
+    <p>Si llamas x a la razón a ÷ b, la igualdad se vuelve x² = x + 1, es decir, x² − x − 1 = 0. Con la fórmula general:</p>
+    <p class="formula">x = (1 ± √5) ÷ 2</p>
+    <table>
+      <tr><th>Solución</th><th>Qué significa</th></tr>
+      <tr><td><b>x ≈ 1,618</b></td><td>La que sirve: es φ, el número áureo.</td></tr>
+      <tr><td><b>x ≈ −0,618</b></td><td>Se descarta: ninguna longitud mide menos que cero.</td></tr>
+    </table>
+  </article>
+
+  <article class="pagina">
+    <h2>Un atajo: la sucesión de Fibonacci</h2>
+    <p>En la sucesión 1, 1, 2, 3, 5, 8, 13, 21... cada número es la suma de los dos anteriores. Si divides un término entre el anterior (3 ÷ 2, 5 ÷ 3, 8 ÷ 5, 13 ÷ 8...), el resultado se acerca cada vez más a φ, una vez por encima y otra por debajo.</p>
+    <p><b>Reto extra, completando el cuadrado:</b> x² − x = 1, luego x² − x + 1/4 = 5/4, luego (x − 1/2)² = 5/4, luego x − 1/2 = ±√5 / 2 y por último x = (1 ± √5) ÷ 2.</p>
+    <div class="caja yine"><b>En la plaza 3D:</b> cada cuadrado que pones en la espiral del piso agrega un número de Fibonacci, y el panel muestra el cociente con el anterior y el rectángulo que se forma.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">4</span>Creo, mi espiral de Fibonacci</h2>
+    <ol class="pasos">
+      <li>Dibujen dos cuadrados de 1 × 1 cm, uno junto al otro.</li>
+      <li>Peguen un cuadrado de 2 × 2 cm: su lado es la suma de los dos últimos lados.</li>
+      <li>Sigan con 3 × 3, 5 × 5, 8 × 8 y, si el pliego alcanza, 13 × 13 cm, siempre pegados al bloque.</li>
+      <li>En cada cuadrado tracen un arco de esquina a esquina: los arcos se conectan solos y forman la espiral.</li>
+      <li>Decoren cada cuadrado con un tema libre del equipo para la galería de la ExpoLIVIMA.</li>
+    </ol>
+    <table>
+      <tr><th>Nivel</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr>
+      <tr><td>Lado (cm)</td><td>1</td><td>1</td><td>2</td><td>3</td><td>5</td><td>8</td><td>13</td></tr>
+      <tr><td>¿Listo?</td><td><input type="checkbox" aria-label="Nivel 1"></td><td><input type="checkbox" aria-label="Nivel 2"></td><td><input type="checkbox" aria-label="Nivel 3"></td><td><input type="checkbox" aria-label="Nivel 4"></td><td><input type="checkbox" aria-label="Nivel 5"></td><td><input type="checkbox" aria-label="Nivel 6"></td><td><input type="checkbox" aria-label="Nivel 7"></td></tr>
+    </table>
+  </article>
+
+  <article class="pagina">
+    <h2>Boceto de mi espiral</h2>
+    <p class="etiqueta">Ensáyala primero en la espiral gigante de la plaza 3D.</p>
+    <div class="boceto">Dibuja aquí en la hoja impresa</div>
+    <div class="cartela">
+      <label>Nombre de nuestra espiral: <input type="text"></label>
+      <label>Tema de la decoración: <input type="text"></label>
+      <label>Niveles construidos: <input type="text"></label>
+    </div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">5</span>Socializo, la Galería Áurea</h2>
+    <p>Las espirales de todos los equipos se cuelgan juntas en la ExpoLIVIMA. Cada una es distinta, pero todas comparten por debajo la misma sucesión: 1, 1, 2, 3, 5, 8, 13.</p>
+    <p><b>Reto final, insignia Guardián de la Espiral:</b> entreguen la tarea de campo, la tabla de niveles y su espiral decorada con su ficha. Y respondan en una frase:</p>
+    <div class="campo"><label>¿Por qué la espiral crece sola, sin que nadie fuerce la forma? <input type="text"></label></div>
+    <div class="caja mati"><b>Fibo, el que no se detiene:</b> mide un objeto real de tu casa y calcula su razón. ¿Por qué tanta gente repite que el Partenón tiene el número de oro, aunque al medirlo no dé exacto? Busca tu propia idea.</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Cómo reviso mi trabajo</h2>
+    <table>
+      <tr><th>Criterio</th><th>Aún no</th><th>En proceso</th><th>Logrado</th></tr>
+      <tr><td><b>Vocabulario</b></td><td>Confundo a, b y la razón</td><td>Los distingo con ayuda</td><td>Uso cada palabra en su lugar</td></tr>
+      <tr><td><b>Mido con precisión</b></td><td>No mido bien los lados</td><td>Mido con ayuda</td><td>Mido y calculo la razón</td></tr>
+      <tr><td><b>Resuelvo la ecuación</b></td><td>No llego a x² = x + 1</td><td>Llego con ayuda</td><td>Resuelvo y descarto la raíz negativa</td></tr>
+      <tr><td><b>Aplico la proporción</b></td><td>Los cuadrados no siguen la sucesión</td><td>La siguen con ayuda</td><td>Niveles correctos y arcos bien trazados</td></tr>
+      <tr><td><b>Socializo</b></td><td>No explico mi obra</td><td>Explico solo el diseño</td><td>Explico el diseño y su matemática</td></tr>
+    </table>
+  </article>
+</template>
+
+<script type="module">
+import { abrirLibro } from "./3d/libro.js";
+window.__guia = abrirLibro({ clave: "livima_oro_guia", slot: 2, piso: { color: "#5FD0CC", tinta: "#16696A" } });   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

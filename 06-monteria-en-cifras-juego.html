@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La ruta de las canecas, LIVIMA</title>
+<meta name="theme-color" content="#0B1A33">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/sala.css">
+<link rel="stylesheet" href="3d/panel-juego.css">
+<link rel="stylesheet" href="3d/juego10.css">
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Sala del juego a la orilla del río Sinú, de noche"></canvas>
+<a class="volver" id="volver" href="06-monteria-en-cifras-3d.html?desde=juego">Volver a la plaza</a>
+<div class="aviso" id="aviso" role="alert" hidden></div>
+<main id="pantalla" aria-label="Pantalla de la máquina: La ruta de las canecas"></main>
+<script type="module">
+// ===== La ruta de las canecas (Montería en Cifras, 10°) =====
+// Primero la acción: los residuos llegan por la banda y cada uno va a su caneca (blanca, verde o negra, Resolución 2184 de 2019).
+// Después la cuenta: con lo que quedó en las canecas, o con los datos de un barrio inventado, se calcula lo que pide el camión.
+import { crearJuego, casilla, entero, uno, num, corto, mezclar, redondo } from "./3d/juego10.js";
+const CANECAS = [["Blanca", "#F2F5F8", "aprovechables"], ["Verde", "#4FB83D", "orgánicos"], ["Negra", "#3A4150", "el resto"]];
+const COSAS = [   // nombre, caneca, dibujo
+  ["Botella de plástico limpia", 0, "botella", "#7FD3F7"], ["Hojas de cuaderno", 0, "hoja", "#FFFFFF"], ["Caja de cartón seca", 0, "caja", "#C99A5B"], ["Frasco de vidrio", 0, "frasco", "#9BE3C3"], ["Lata de atún limpia", 0, "lata", "#C9D2DB"], ["Periódico viejo", 0, "hoja", "#D8D8CE"],
+  ["Cáscara de plátano", 1, "platano", "#F2C832"], ["Corazón de manzana", 1, "manzana", "#E2573B"], ["Hojas del patio", 1, "ramita", "#6BBF4A"], ["Cáscaras de yuca", 1, "huevo", "#9A6B42"], ["Cáscaras de huevo", 1, "huevo", "#F3DFC6"],
+  ["Servilleta usada", 2, "arruga", "#E9E2DA"], ["Papel higiénico usado", 2, "rollo", "#EFEFEF"], ["Empaque de mecato", 2, "bolsa", "#E8453C"], ["Caja de pizza con grasa", 2, "caja", "#A8743C"], ["Icopor con comida", 2, "plato", "#F7F7F7"], ["Tapabocas usado", 2, "tapabocas", "#8FC7E8"]
+];
+const BARRIOS = ["La Granja", "Los Almendros", "El Mirador", "Villa Ceiba", "Las Garzas", "Puerto Bocachico", "Altos del Porro"], META = 20;
+const pct = (nom, ideal, color) => casilla(nom, { ini: 0, min: -100, max: 100, paso: 0.5, dec: 1, unidad: "%", ideal, rel: false, libre: 0.3, cero: 20, color });
+const ton = (nom, ideal) => casilla(nom, { ini: 0, min: 0, max: 900, paso: 0.5, dec: 2, unidad: "t", ideal, libre: 0.01, cero: 0.35 });
+const b = (v, u = "", d = 1) => `<b>${corto(v, d)}${u}</b>`;
+
+/* ---------- la banda ---------- */
+function conBanda(n, vel, pregunta) {
+  const lista = []; while (lista.length < n) { const c = uno(COSAS); if (lista.length < 2 || c !== lista[lista.length - 1]) lista.push(c); }
+  const C = { banda: true, cola: lista, cuenta3: lista.reduce((a, c) => { a[c[1]]++; return a; }, [0, 0, 0]), n, va: 0, x: 0, bien: 0, mal: [], vuelo: null, vel };
+  if (C.cuenta3.some(v => v === 0)) return conBanda(n, vel, pregunta);
+  C.espera = { titulo: "Cada residuo a su caneca", texto: "Toca la caneca correcta antes de que el residuo llegue al final de la banda. Blanca: limpio y aprovechable. Verde: orgánico. Negra: lo demás. En el teclado: 1, 2 y 3." };
+  Object.assign(C, pregunta(C)); C.extra = () => 100 * C.bien / n; const c0 = C.cuenta;
+  C.cuenta = () => `${c0()}<br>En la banda acertaste ${C.bien} de ${n}.${C.mal.length ? " Repasa: " + [...new Set(C.mal)].slice(0, 3).map(m => `${m[0].toLowerCase()}, caneca ${CANECAS[m[1]][0].toLowerCase()}`).join("; ") + "." : ""}`;
+  C.echar = (k, L) => { if (!C.espera || C.vuelo || C.va >= n) return; const c = C.cola[C.va], ok = k === c[1]; if (ok) C.bien++; else C.mal.push(c); C.vuelo = { c, k, ok, u: 0, x: C.x }; ok ? L.tono(880, 0.12, "triangle", 0.1) : L.tono(190, 0.2, "square", 0.07); };
+  C.paso = (dt, L) => {
+    if (!C.espera) return; if (C.vuelo) { C.vuelo.u += dt * 3.2; if (C.vuelo.u >= 1) { C.vuelo = null; C.va++; C.x = 0; } }
+    else { C.x += dt / C.vel; if (C.x >= 1) C.echar(C.cola[C.va][1] === 2 ? 0 : 2, L); }   // lo que no se clasifica termina mal clasificado
+    if (C.va >= n) { C.espera = null; C.mostrarPanel(); }
+  };
+  C.tocar = (x, y, fase, L) => { if (fase !== "baja" || !C.espera) return; const w = L.W / 3; if (y > L.H * 0.45) C.echar(Math.min(2, Math.floor(x / w)), L); };
+  C.tecla = (t, L) => { if (C.espera && /^[123]$/.test(t)) { C.echar(+t - 1, L); return true; } return false; };
+  C.dibujar = dibujar; return C;
+}
+const banda1 = () => conBanda(8, 5.2, C => { const v = C.cuenta3[0] / C.n * 100; return { regla: "porcentaje", casillas: [pct("Residuos aprovechables", v)], pregunta: "¿Qué porcentaje se puede reciclar?", pide: `De los ${C.n} residuos de la banda, la caneca blanca recibió ${C.cuenta3[0]}.`, pista: `${C.cuenta3[0]} ÷ ${C.n} × 100`, cuenta: () => `${C.cuenta3[0]} ÷ ${C.n} × 100 = ${b(v, " %")}.` }; });
+const banda2 = () => conBanda(10, 4.6, C => { const k = uno([1, 2]), v = C.cuenta3[k] / C.n; return { regla: "relativa", casillas: [casilla("Frecuencia relativa", { ini: 0, min: 0, max: 1, paso: 0.01, dec: 2, ideal: v, rel: false, libre: 0.004, cero: 0.25 })], pregunta: `¿Cuál es la frecuencia relativa de la caneca ${CANECAS[k][0].toLowerCase()}?`, pide: `Quedaron ${C.cuenta3[0]} en la blanca, ${C.cuenta3[1]} en la verde y ${C.cuenta3[2]} en la negra. Escríbela como decimal.`, pista: `cantidad ÷ total: ${C.cuenta3[k]} ÷ ${C.n}`, cuenta: () => `${C.cuenta3[k]} ÷ ${C.n} = ${b(v, "", 2)}. Las tres frecuencias relativas suman 1.` }; });
+const banda3 = () => conBanda(12, 4, C => { const v = C.cuenta3[0] / C.n * 100, d = v - META; return { regla: "brecha", casillas: [pct("% aprovechable", v, "#7CFF4F"), pct("Brecha con la meta", d)], pregunta: "¿A cuánto quedaste de la meta?", pide: `La meta de reciclaje es ${META} %. En la caneca blanca hay ${C.cuenta3[0]} de ${C.n}.`, pista: "brecha = tu porcentaje − 20. Si da negativa, falta para llegar", cuenta: () => `${C.cuenta3[0]} ÷ ${C.n} × 100 = ${b(v, " %")}; ${corto(v, 1)} − 20 = ${b(d, " puntos")}.` }; });
+
+/* ---------- las cuentas del camión ---------- */
+const barrio = (o, d) => { const C = { barrio: uno(BARRIOS), ...o, d }; C.dibujar = dibujar; return C; };
+function toneladas() { const T = entero(6, 40) * 5, p = uno([4, 5, 6, 8, 10, 12, 15]), v = T * p / 100; return barrio({ regla: "toneladas", casillas: [ton("Se recicla cada día", v)], pregunta: "¿Cuántas toneladas se reciclan?", pide: `El barrio produce ${T} toneladas al día y recicla el ${p} %.`, pista: `${T} × ${p} ÷ 100`, cuenta: () => `${T} × ${num(p / 100, 2)} = ${b(v, " t")}.` }, { tipo: "camion", T, v }); }
+function paraLaMeta() { const T = entero(8, 40) * 5, p = uno([4, 5, 6, 8, 10, 12]), r = T * p / 100, v = T * META / 100 - r; return barrio({ regla: "meta", casillas: [ton("Toneladas que faltan", v)], pregunta: `¿Cuánto más hay que reciclar para llegar al ${META} %?`, pide: `Produce ${T} toneladas al día y hoy recicla ${corto(r, 1)} t.`, pista: `primero el ${META} % de ${T}; después resta lo que ya recicla`, cuenta: () => `El ${META} % de ${T} es ${corto(T * 0.2, 1)} t. Faltan ${corto(T * 0.2, 1)} − ${corto(r, 1)} = ${b(v, " t")}.` }, { tipo: "camion", T, v: r + v, hay: r }); }
+function semana() { const d = [...Array(7)].map(() => entero(4, 24)), v = d.reduce((a, c) => a + c, 0) / 7; return barrio({ regla: "media", casillas: [casilla("Promedio diario", { ini: 0, min: 0, max: 60, paso: 0.1, dec: 1, unidad: "kg", ideal: v, libre: 0.012, cero: 0.35 })], pregunta: "¿Cuál es el promedio de la semana?", pide: `Una cuadra pesó su reciclaje cada día: ${d.join(", ")} kilos.`, pista: "suma los siete días y divide entre 7", cuenta: () => `${d.join(" + ")} = ${d.reduce((a, c) => a + c, 0)}; ÷ 7 = ${b(v, " kg", 2)}. Es la altura que deja las barras parejas.` }, { tipo: "barras", d, linea: "media" }); }
+function mediana() { const n = uno([5, 6, 7]), d = [...Array(n)].map(() => entero(3, 22)); d[entero(0, n - 1)] = entero(38, 60); const o = [...d].sort((a, c) => a - c), v = n % 2 ? o[(n - 1) / 2] : (o[n / 2 - 1] + o[n / 2]) / 2; return barrio({ regla: "mediana", casillas: [casilla("Mediana", { ini: 0, min: 0, max: 80, paso: 0.5, dec: 1, unidad: "kg", ideal: v, libre: 0.005, cero: 0.6 })], pregunta: "Un día hubo jornada de recolección. ¿Cuál es la mediana?", pide: `Kilos por día: ${d.join(", ")}. Un valor se sale de lo normal y daña el promedio.`, pista: `ordena de menor a mayor: ${o.join(", ")}. La mediana está en el centro${n % 2 ? "" : "; con cantidad par, es el promedio de los dos del medio"}`, cuenta: () => `Ordenados: ${o.join(", ")}. El centro es ${b(v, " kg")}, y el promedio sería ${corto(d.reduce((a, c) => a + c, 0) / n, 1)} kg.` }, { tipo: "barras", d, linea: "mediana" }); }
+function aumento() { const a = uno([20, 25, 40, 50, 60, 80, 100]), p = uno([10, 15, 20, 25, 30, 40, 50]), sube = Math.random() < 0.7, c = redondo(a * (1 + (sube ? p : -p) / 100), 1), v = sube ? p : -p; return barrio({ regla: "variacion", casillas: [pct("Variación", v)], pregunta: "¿En qué porcentaje cambió?", pide: `El mes pasado se reciclaron ${a} toneladas y este mes ${corto(c, 1)}. Si bajó, usa el signo menos.`, pista: `(${corto(c, 1)} − ${a}) ÷ ${a} × 100`, cuenta: () => `(${corto(c, 1)} − ${a}) ÷ ${a} × 100 = ${b(v, " %")}. Se divide siempre entre el valor inicial.` }, { tipo: "barras", d: [a, c], nombres: ["mes pasado", "este mes"] }); }
+
+/* ---------- dibujo ---------- */
+function cosa(L, tipo, col, x, y, s) {
+  const { g } = L; g.save(); g.translate(x, y); g.scale(s, s); const P = (p, c = col, w = 0) => L.linea(p, "#0B1A33", w || 2, { cierra: true, relleno: c, brillo: 0 });
+  if (tipo === "botella") { P([[-5, -26], [5, -26], [5, -18], [11, -8], [11, 24], [-11, 24], [-11, -8], [-5, -18]]); L.caja(-6, -31, 12, 6, 2, "#1F8A8A"); L.caja(-11, 0, 22, 10, 0, "#fff"); }
+  else if (tipo === "hoja") { P([[-17, -22], [10, -22], [18, -13], [18, 22], [-17, 22]]); for (let k = 0; k < 5; k++) L.linea([[-11, -11 + k * 7], [12, -11 + k * 7]], "#6FA8FF", 1.6, { brillo: 0 }); }
+  else if (tipo === "caja") { P([[-24, -10], [0, -20], [24, -10], [24, 14], [0, 25], [-24, 14]]); L.linea([[-24, -10], [0, 0], [24, -10]], "#0B1A33", 2, { brillo: 0 }); L.linea([[0, 0], [0, 25]], "#0B1A33", 2, { brillo: 0 }); }
+  else if (tipo === "frasco") { L.caja(-14, -16, 28, 40, 6, col, "#0B1A33"); L.caja(-12, -25, 24, 9, 2, "#FFA24A", "#0B1A33"); }
+  else if (tipo === "lata") { L.caja(-19, -11, 38, 24, 4, col, "#0B1A33"); g.fillStyle = "#EEF2F5"; g.beginPath(); g.ellipse(0, -11, 19, 7, 0, 0, 7); g.fill(); g.strokeStyle = "#0B1A33"; g.lineWidth = 2; g.stroke(); L.caja(-19, -1, 38, 8, 0, "#3E7CC0"); }
+  else if (tipo === "platano") { P([[0, -24], [7, -12], [22, 8], [12, 4], [8, 24], [0, 8], [-8, 24], [-12, 4], [-22, 8], [-7, -12]]); }
+  else if (tipo === "manzana") { P([[-14, -20], [14, -20], [6, -4], [6, 6], [14, 22], [-14, 22], [-6, 6], [-6, -4]]); L.caja(-6, -6, 12, 14, 3, "#FFF3D6"); L.linea([[0, -20], [4, -29]], "#5B3A1E", 3, { brillo: 0 }); }
+  else if (tipo === "ramita") { L.linea([[-20, 20], [18, -20]], "#7A5230", 3, { brillo: 0 }); [[-10, 2, 1], [2, 8, -1], [4, -12, 1], [14, -4, -1]].forEach(([a, c, q]) => { g.fillStyle = col; g.beginPath(); g.ellipse(a, c, 12, 6, q * 0.8, 0, 7); g.fill(); }); }
+  else if (tipo === "plato") { g.fillStyle = "#C9D6EA"; g.beginPath(); g.ellipse(0, 12, 26, 9, 0, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.ellipse(0, 6, 18, 13, 0, Math.PI, 0); g.fill(); [[-8, 0], [0, -4], [7, 1]].forEach(([a, c]) => L.disco(a, c, 2.4, "#FF9A3D")); }
+  else if (tipo === "huevo") { P([[-20, 2], [-12, -6], [-6, 2], [0, -7], [6, 2], [12, -6], [20, 2], [14, 20], [-14, 20]]); }
+  else if (tipo === "arruga") { P([[-20, -6], [-8, -20], [4, -14], [18, -16], [22, 4], [10, 20], [-6, 16], [-20, 18]]); L.linea([[-10, -8], [2, 2], [-6, 10]], "#A89E92", 2, { brillo: 0 }); L.linea([[8, -8], [12, 8]], "#A89E92", 2, { brillo: 0 }); }
+  else if (tipo === "rollo") { L.caja(-16, -18, 32, 36, 8, col, "#0B1A33"); L.disco(0, -2, 6, "#B08A5A", "#0B1A33"); L.caja(8, 4, 14, 24, 2, col, "#0B1A33"); }
+  else if (tipo === "bolsa") { P([[-17, -24], [-9, -20], [0, -24], [9, -20], [17, -24], [15, 24], [6, 20], [-4, 24], [-15, 20]]); L.disco(0, 0, 9, "#F4C542"); }
+  else { L.caja(-18, -10, 36, 22, 5, col, "#0B1A33"); L.linea([[-18, -6], [-27, 0], [-18, 8]], "#fff", 2, { brillo: 0 }); L.linea([[18, -6], [27, 0], [18, 8]], "#fff", 2, { brillo: 0 }); }
+  g.restore();
+}
+function caneca(L, k, x, y, w, h, van, resalta) {
+  const [n, c, q] = CANECAS[k], o = k === 0 ? "#1B3A6B" : "#fff"; L.linea([[x - w / 2, y], [x + w / 2, y], [x + w * 0.4, y + h], [x - w * 0.4, y + h]], resalta || "rgba(255,255,255,.65)", resalta ? 5 : 2.5, { cierra: true, relleno: c, brillo: resalta ? 16 : 0 }); L.caja(x - w * 0.55, y - 13, w * 1.1, 15, 5, c, resalta || "rgba(255,255,255,.65)");
+  L.texto(n, x, y + h * 0.32, o, L.movil ? 23 : 21, "center"); L.texto(q, x, y + h * 0.5, o, L.movil ? 15 : 14, "center", 600); if (van !== null) L.texto(String(van), x, y + h * 0.76, o, 28, "center");
+}
+function dibujar(L) {
+  const C = this, { W, H, COLOR, movil } = L;
+  if (C.banda) {
+    const yB = movil ? 176 : 170, yC = H * 0.52, hC = H * 0.36, w = movil ? 138 : 170, X = k => W / 6 + k * W / 3, conteo = [0, 1, 2].map(k => C.cola.slice(0, C.va).filter(c => c[1] === k).length);
+    L.caja(16, yB, W - 32, 26, 13, "#26324a", "rgba(255,162,74,.7)"); for (let k = 0; k < 14; k++) { const x = 30 + ((k * (W - 60) / 14 + L.t * 40) % (W - 60)); L.linea([[x, yB + 6], [x + 10, yB + 20]], "rgba(255,162,74,.55)", 3, { brillo: 0 }); }
+    [0, 1, 2].forEach(k => caneca(L, k, X(k), yC, w, hC, C.espera ? conteo[k] : C.cuenta3[k], C.vuelo && C.vuelo.k === k ? (C.vuelo.ok ? COLOR.ideal : COLOR.err) : null));
+    if (C.espera && C.va < C.n) {
+      const c = C.cola[C.va], v = C.vuelo, x = 50 + (v ? v.x : C.x) * (W - 100); L.texto(c[0], W / 2, 40, COLOR.txt, movil ? 27 : 25, "center"); L.texto(`Residuo ${C.va + 1} de ${C.n}`, W / 2, 72, COLOR.muted, movil ? 18 : 15, "center", 400);
+      if (v) { const u = v.u; cosa(L, c[2], c[3], x + (X(v.k) - x) * u, yB - 32 + (yC + 10 - yB + 32) * u - Math.sin(u * Math.PI) * 60, 1.35 * (1 - u * 0.35)); } else cosa(L, c[2], c[3], x, yB - 34, 1.4);
+      L.linea([[W - 34, yB - 60], [W - 34, yB]], COLOR.err, 3, { guion: [6, 6] });
+    } else { const v = C.casillas[0].val, t = C.regla === "relativa" ? v * 100 : v; barraMeta(L, 40, 96, W - 80, 34, C.casillas[0].tocada ? Math.max(0, Math.min(100, t)) : 0, C.revisado ? (C.regla === "relativa" ? C.casillas[0].ideal * 100 : C.casillas[0].ideal) : null); L.texto(C.regla === "relativa" ? "Tu frecuencia, sobre 1" : "Tu porcentaje", 40, 74, COLOR.txt, L.letra - 2); }
+    return;
+  }
+  L.texto("Barrio " + C.barrio, W / 2, 36, COLOR.txt, L.letra + 3, "center"); const d = C.d, p = C.casillas[0];
+  if (d.tipo === "camion") {
+    // la caja del camión es la basura de un día; lo verde es lo que se recicla según el jugador
+    const x = movil ? 40 : 150, w = movil ? W - 130 : 560, y = 130, h = movil ? 210 : 250, f = Math.min(1, (d.hay || 0) / d.T + (p.tocada ? p.val : 0) / d.T), u = C.revisado ? Math.min(1, L.desde / 0.9) : 1, bien = d.v / d.T;
+    L.caja(x, y, w, h, 10, "rgba(120,130,150,.35)", "rgba(255,255,255,.6)", 3); L.caja(x, y + 0, w * f * u, h, 10, "rgba(124,255,79,.55)"); if (d.hay) L.caja(x, y, w * d.hay / d.T, h, 10, "rgba(51,224,214,.6)");
+    const xm = x + w * META / 100; L.linea([[xm, y - 18], [xm, y + h + 8]], COLOR.mor, 3, { guion: [8, 6] }); L.texto(`meta ${META} %`, xm + 8, y - 22, COLOR.mor, movil ? 20 : 17);
+    L.caja(x + w + 6, y + h * 0.42, 64, h * 0.58, 8, "#D9701A", "#fff"); L.caja(x + w + 24, y + h * 0.5, 38, 36, 4, "#BFE4F5"); [0.18, 0.72].forEach(q => { L.disco(x + w * q, y + h + 18, 24, "#1a2233", "#C9D2DB", 4); }); L.disco(x + w + 38, y + h + 18, 24, "#1a2233", "#C9D2DB", 4);
+    if (C.revisado && L.desde > 0.9) L.linea([[x + w * bien, y - 6], [x + w * bien, y + h + 6]], COLOR.ideal, 4); L.texto(`${d.T} toneladas al día`, x + w / 2, y + h + 66, COLOR.txt, L.letra, "center"); return;
+  }
+  const m = Math.max(...d.d, p.tocada ? p.val : 0) * 1.15, x = 50, w = W - 80, y = 80, h = H - 160, bw = w / d.d.length, orden = C.revisado && d.linea === "mediana" && L.desde > 0.6 ? [...d.d].sort((a, c) => a - c) : d.d;
+  orden.forEach((v, k) => { const bh = v / m * h; L.caja(x + k * bw + bw * 0.14, y + h - bh, bw * 0.72, bh, 6, v > 36 && d.linea === "mediana" ? "rgba(255,90,74,.6)" : "rgba(51,224,214,.5)", COLOR.obj); L.texto(corto(v, 1), x + (k + 0.5) * bw, y + h - bh - 16, COLOR.txt, L.letra, "center"); L.texto(d.nombres ? d.nombres[k] : orden === d.d ? ["L", "M", "X", "J", "V", "S", "D"][k] : String(k + 1), x + (k + 0.5) * bw, y + h + 20, COLOR.muted, movil ? 21 : 18, "center"); });
+  if (d.linea && p.tocada) { const yy = y + h - p.val / m * h; L.linea([[x, yy], [x + w, yy]], COLOR.acc, 3); }
+  if (d.linea && C.revisado) { const yy = y + h - p.ideal / m * h; L.linea([[x, yy], [x + w, yy]], COLOR.ideal, 3, { guion: [10, 8] }); L.texto(d.linea, x + w, yy - 16, COLOR.ideal, L.letra - 2, "right"); }
+}
+function barraMeta(L, x, y, w, h, v, bien) { L.caja(x, y, w, h, 8, "rgba(255,255,255,.08)", "rgba(255,255,255,.4)"); if (v > 0) L.caja(x, y, w * v / 100, h, 8, "rgba(255,162,74,.7)"); const xm = x + w * META / 100; L.linea([[xm, y - 6], [xm, y + h + 6]], L.COLOR.mor, 3); if (bien !== null) L.linea([[x + w * bien / 100, y - 8], [x + w * bien / 100, y + h + 8]], L.COLOR.ideal, 4); }
+const N = (nombre, caso, que, pista, ejemplo, mas = {}) => ({ nombre, caso, que, pista, ejemplo, ...mas });
+const CODIGO = "blanca: plástico, vidrio, metal, papel y cartón limpios y secos; verde: cáscaras, restos crudos y hojas del patio; negra: lo untado de comida, lo sanitario y los empaques metalizados.";
+crearJuego({
+  id: "cifras", titulo: "La ruta de las canecas", slot: 5, expedicion: "Montería en Cifras", altoMovil: 530,
+  textos: {
+    lienzo: "Banda de residuos con tres canecas y el camión del barrio", quien: "¿Quién maneja la ruta?", entrar: "Arrancar la ruta", mapa: "Paradas de la ruta", empezar: "Prender la banda",
+    casos: "recorridos", caso: "Recorrido", entregar: "Entregar la cuenta", otro: "Siguiente recorrido", practica: "Trabajar con calma", cuaderno: "Cuaderno del reciclador",
+    saludo: "Hola, soy Arte. Escribe tu nombre para arrancar la ruta.", bienvenida: n => `¡Hola, ${n}! Primero clasificas y después cuentas: sin buenos datos no hay buena cuenta. Elige un nivel.`,
+    exacto: "¡Cuenta cuadrada! Con datos así sí se puede decidir.", casi: "La marca verde es el valor correcto. Lee la cuenta de abajo y compárala con la tuya.",
+    reglas: ["Toca la caneca correcta (o las teclas 1, 2 y 3).", "Blanca: limpio y aprovechable. Verde: orgánico. Negra: lo demás.", "Después calcula lo que pide el camión.", "Tu precisión junta la banda y la cuenta."],
+    pensar: "una caja de cartón va en la blanca, pero con grasa de pizza va en la negra. ¿Cuánto cambiaría tu porcentaje de reciclaje si laváramos y secáramos todo antes de botarlo?"
+  },
+  insignia: { titulo: "¡Insignia Ruta Limpia!", texto: "Clasificaste, contaste y mostraste con cifras qué le falta a la ciudad para llegar a su meta." },
+  cuaderno: [
+    { k: "porcentaje", fx: "parte ÷ total × 100", t: "El porcentaje", n: "3 de 8: 37,5 %" }, { k: "relativa", fx: "fᵢ ÷ n", t: "Frecuencia relativa", n: "todas suman 1" }, { k: "brecha", fx: "valor − meta", t: "La brecha", n: "15 − 20 = −5 puntos" }, { k: "toneladas", fx: "total × p ÷ 100", t: "Del porcentaje a la cantidad", n: "6 % de 150 t: 9 t" },
+    { k: "meta", fx: "20 % − lo que hay", t: "Lo que falta", n: "30 − 9 = 21 t" }, { k: "media", fx: "suma ÷ n", t: "El promedio", n: "reparte por igual" }, { k: "mediana", fx: "el del centro", t: "La mediana", n: "no se deja mover por un extremo" }, { k: "variacion", fx: "(final − inicial) ÷ inicial", t: "Variación porcentual", n: "de 40 a 50: 25 %" }
+  ],
+  niveles: [
+    N("Ocho residuos", banda1, "Clasifica lo que llega por la banda y después calcula qué porcentaje se puede reciclar.", CODIGO, "", { rondas: 2 }),
+    N("Partes del total", banda2, "Más residuos, un poco más rápido. Después, una frecuencia relativa.", "frecuencia relativa = cantidad ÷ total. " + CODIGO, "3 de 10: 0,3.", { rondas: 2 }),
+    N("La brecha", banda3, `Doce residuos y dos cuentas: tu porcentaje aprovechable y a cuánto queda de la meta del ${META} %.`, "brecha = porcentaje − 20. " + CODIGO, "15 % queda a −5 puntos.", { rondas: 2 }),
+    N("El camión del barrio", toneladas, "Ahora los datos son de un barrio entero. Pasa del porcentaje a las toneladas.", "el p % de T es T × p ÷ 100.", "6 % de 150 t = 9 t."),
+    N("Lo que falta", paraLaMeta, `¿Cuántas toneladas más hay que reciclar para llegar al ${META} %?`, "calcula la meta en toneladas y resta lo que ya se recicla.", "150 t: la meta son 30 t; si van 9, faltan 21."),
+    N("La semana completa", semana, "Una cuadra pesó su reciclaje siete días. Encuentra el promedio.", "el promedio reparte todo por igual entre los días."),
+    N("El día raro", mediana, "Un día fuera de lo normal daña el promedio. Usa la mediana.", "ordena los datos y busca el del centro."),
+    N("¿Subió o bajó?", aumento, "Compara dos meses y di en qué porcentaje cambió.", "divide el cambio entre el valor inicial.", "de 40 a 50: 10 ÷ 40 = 25 %."),
+    N("Hora pico", () => uno([toneladas, paraLaMeta, semana, aumento])(), "Cuentas mezcladas y 75 segundos para cada una.", "lee bien qué te piden: toneladas, porcentaje o promedio.", "", { limite: 75, sinPista: true }),
+    N("La ruta completa", () => uno([banda3, mediana, aumento, paraLaMeta])(), "<b>Reto final:</b> banda rápida o cuenta difícil, lo que llegue. Tienes 110 segundos por recorrido.", CODIGO, "", { limite: 110, jefe: true, sinPista: true })
+  ],
+  reposo(L) { const { W, H } = L; [0, 1, 2].forEach(k => caneca(L, k, W / 6 + k * W / 3, H * 0.5, L.movil ? 138 : 170, H * 0.36, null, null)); [0, 6, 13, 9, 3].forEach((i, k) => { const u = (L.t * 0.12 + k / 5) % 1; cosa(L, COSAS[i][2], COSAS[i][3], u * (W + 80) - 40, 170 + Math.sin(L.t * 2 + k) * 6, 1.3); }); L.texto("La ruta de las canecas", W / 2, 60, L.COLOR.txt, L.letra + 11, "center"); }
+});
+</script>
+</body>
+</html>

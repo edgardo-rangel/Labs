@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La tómbola de los colores, LIVIMA</title>
+<meta name="theme-color" content="#0B1A33">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/sala.css">
+<link rel="stylesheet" href="3d/panel-juego.css">
+<link rel="stylesheet" href="3d/juego10.css">
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Sala del juego a la orilla del río Sinú, de noche"></canvas>
+<a class="volver" id="volver" href="05-la-ciudad-en-colores-3d.html?desde=juego">Volver a la plaza</a>
+<div class="aviso" id="aviso" role="alert" hidden></div>
+<main id="pantalla" aria-label="Pantalla de la máquina: La tómbola de los colores"></main>
+<script type="module">
+// ===== La tómbola de los colores (La Ciudad en Colores, 10°) =====
+// Cada caso trae una tabla de doble entrada con edificios de un barrio inventado: color en la fila y categoría en la columna.
+// El jugador apuesta una probabilidad. Al entregar, la tómbola saca edificios de verdad (al azar) y la frecuencia
+// se va acercando a la probabilidad correcta: la Ley de los Grandes Números, vista en cada ronda.
+import { crearJuego, casilla, entero, uno, num, corto } from "./3d/juego10.js";
+const BARRIOS = ["La Granja", "Los Almendros", "El Mirador", "Villa Ceiba", "Las Garzas", "Puerto Bocachico", "Altos del Porro"];
+const COLORES = [["Blanco", "#F4F1E6"], ["Azul", "#4C8DFF"], ["Naranja", "#FF9A3D"], ["Verde", "#58C24A"]], CATS = ["Cultural", "Deportivo", "Comercial"], EN = ["cultural", "deportivo", "comercial"];
+const SORTEOS = 600;
+const mcd = (a, b) => b ? mcd(b, a % b) : a, frac = (a, b) => { const m = mcd(a, b) || 1; return a / m === b / m ? "1" : `${a / m}/${b / m}`; };
+function tabla(filas = 3) { const F = COLORES.slice(0).sort(() => Math.random() - 0.5).slice(0, filas), n = F.map(() => CATS.map(() => entero(0, 6))); const t = { F, n, col: j => n.reduce((s, f) => s + f[j], 0), fila: i => n[i].reduce((a, b) => a + b, 0), total: n.flat().reduce((a, b) => a + b, 0) }; if (t.total < 12 || t.total > 40 || [0, 1, 2].some(j => t.col(j) < 2) || n.some((_, i) => t.fila(i) < 2)) return tabla(filas); return t; }
+const todas = t => { const l = []; t.n.forEach((f, i) => f.forEach((c, j) => { for (let k = 0; k < c; k++) l.push([i, j]); })); return l; };
+// a favor y posibles: dos casillas. Vale cualquier fracción equivalente, porque se califica el cociente
+function fraccion(ideal, posibles) {
+  const a = casilla("Casos a favor", { ini: 1, min: 0, max: 2000, paso: 1, ideal: 1, color: "#7CFF4F" }), b = casilla("Casos posibles", { ini: posibles || 10, min: 1, max: 2000, paso: 1, ideal: 1, color: "#33E0D6" });
+  const valor = () => a.val / Math.max(1, b.val), error = () => { if (!a.tocada || !b.tocada) return 0; const e = Math.abs(valor() - ideal); return Math.max(0, 100 * (1 - Math.max(0, e - 0.004) / 0.246)); };
+  return { a, b, valor, error };
+}
+function armar(o, ideal, exp) {
+  const Q = fraccion(ideal), C = { barrio: uno(BARRIOS), ...o, ideal, exp, Q, casillas: [Q.a, Q.b] };
+  // se califica la fracción completa, no cada casilla por aparte
+  Object.defineProperty(Q.a, "ideal", { get: () => Q.a.val }); Object.defineProperty(Q.b, "ideal", { get: () => Q.b.val }); C.calificar = () => Q.error();
+  C.enVivo = () => Q.a.tocada && Q.b.tocada ? `Tu apuesta: <b>${corto(Q.a.val)}/${corto(Q.b.val)}</b> = ${num(Q.valor() * 100, 1)} %` : "Vale cualquier fracción equivalente: 2/8 es lo mismo que 1/4.";
+  C.dibujar = dibujar; C.alEntregar = () => { let s = 0; C.camino = []; for (let k = 1; k <= SORTEOS; k++) { if (C.exp()) s++; C.camino.push(s / k); } C.salieron = s; }; const c0 = C.cuenta;
+  C.cuenta = () => `${c0()}<br>La tómbola hizo ${SORTEOS} intentos y salió ${C.salieron} veces: ${num(C.salieron / SORTEOS * 100, 1)} %.`; return C;
+}
+const res = (a, b) => `<b>${a}/${b}</b>${frac(a, b) !== `${a}/${b}` ? ` = ${frac(a, b)}` : ""} = ${num(a / b * 100, 1)} %`;
+function marginal() { const t = tabla(), i = entero(0, 2), a = t.fila(i), L = todas(t); return armar({ tab: t, regla: "marginal", pregunta: `¿Qué probabilidad hay de sacar un edificio de color ${t.F[i][0].toLowerCase()}?`, pide: "La tómbola tiene una ficha por cada edificio del barrio.", pista: "los de ese color, sobre el total de edificios", cuenta: () => `Hay ${a} de color ${t.F[i][0].toLowerCase()} entre ${t.total}: ${res(a, t.total)}.` }, a / t.total, () => uno(L)[0] === i); }
+function conjunta() { const t = tabla(), i = entero(0, 2), j = entero(0, 2), a = t.n[i][j], L = todas(t); if (!a) return conjunta(); return armar({ tab: t, regla: "conjunta", pregunta: `¿Qué probabilidad hay de que sea ${t.F[i][0].toLowerCase()} y ${EN[j]} a la vez?`, pide: "Se saca una sola ficha entre todos los edificios.", pista: "la casilla donde se cruzan la fila y la columna, sobre el total", cuenta: () => `En el cruce hay ${a}, entre ${t.total} edificios: ${res(a, t.total)}.` }, a / t.total, () => { const x = uno(L); return x[0] === i && x[1] === j; }); }
+function condicional() { const t = tabla(), i = entero(0, 2), j = entero(0, 2), a = t.n[i][j], b = t.col(j), S = todas(t).filter(x => x[1] === j); if (!a || a === b) return condicional(); return armar({ tab: t, regla: "condicional", pregunta: `Ya sabes que salió un edificio ${EN[j]}. ¿Qué probabilidad hay de que sea ${t.F[i][0].toLowerCase()}?`, pide: `Es P(${t.F[i][0]} | ${CATS[j]}): el total ya no es todo el barrio.`, pista: `solo cuentan los de la columna ${CATS[j]}`, cuenta: () => `De los ${b} de la columna ${CATS[j]}, ${a} son de ese color: ${res(a, b)}.` }, a / b, () => uno(S)[0] === i); }
+function complemento() { const t = tabla(4), i = entero(0, 3), a = t.total - t.fila(i), L = todas(t); return armar({ tab: t, regla: "complemento", pregunta: `¿Qué probabilidad hay de que NO sea ${t.F[i][0].toLowerCase()}?`, pide: "Se saca una ficha entre todos los edificios.", pista: "1 − P(de ese color), o cuenta todos los demás", cuenta: () => `${t.total} − ${t.fila(i)} = ${a} edificios de otro color: ${res(a, t.total)}.` }, a / t.total, () => uno(L)[0] !== i); }
+function union() { const t = tabla(), i = entero(0, 2), j = entero(0, 2), x = t.n[i][j]; if (!x) return union(); const a = t.fila(i) + t.col(j) - x, L = todas(t); return armar({ tab: t, regla: "union", pregunta: `¿Qué probabilidad hay de que sea ${t.F[i][0].toLowerCase()} o ${EN[j]}?`, pide: "Sirve si cumple una de las dos, o las dos.", pista: "suma la fila y la columna, y resta el cruce para no contarlo dos veces", cuenta: () => `${t.fila(i)} + ${t.col(j)} − ${x} = ${a}: ${res(a, t.total)}.` }, a / t.total, () => { const q = uno(L); return q[0] === i || q[1] === j; }); }
+function conReposicion() { const t = tabla(), i = entero(0, 2), a = t.fila(i), n = t.total, L = todas(t); return armar({ tab: t, regla: "reposicion", pregunta: `Sacas una ficha, la devuelves y sacas otra. ¿Qué probabilidad hay de que las dos sean de color ${t.F[i][0].toLowerCase()}?`, pide: "Como devuelves la ficha, la segunda vez la tómbola está igual que la primera.", pista: `multiplica la probabilidad por sí misma: (${a}/${n}) × (${a}/${n})`, cuenta: () => `(${a}/${n}) × (${a}/${n}) = ${res(a * a, n * n)}.` }, a * a / n / n, () => uno(L)[0] === i && uno(L)[0] === i); }
+function sinReposicion() { const t = tabla(), i = entero(0, 2), a = t.fila(i), n = t.total, L = todas(t); if (a < 3) return sinReposicion(); return armar({ tab: t, regla: "sinrepo", pregunta: `Sacas dos fichas sin devolver la primera. ¿Qué probabilidad hay de que las dos sean de color ${t.F[i][0].toLowerCase()}?`, pide: "La segunda vez hay una ficha menos en la tómbola, y una menos de ese color.", pista: `(${a}/${n}) × (${a - 1}/${n - 1})`, cuenta: () => `(${a}/${n}) × (${a - 1}/${n - 1}) = ${res(a * (a - 1), n * (n - 1))}.` }, a * (a - 1) / n / (n - 1), () => { const p = entero(0, n - 1); let q = entero(0, n - 2); if (q >= p) q++; return L[p][0] === i && L[q][0] === i; }); }
+// construir: cuántos edificios de un color hay que poner para que color y categoría sean independientes
+function independientes() {
+  const k = entero(2, 5), a = entero(1, 4), b = entero(2, 5), x = a * k, y = b * k, F = [COLORES[1], COLORES[2]];   // otras: a de un color y b del otro; deportivos: x y y en la misma razón
+  const p = casilla(`Edificios deportivos de color ${F[0][0].toLowerCase()}`, { ini: 0, min: 0, max: 40, paso: 1, ideal: x, rel: false, libre: 0, cero: Math.max(3, x * 0.5), color: "#7CFF4F" });
+  const t = { F, n: [[a, null, 0], [b, y, 0]], col: () => 0, fila: () => 0, total: 0, solo: 2, caja: p };
+  return { barrio: uno(BARRIOS), tab: t, regla: "independencia", casillas: [p], pregunta: "Arma un barrio donde el deporte no influya en el color", pide: `En lo cultural hay ${a} de color azul y ${b} de color naranja. En lo deportivo ya hay ${y} naranjas. ¿Cuántos azules pones para que la proporción sea la misma?`, pista: `azules ÷ naranjas debe dar igual en las dos columnas: ${a}/${b} = ?/${y}`, cuenta: () => `${a}/${b} = ${x}/${y}: con <b>${x}</b> azules, P(Azul | Deportivo) = P(Azul | Cultural) = ${frac(a, a + b)}. Saber la categoría no cambia nada: son independientes.`, dibujar };
+}
+/* ---------- dibujo ---------- */
+function dibujar(L) {
+  const C = this, { COLOR } = L, t = C.tab, movil = L.movil, cols = t.solo || 3, filas = t.F.length, TW = movil ? L.W - 28 : 470, x0 = movil ? 14 : 26, y0 = 62, w1 = movil ? 122 : 110, wc = (TW - w1) / (cols + (t.solo ? 0 : 1)), hf = movil ? 44 : 50;
+  L.texto("Barrio " + C.barrio, x0 + 4, 32, COLOR.txt, L.letra + 2);
+  CATS.slice(0, cols).concat(t.solo ? [] : ["Total"]).forEach((c, j) => L.texto(c, x0 + w1 + wc * (j + 0.5), y0 + 14, j < cols ? COLOR.obj : COLOR.muted, movil ? 18 : 16, "center"));
+  for (let i = 0; i <= (t.solo ? filas - 1 : filas); i++) {
+    const y = y0 + 34 + i * hf, tot = i === filas; L.caja(x0, y, TW, hf - 5, 8, tot ? "rgba(255,255,255,.1)" : "rgba(255,255,255,.045)");
+    if (!tot) L.caja(x0 + 9, y + hf / 2 - 12, 18, 18, 4, t.F[i][1]); L.texto(tot ? "Total" : t.F[i][0], x0 + (tot ? 12 : 36), y + hf / 2 - 2, COLOR.txt, movil ? 20 : 17);
+    for (let j = 0; j <= (t.solo ? cols - 1 : cols); j++) { const v = tot ? (j === cols ? t.total : t.col(j)) : j === cols ? t.fila(i) : t.n[i][j]; L.texto(v === null ? (t.caja.tocada ? String(t.caja.val) : "?") : String(v), x0 + w1 + wc * (j + 0.5), y + hf / 2 - 2, v === null ? COLOR.acc : tot || j === cols ? "#FFE3C2" : COLOR.txt, movil ? 24 : 22, "center"); }
+  }
+  const yT = y0 + 34 + (filas + (t.solo ? 0 : 1)) * hf + 10, G = movil ? { x: 60, y: yT + 26, w: L.W - 86, h: Math.max(120, L.H - yT - 66) } : { x: 560, y: 96, w: 370, h: 360 };
+  if (t.solo) {   // dos barras partidas: si la división cae a la misma altura, son independientes
+    const v = t.caja.tocada ? t.caja.val : 0, B = [[t.n[0][0], t.n[1][0], "Cultural"], [v, t.n[1][1], "Deportivo"]], bw = Math.min(120, G.w / 3);
+    B.forEach(([a, b, n], j) => { const x = G.x + G.w * (j ? 0.72 : 0.28) - bw / 2, h = a / (a + b) * G.h; L.caja(x, G.y, bw, G.h, 6, t.F[1][1]); L.caja(x, G.y + G.h - h, bw, h, 6, t.F[0][1]); L.texto(n, x + bw / 2, G.y + G.h + 20, COLOR.txt, movil ? 20 : 17, "center"); });
+    const yl = G.y + G.h - t.n[0][0] / (t.n[0][0] + t.n[1][0]) * G.h; if (C.revisado) L.linea([[G.x, yl], [G.x + G.w, yl]], COLOR.ideal, 3, { guion: [10, 8] }); return;
+  }
+  // la gráfica de la tómbola: la frecuencia se acerca a la probabilidad a medida que hay más sorteos
+  const tope = Math.min(1, Math.max(0.25, Math.ceil(Math.max(C.ideal, C.revisado ? C.Q.valor() : 0) * 1.35 * 10) / 10)), Y = p => G.y + G.h - Math.min(1, p / tope) * G.h, X = k => G.x + k / SORTEOS * G.w;
+  L.caja(G.x, G.y, G.w, G.h, 8, "rgba(8,19,41,.7)", "rgba(111,168,255,.4)"); [0, 0.5, 1].forEach(f => L.texto(num(f * tope * 100, 0) + "%", G.x - 8, G.y + G.h - f * G.h, COLOR.muted, movil ? 17 : 14, "right", 600));
+  if (!C.revisado) { bombo(L, G.x + G.w / 2, G.y + G.h / 2, Math.min(G.h * 0.36, 92), t); return; }
+  const listos = Math.min(SORTEOS, Math.floor(Math.pow(Math.min(1, L.desde / 2.6), 1.7) * SORTEOS) + 1); L.linea(C.camino.slice(0, listos).filter((_, k) => k < 60 || k % 4 === 0).map((p, k) => [X(k < 60 ? k : 60 + (k - 60) * 4), Y(p)]), COLOR.acc, 3, { brillo: 6 });
+  L.linea([[G.x, Y(C.ideal)], [G.x + G.w, Y(C.ideal)]], COLOR.ideal, 3, { guion: [10, 8] }); if (C.Q.a.tocada) L.linea([[G.x, Y(C.Q.valor())], [G.x + G.w, Y(C.Q.valor())]], COLOR.mor, 3);
+  L.texto(`${listos} sorteos`, G.x + G.w / 2, G.y + G.h + 18, COLOR.muted, movil ? 18 : 15, "center"); if (!movil) { L.texto("verde: probabilidad correcta", G.x, G.y + G.h + 42, COLOR.ideal, 14); L.texto("morado: tu apuesta", G.x + 210, G.y + G.h + 42, COLOR.mor, 14); }
+}
+function bombo(L, x, y, r, t) { const { g } = L; L.disco(x, y, r, "rgba(51,224,214,.1)", L.COLOR.obj, 3); const l = todas(t); l.forEach((q, k) => { const a = k * 2.4 + L.t * (0.5 + k % 3 * 0.12), d = r * 0.78 * Math.sqrt((k + 0.5) / l.length); L.caja(x + Math.cos(a) * d - 6, y + Math.sin(a) * d - 6, 12, 12, 3, t.F[q[0]][1]); }); g.save(); g.restore(); L.texto("La tómbola gira cuando entregas", x, y + r + 20, L.COLOR.muted, L.movil ? 18 : 15, "center", 400); }
+const N = (nombre, caso, que, pista, ejemplo, mas = {}) => ({ nombre, caso, que, pista, ejemplo, ...mas });
+let TR = null;
+crearJuego({
+  id: "ciudad", titulo: "La tómbola de los colores", slot: 4, expedicion: "La Ciudad en Colores", altoMovil: 560,
+  textos: {
+    lienzo: "Tabla de doble entrada de un barrio y la tómbola que sortea sus edificios", quien: "¿Quién maneja la tómbola?", entrar: "Abrir la feria", mapa: "Barrios de la feria", empezar: "Ver el primer barrio",
+    casos: "barrios", caso: "Barrio", entregar: "Girar la tómbola", otro: "Siguiente barrio", practica: "Trabajar con calma", cuaderno: "Cuaderno del censo",
+    saludo: "Hola, soy Arte. Escribe tu nombre para abrir la feria.", bienvenida: n => `¡Hola, ${n}! Estos barrios son inventados, pero el azar es de verdad: apuesta la probabilidad y mira qué dicen 600 sorteos. Elige un nivel.`,
+    exacto: "¡Buena apuesta! La línea naranja se pega a la tuya a medida que hay más sorteos.", casi: "La línea verde es la probabilidad correcta. Mira qué casillas de la tabla había que contar.",
+    reglas: ["Lee la tabla: el color va en la fila y la categoría en la columna.", "Escribe los casos a favor y los casos posibles.", "Vale cualquier fracción equivalente.", "La tómbola sortea 600 veces y ves si la frecuencia te da la razón."],
+    pensar: "con 10 sorteos la frecuencia salta mucho y con 600 casi no se mueve. Si una moneda sale cara 7 veces de 10, ¿está cargada?"
+  },
+  insignia: { titulo: "¡Insignia Voz del Azar!", texto: "Leíste todas las tablas de la feria y tus apuestas aguantaron miles de sorteos." },
+  cuaderno: [
+    { k: "marginal", fx: "fila ÷ total", t: "Probabilidad marginal", n: "6 blancos de 24: 1/4" }, { k: "conjunta", fx: "cruce ÷ total", t: "Dos cosas a la vez", n: "la casilla del cruce" }, { k: "condicional", fx: "cruce ÷ columna", t: "Cuando ya sabes algo", n: "el total se achica" }, { k: "complemento", fx: "1 − P(A)", t: "Lo contrario", n: "todos los demás" },
+    { k: "union", fx: "P(A) + P(B) − P(A y B)", t: "Una u otra", n: "el cruce se cuenta una vez" }, { k: "independencia", fx: "P(A | B) = P(A)", t: "Independientes", n: "saber B no cambia A" }, { k: "reposicion", fx: "P × P", t: "Con reposición", n: "la tómbola queda igual" }, { k: "sinrepo", fx: "a/n × (a−1)/(n−1)", t: "Sin reposición", n: "una ficha menos" }
+  ],
+  niveles: [
+    N("Un color cualquiera", marginal, "Una ficha por edificio. Apuesta qué tan probable es sacar cierto color.", "los que te sirven sobre todos los que hay.", "6 blancos entre 24 edificios: 6/24."),
+    N("Dos cosas a la vez", conjunta, "Ahora tiene que cumplir dos condiciones: el color y la categoría.", "busca el cruce de la fila con la columna. El total sigue siendo todo el barrio."),
+    N("Ya sé algo", condicional, "Alguien vio la ficha y te sopló la categoría. ¿Cambia tu apuesta?", "si ya sabes la columna, los casos posibles son solo los de esa columna."),
+    N("Todo menos ese", complemento, "Apuesta por que NO salga un color.", "cuenta los demás, o resta de 1."),
+    N("Uno o el otro", union, "Te sirve si cumple cualquiera de las dos condiciones.", "suma la fila y la columna, y resta el cruce: ya lo contaste dos veces."),
+    N("El barrio justo", independientes, "Ahora armas tú el barrio: que saber si algo es deportivo no diga nada sobre su color.", "la proporción de azules debe ser igual en las dos columnas.", "si en una columna hay 2 azules y 3 naranjas, en la otra puede haber 4 y 6."),
+    N("Dos fichas, con devolución", conReposicion, "Sacas una ficha, la devuelves y sacas otra.", "si nada cambia entre un sorteo y otro, se multiplican las probabilidades.", "1/4 × 1/4 = 1/16."),
+    N("Dos fichas, sin devolver", sinReposicion, "La primera ficha se queda afuera. La segunda sale de una tómbola distinta.", "en la segunda hay una ficha menos arriba y una menos abajo.", "6/24 × 5/23 = 30/552."),
+    N("Feria con reloj", () => uno([marginal, conjunta, condicional, complemento, union])(), "Preguntas mezcladas y 60 segundos para cada barrio.", "lee bien si dice «y», «o», «no» o «ya sabes que».", "", { limite: 60, sinPista: true }),
+    N("La gran tómbola", () => uno([condicional, union, conReposicion, sinReposicion, independientes])(), "<b>Reto final:</b> lo más difícil de la feria, con 75 segundos por barrio.", "pregúntate siempre cuáles son los casos posibles.", "", { limite: 75, jefe: true, sinPista: true })
+  ],
+  reposo(L) { if (!TR) TR = tabla(4); bombo(L, L.W / 2, L.H / 2 + 6, 150, TR); L.texto("La tómbola de los colores", L.W / 2, 48, L.COLOR.txt, L.letra + 9, "center"); }
+});
+</script>
+</body>
+</html>

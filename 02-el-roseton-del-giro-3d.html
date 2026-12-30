@@ -1,0 +1,1505 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El Rosetón del Giro 3D, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script>
+  // el mapa, el pasaporte y los códigos QR abren el juego y la guía con #juego y #guia: cada uno tiene su propio lugar
+  if (location.hash === "#juego") location.replace("02-el-roseton-del-giro-juego.html");
+  if (location.hash === "#guia") location.replace("02-el-roseton-del-giro-guia.html");
+</script>
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/estacion.css">
+<style>
+  /* color del grado (10°, Arte) y estilos de los paneles: lo común está en 3d/estacion.css */
+  :root{ --acento:#6B3FA0; --acento-hondo:#4F2D7A; }
+  .panel-ro{gap:6px}
+  .lectura{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid var(--acento);border-radius:10px;padding:5px 10px;font-size:13.5px}
+  .lectura.ok{border-left-color:#4A9B2E} .lectura.no{border-left-color:#D9701A}
+  .lectura:empty{display:none}
+  .chips{display:flex;flex-wrap:wrap;gap:4px}
+  .chips button{border:1.5px solid var(--linea);border-radius:999px;background:#fff;padding:3px 10px;font-size:12.5px;min-height:36px;cursor:pointer;color:var(--marino);font-weight:600}
+  .chips button[aria-pressed="true"]{background:var(--acento);border-color:var(--acento);color:#fff}
+  .chips button.hecho::after{content:" ✓";color:#2E8B3E;font-weight:800}
+  .chips button.hecho[aria-pressed="true"]::after{color:#CFF5C9}
+  .editor{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:6px 8px}
+  .editor canvas{display:block;border-radius:6px;border:1.5px solid #d9cdaf;touch-action:none;cursor:crosshair;background:#F0E7D2}
+  .editor .lado{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .editor .nota{margin:0;font-size:12px;color:#4b4060;line-height:1.35}
+  .colores{display:flex;flex-wrap:wrap;gap:4px}
+  .colores button{width:34px;height:34px;border-radius:8px;border:2px solid #fff;box-shadow:0 0 0 1.5px #c9bfd8;cursor:pointer;font-size:10px;color:#6a5d4b;padding:0}
+  .colores button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--acento)}
+  .mini-btns{display:flex;flex-wrap:wrap;gap:4px}
+  .mini-btns button{border:1.5px solid var(--linea);border-radius:8px;background:#fff;color:var(--marino);font:600 12px system-ui;min-height:32px;padding:2px 8px;cursor:pointer}
+  .mini-btns button[aria-pressed="true"]{background:var(--acento);border-color:var(--acento);color:#fff}
+  .bandas{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+  .bandas button{border:1.5px solid var(--linea);border-radius:8px;background:#fff;color:var(--marino);font:600 11.5px system-ui;min-height:34px;padding:1px 4px;cursor:pointer;line-height:1.1}
+  .bandas button small{display:block;font-weight:500;color:var(--gris);font-size:10.5px}
+  .paso-n{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;background:#F3EEFA;border:1.5px solid #D9CCEB;border-radius:10px;padding:3px 8px}
+  .paso-n button{min-width:44px;min-height:38px;border:1.5px solid var(--linea);border-radius:9px;background:#fff;color:var(--marino);font:700 18px system-ui;cursor:pointer}
+  .paso-n button:disabled{opacity:.4;cursor:default}
+  .paso-n output{text-align:center;font:700 15px Georgia,serif;color:var(--acento-hondo)}
+  .tabla{width:100%;border-collapse:collapse;background:#ffffffee;border-radius:10px;overflow:hidden;font-size:13px}
+  .tabla th{background:var(--acento);color:#fff;padding:4px 6px;text-align:left;font-size:12px}
+  .tabla td{padding:3px 6px;border-bottom:1px solid #ebe6f2}
+  .tabla input{width:62px;min-height:34px;border:1.5px solid var(--linea);border-radius:7px;font-size:16px;text-align:center;font-weight:700}
+  .tabla select{min-height:34px;border:1.5px solid var(--linea);border-radius:7px;font-size:13px;max-width:128px;background:#fff}
+  .tabla .marca{font-weight:800;width:22px;text-align:center}
+  .marca.si{color:#2E6B1A}.marca.no{color:#B03A2E}
+  .calc{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end}
+  .calc.dos{grid-template-columns:1fr auto}
+  #etapaArco{display:flex;flex-direction:column;gap:6px} #etapaArco[hidden]{display:none}
+  .calc label{background:#ffffffe6;border-radius:8px;padding:2px 6px 0;min-width:0}
+  .calc label{font-size:12px;font-weight:700;color:var(--marino);display:flex;flex-direction:column;gap:2px}
+  .calc input{min-height:38px;border:1.5px solid var(--linea);border-radius:8px;padding:2px 8px;font-size:16px;background:#fff;width:100%;box-sizing:border-box}
+  .dato{margin:0;font:700 15px Georgia,serif;color:var(--acento-hondo);background:#ffffffe6;border-radius:8px;padding:3px 8px}
+  .pide{margin:0;font-size:13.5px;background:#ffffffee;border-radius:8px;padding:4px 9px;line-height:1.4}
+  .pide b{color:var(--acento-hondo)}
+  .estado{margin:0;font-size:12.5px;color:#23303F;background:#ffffffee;border-radius:8px;padding:3px 8px}
+  @media (max-width:759px){
+    .panel-ro{gap:4px}
+    .btn{min-height:40px;padding:4px 8px;font-size:13px}
+    .fila{gap:4px}
+    .fila .btn{flex:1 1 30%}
+    .chips button{min-height:32px;font-size:12px;padding:2px 9px}
+    .colores button{width:30px;height:30px}
+    .panel-ro .lectura{display:none}   /* en celular ese texto sale en el globo de Arte */
+    .ocultar-celular{display:none!important}
+  }
+  @media (min-width:760px){
+    .panel-ro{left:auto;right:max(12px,env(safe-area-inset-right,0px));transform:none;top:calc(60px + env(safe-area-inset-top,0px));bottom:auto;
+      width:380px;max-height:calc(100vh - 72px);overflow:auto;gap:6px}
+    .panel-ro .fila{flex-direction:column;align-items:stretch;gap:6px}
+    .panel-ro .btn{min-height:40px;font-size:14px;padding:6px 10px}
+  }
+  .ligera{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;background:#ece8f3;padding:calc(64px + env(safe-area-inset-top,0px)) 12px 0}
+  .ligera canvas{height:auto;border-radius:16px;border:1.5px solid #d3c7e4;background:#FBFAF6}
+  #nOut small{display:block;font-weight:600;font-size:12px;color:var(--gris)}
+  .manera{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .manera button{min-height:50px;border:1.5px solid var(--linea);border-radius:12px;background:#fffffff2;color:var(--marino);font-weight:700;font-size:14.5px;line-height:1.15;cursor:pointer;padding:4px 8px}
+  .manera button small{display:block;font-weight:500;font-size:12px;color:var(--gris)}
+  .manera button[aria-pressed="true"]{background:var(--acento-hondo);border-color:var(--acento-hondo);color:#fff}
+  .manera button[aria-pressed="true"] small{color:#E6DBF6}
+  .modo-teje{display:flex;flex-direction:column;gap:inherit}
+  .modo-teje[hidden]{display:none}
+  .trad{background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:7px 10px;font-size:14px;line-height:1.4}
+  .trad p{margin:0}
+  .trad input[type=range]{width:100%;accent-color:var(--acento)}
+  .trad .quiebre{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;color:var(--marino)}
+  .trad .quiebre b{font:700 20px Georgia,serif;color:var(--acento-hondo)}
+  .trad .mal{color:#A3301F}.trad .bien{color:#2E6B1A}
+  .largos{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:6px}
+  .largos div{border:1.5px solid var(--linea);border-radius:8px;text-align:center;font:700 14px Georgia,serif;color:var(--marino);padding:3px 0;min-width:0}
+  .largos small{display:block;font:600 11px system-ui;color:var(--gris)}
+  .largos .falta{border-style:dashed;color:var(--gris)}
+  .simetria{margin:0;font-size:13px;background:#ffffffee;border-radius:9px;padding:5px 10px;color:#3a2458}
+  .chips button{min-height:44px}
+  @media (max-width:759px){   /* en el celular manda el sombrero: el tablero se queda con lo que se toca */
+    .manera button{min-height:44px;font-size:13.5px}
+    .editor{padding:5px 6px}
+    #editor .nota{display:none}
+    #lienzoEditor{width:126px!important;height:auto!important}
+    #editor .colores button{width:36px;height:36px}
+    #editor .mini-btns button{min-height:38px}
+    #tejePropia2 .simetria{padding:3px 9px}
+    #panelSombrero[data-parte="pinta"] #tejePropia2,#panelSombrero[data-parte="ala"] #tejePropia2{display:none}
+    #panelSombrero .fila .btn{flex:1 1 28%}
+  }
+  .solo-negro #edAlternar{display:none}
+  @media (max-width:359px){ #lienzoEditor{width:96px!important} #editor .colores button{width:32px;height:32px} #tejePropia2 .paso-n small{display:none} .chips button{padding:2px 8px} #tejePropia2 .simetria{font-size:12.5px;line-height:1.3} }
+  #siguienteTrad:disabled{background:#E9E4F0;border-color:#CFC6DC;color:#6A5F7C;cursor:default}
+  .solo-negro .colores button:not([data-color="0"]):not([data-color="1"]){display:none}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<script>
+  // al volver del juego o de la guía, el destello que se apaga es el mismo con el que se salió
+  { const desde = new URLSearchParams(location.search).get("desde"); if (desde === "juego") document.getElementById("velo").classList.add("arcade"); if (desde === "guia") document.getElementById("velo").classList.add("papel"); }
+</script>
+<script>
+  // si el 3D no arranca (navegador muy antiguo), no se queda la pantalla encendida: se ofrece la versión clásica
+  setTimeout(() => {
+    if (window.__listo) return;
+    document.getElementById("velo").classList.remove("on");
+    const p = document.createElement("p");
+    p.style.cssText = "position:fixed;inset:auto 16px 40% 16px;background:#fff;padding:16px;border-radius:12px;z-index:90;font:16px/1.4 system-ui";
+    p.innerHTML = 'Este navegador no pudo abrir la estación. <a href="?ligera=1">Abrir la vista ligera</a> o <a href="02-el-roseton-del-giro.html">el simulador clásico</a>.';
+    document.body.append(p);
+  }, 15000);
+</script>
+<canvas id="mundo" aria-label="Plaza con un sombrero vueltiao gigante cuya copa lleva el rosetón, un telar circular con su hilo y tres puestos de un mercado artesanal con techo de palma"></canvas>
+<div class="ligera" id="ligera" hidden></div>
+
+<header class="hud">
+  <a class="volver" href="index.html#g10">Volver a la ronda</a>
+</header>
+
+<div class="globo" id="globo" role="status" hidden>
+  <p id="globoTexto"></p>
+  <button class="cerrar" id="globoCerrar" aria-label="Cerrar la pista">×</button>
+</div>
+<div class="aviso" id="aviso" role="alert" hidden></div>
+
+<!-- el sombrero vueltiao gigante: la cuña, la pinta y el ala -->
+<div class="barra panel-ro" id="panelSombrero" hidden>
+  <div class="manera" id="maneras" role="group" aria-label="De qué manera tejes">
+    <button data-manera="tradicional" aria-pressed="false">Como en Tuchín<small>el botón y la trenza</small></button>
+    <button data-manera="propia" aria-pressed="true">Mi creación<small>mi cuña y mis colores</small></button>
+  </div>
+  <div class="modo-teje" id="tejeTrad" hidden>
+    <div class="chips" id="pasosTrad" role="group" aria-label="Paso del tejido">
+      <button data-paso="boton" aria-pressed="true">1. El botón</button>
+      <button data-paso="vueltas" aria-pressed="false">2. Las vueltas</button>
+      <button data-paso="pintas" aria-pressed="false">3. Las pintas</button>
+    </div>
+    <div class="trad" id="tradBoton">
+      <label class="quiebre" for="quiebre">Cada quiebre de la trenza <b id="quiebreOut">40°</b></label>
+      <input type="range" id="quiebre" min="38" max="52" step="1" value="40">
+      <p id="botonCuenta" aria-live="polite"></p>
+    </div>
+    <div class="trad" id="tradVueltas" hidden>
+      <div class="paso-n"><button id="vMenos" aria-label="Quitar una vuelta">−</button><output id="vOut" aria-live="polite"></output><button id="vMas" aria-label="Coser una vuelta más">+</button></div>
+      <div class="largos" id="largos"></div>
+      <p id="vueltasCuenta" aria-live="polite" style="margin-top:6px"></p>
+    </div>
+    <p class="trad" id="tradPintas" hidden>La misma pinta baja en <b>cuatro columnas</b> por la copa, a igual distancia: 360° ÷ 4 = una cada <b>90°</b>. Hacerlas coincidir se llama <b>cotejar</b>.</p>
+  </div>
+  <div class="modo-teje" id="tejePropia">
+  <div class="chips" id="partes" role="group" aria-label="Qué pintas">
+    <button data-parte="cuna" aria-pressed="true">Cuña</button>
+    <button data-parte="pinta" aria-pressed="false">Pinta</button>
+    <button data-parte="ala" aria-pressed="false">Ala</button>
+  </div>
+  </div>
+  <div class="editor" id="editor">
+    <canvas id="lienzoEditor" width="168" height="224" aria-label="Cuadrícula para pintar"></canvas>
+    <div class="lado">
+      <p class="nota" id="notaEditor"></p>
+      <div class="colores" id="colores" role="group" aria-label="Color del hilo"></div>
+      <div class="mini-btns" id="botonesEditor"></div>
+    </div>
+  </div>
+  <div class="modo-teje" id="tejePropia2">
+  <div class="bandas" id="bandas" hidden></div>
+  <div class="paso-n">
+    <button id="nMenos" aria-label="Una cuña menos">−</button>
+    <output id="nOut" aria-live="polite">n = 6 · θ = 360° ÷ 6 = 60°</output>
+    <button id="nMas" aria-label="Una cuña más">+</button>
+  </div>
+  <p class="simetria" id="simetria" aria-live="polite"></p>
+  </div>
+  <p class="lectura" id="sombreroMsg" aria-live="polite"></p>
+  <div class="fila">
+    <button class="btn principal" id="siguienteTrad" hidden></button>
+    <button class="btn principal" id="alTelar" data-ir="telar">Calcular el giro en el telar</button>
+    <button class="btn" id="descargarRoseton">Descargar</button>
+    <button class="btn" data-recorrer>Seguir caminando</button>
+  </div>
+</div>
+
+<!-- el telar circular: ángulo central, radianes y arco -->
+<div class="barra panel-ro" id="panelTelar" hidden>
+  <div class="chips" id="etapasTelar" role="group" aria-label="Qué calculas">
+    <button data-etapa="angulo" aria-pressed="true">El ángulo central</button>
+    <button data-etapa="arco" aria-pressed="false">Radianes y arco</button>
+  </div>
+  <div id="etapaAngulo">
+    <table class="tabla" aria-label="Ángulo central para 4, 6 y 8 cuñas">
+      <thead><tr><th>n</th><th>θ de cada cuña</th><th>¿Cómo es?</th><th></th></tr></thead>
+      <tbody id="tablaAngulos"></tbody>
+    </table>
+  </div>
+  <div id="etapaArco" hidden>
+    <div class="paso-n"><button id="n2Menos" aria-label="Una cuña menos">−</button><output id="n2Out">n = 6</output><button id="n2Mas" aria-label="Una cuña más">+</button></div>
+    <div class="paso-n"><button id="rMenos" aria-label="Achicar el radio medio centímetro">−</button><output id="rOut">r = 10,0 cm</output><button id="rMas" aria-label="Agrandar el radio medio centímetro">+</button></div>
+    <p class="dato" id="arcoDato">θ = 360° ÷ 6 = 60°</p>
+    <div class="calc">
+      <label for="radIn">θ en radianes<input id="radIn" inputmode="decimal" autocomplete="off" placeholder="° × π ÷ 180"></label>
+      <label for="sIn">Arco s (cm)<input id="sIn" inputmode="decimal" autocomplete="off" placeholder="r × θ"></label>
+      <button class="btn principal" id="revisarArco">Revisar</button>
+    </div>
+  </div>
+  <button class="btn principal" id="revisarAngulos">Revisar mi tabla</button>
+  <p class="lectura" id="telarMsg" aria-live="polite"></p>
+  <div class="fila">
+    <button class="btn" data-ir="mercado">Ir al mercado artesanal</button>
+    <button class="btn" data-ir="sombrero">Volver al sombrero</button>
+    <button class="btn" data-recorrer>Seguir caminando</button>
+  </div>
+</div>
+
+<!-- el mercado artesanal: los tres encargos -->
+<div class="barra panel-ro" id="panelMercado" hidden>
+  <div class="chips" id="encargos" role="group" aria-label="Encargo"></div>
+  <p class="pide" id="encPide"></p>
+  <div class="calc dos">
+    <label for="encIn">Ángulo central θ, en grados<input id="encIn" inputmode="decimal" autocomplete="off" placeholder="°"></label>
+    <button class="btn principal" id="revisarEncargo">Revisar el encargo</button>
+  </div>
+  <p class="estado" id="encTabla"></p>
+  <p class="lectura" id="mercadoMsg" aria-live="polite"></p>
+  <div class="fila">
+    <button class="btn" id="descargarEncargo">Descargar la imagen</button>
+    <button class="btn" data-ir="sombrero">Pintar mi cuña</button>
+    <button class="btn" data-recorrer>Seguir caminando</button>
+  </div>
+</div>
+
+<!-- mundo libre: el estudiante es Arte -->
+<div class="barra" id="panelRecorrido" hidden>
+  <div class="fila">
+    <button class="btn" id="btnVista" aria-pressed="true">Ver con mis ojos</button>
+    <button class="btn" id="btnSalto" hidden>Saltar</button>
+    <button class="btn principal" id="btnAccion">Tejer el sombrero</button>
+  </div>
+</div>
+
+<noscript><p style="padding:80px 16px">Esta estación necesita JavaScript. Abre la versión clásica: 02-el-roseton-del-giro.html</p></noscript>
+
+<script type="module">
+import { THREE, hayWebGL, almacen, crearMundo, construirRonda, pisoDeParada, ALTO_PISO_PARADA, crearPortal, personajes, crearRecorrido } from "./3d/livima3d.js";
+import { texturaLetrero, conLuz, totemDeParada } from "./3d/piezas.js";
+import { crearRincon, crearCruce, rumboHacia } from "./3d/rincon.js";
+import { latir, crearMision, pedirPrediccion } from "./3d/mision.js";
+
+const $ = id => document.getElementById(id);
+const NAVY = "#1B3A6B", TEAL = "#1F8A8A", NARANJA = "#D9701A", MORADO = "#6B3FA0", MORADO_CLARO = "#B79BE0", MORADO_HONDO = "#4F2D7A", VERDE = "#4A9B2E";
+const TAU = Math.PI * 2, D2R = Math.PI / 180;
+const fmt = (v, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toFixed(d).replace(".", ",");
+const fmtAng = v => fmt(v, 2).replace(/,00$/, "").replace(/(,\d)0$/, "$1");
+const leerNumero = s => { const t = String(s).trim().replace(",", "."); if (!t) return null; const v = Number(t); return Number.isFinite(v) ? v : null; };
+
+/* ---------- la cuña, la pinta y la figura del ala: las mismas cuadrículas del simulador clásico ---------- */
+const COLORS = ["#F0E7D2", "#33312E", "#B5532A", "#C99A2E", "#1F6B5A", "#2B3A66"];
+const NOMBRES_HILO = ["crema, para borrar", "negro", "terracota", "ocre", "verde", "azul"];
+const RINGS_FREE = 4, RINGS = 8, SLICES = 6;      // arriba el centro: 4 anillos libres; abajo el borde: 4 anillos que se pintan completos
+const PN = 8;                                      // la pinta: 8 × 8
+const AC = 6, AR = 3, NB = 6;                      // la figura del ala: 6 × 3, en 6 bandas
+const R_COPA_CM = 9, ANCHO_BANDA_CM = 2, LARGO_FIGURA_CM = 4;
+const CREMA_ALA = "#F0DAAE";
+const N_MIN = 3, N_MAX = 12;
+const motivoVacio = () => Array.from({ length: RINGS }, () => Array(SLICES).fill(0));
+function motivoInicial() {
+  const m = motivoVacio();
+  [[4, 1], [5, 3], [6, 1], [7, 2]].forEach(([r, c]) => m[r].fill(c));
+  [[0, 2], [0, 3], [1, 1], [1, 4], [2, 2], [2, 3], [3, 0], [3, 5]].forEach(([r, c]) => { m[r][c] = r % 2 ? 4 : 2; });
+  return m;
+}
+function pintaInicial() {
+  const filas = ["00011000", "00111100", "01111110", "11111111", "11111111", "01111110", "00111100", "00011000"];
+  return filas.map(f => f.split("").map(c => c === "1" ? 1 : 0));
+}
+const figuraInicial = () => ["001100", "011110", "001100"].map(f => f.split("").map(c => c === "1" ? 3 : 0));
+// la forma tradicional: una trenza que se quiebra en un botón y sigue cosida en vueltas.
+// Botón de ocho quiebres de 45° y plantilla de 5 a 7 vueltas y 15 a 17 cm: Benjamín Puche Villadiego, El sombrero vueltiao zenú (1996)
+const QUIEBRES = 8, VUELTAS = 6, ANCHO_TRENZA = 1.3, CENTRO_BOTON = 0.5;   // cm; el ancho de la trenza es una medida de ejemplo
+const largoVuelta = k => TAU * (CENTRO_BOTON + ANCHO_TRENZA * (k - 0.5)), RADIO_PLANTILLA = CENTRO_BOTON + ANCHO_TRENZA * VUELTAS;
+// el orden de las vueltas: Secretaría de Cultura de Córdoba, "Partes del sombrero" (un vueltiao 19 de doce vueltas en el ala)
+const PLANTILLA = ["botón", "blanca", "negra", "peine", "negra", "blanca"], HOMBRO = ["quiebranegra", "blanca"];
+const ALA = ["quiebranegra", "quiebranegra", "blanca", "blanca", "negra", "blanca", "negra", "peine", "negra", "blanca", "negra", "peine"];
+let manera = "propia", pasoTrad = "boton", quiebre = 40, vueltas = 1, vueltasDibujadas = 1, espejoCuna = false;
+const botonCierra = () => quiebre * QUIEBRES === 360;
+let motif = motivoInicial(), pinta = pintaInicial(), espejoV = false, alternar = false, figura = figuraInicial();
+let tipos = ["negra", "figura", "negra", "crema", "figura", "negra"];
+let n = 6, colorSel = 1, parte = "cuna";
+let nArco = 6, radio = 10, etapaTelar = "angulo", nTabla = 6;   // nTabla: la fila de la tabla que se está llenando, solo para mostrarla en el telar
+const nDelTelar = () => etapaTelar === "angulo" ? nTabla : nArco;
+const ENCARGOS = [
+  { id: "mochila", nombre: "Rosetón de mochila", corto: "Mochila", n: 6, pide: "La base de una mochila lleva el rosetón con <b>6 cuñas</b>. ¿Cuántos grados mide cada una?" },
+  { id: "sombrero", nombre: "Botón de sombrero", corto: "Sombrero", n: 8, pide: "El botón de un vueltiao se hace doblando la trenza <b>8 veces</b> hasta dar la vuelta. ¿Cuántos grados mide cada quiebre?" },
+  { id: "manta", nombre: "Centro de manta", corto: "Manta", n: 5, pide: "El medallón del centro de una manta tiene <b>5 cuñas</b>. ¿Cuántos grados mide cada una?" }
+];
+let encargo = 0, cumplido = [false, false, false], intento = [null, null, null], insignia = false;
+const TABLA_N = [4, 6, 8], TAMANOS = ["la más grande", "la del medio", "la más pequeña"];
+const hayPintura = () => motif.some(f => f.some(v => v !== 0));
+const kDeBanda = i => Math.max(3, Math.round(TAU * (R_COPA_CM + ANCHO_BANDA_CM * i + ANCHO_BANDA_CM / 2) / LARGO_FIGURA_CM));
+function celdaPinta(r, dc, k) {
+  const sc = alternar && k % 2 === 1 ? PN - 1 - dc : dc;
+  let v = pinta[r][sc];
+  if (espejoV && v === 0) v = pinta[PN - 1 - r][sc];
+  return v;
+}
+
+/* ---------- el tejido: cada celda muestra el cruce de hebras, no un color plano ---------- */
+function sombra(hex, amt) {
+  const f = i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) + amt)));
+  return `rgb(${f(1)},${f(3)},${f(5)})`;
+}
+function rectTejido(ctx, x, y, w, h, hex, par) {
+  ctx.fillStyle = par ? sombra(hex, 24) : sombra(hex, -30); ctx.fillRect(x, y, w, h);
+  const sw = h / 6; ctx.fillStyle = par ? sombra(hex, -30) : sombra(hex, 24);
+  for (let i = 0; i < 3; i++) ctx.fillRect(x, y + (i * 2 + (par ? 1 : 0)) * sw, w, sw);
+}
+function trazoCuna(ctx, cx, cy, a0, a1, rI, rO) {
+  ctx.beginPath(); ctx.moveTo(cx + Math.cos(a0) * rI, cy + Math.sin(a0) * rI); ctx.lineTo(cx + Math.cos(a0) * rO, cy + Math.sin(a0) * rO);
+  ctx.arc(cx, cy, rO, a0, a1); ctx.lineTo(cx + Math.cos(a1) * rI, cy + Math.sin(a1) * rI); ctx.arc(cx, cy, rI, a1, a0, true); ctx.closePath();
+}
+function cunaTejida(ctx, cx, cy, a0, a1, rI, rO, hex, par) {
+  ctx.fillStyle = par ? sombra(hex, 24) : sombra(hex, -30); trazoCuna(ctx, cx, cy, a0, a1, rI, rO); ctx.fill();
+  const bh = (rO - rI) / 6; ctx.fillStyle = par ? sombra(hex, -30) : sombra(hex, 24);
+  for (let i = 0; i < 3; i++) { const r0 = rI + (i * 2 + (par ? 1 : 0)) * bh; trazoCuna(ctx, cx, cy, a0, a1, r0, Math.min(r0 + bh, rO)); ctx.fill(); }
+}
+// las cuñas de un rosetón; con "ancho" distinto de 360°/n se ve el hueco o lo que se monta, como en el telar del juego
+function pintarCunas(ctx, cx, cy, R, cuantas, ancho = TAU / cuantas) {
+  const celda = ancho / SLICES;
+  for (let k = 0; k < cuantas; k++) for (let ring = 0; ring < RINGS; ring++) for (let sl = 0; sl < SLICES; sl++) {
+    const v = motif[ring][sl]; if (!v) continue;
+    const a0 = -Math.PI / 2 + k * ancho + sl * celda;
+    cunaTejida(ctx, cx, cy, a0, a0 + celda + 0.002, ring * R / RINGS, (ring + 1) * R / RINGS, COLORS[v], (ring + sl) % 2 === 0);
+  }
+}
+function rosetonEn(ctx, cx, cy, R, cuantas, { ancho, contorno = false } = {}) {
+  ctx.fillStyle = COLORS[0]; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
+  if (ancho === null) {   // sin calcular todavía: la cuña sola y la vuelta punteada que falta llenar
+    pintarCunas(ctx, cx, cy, R, 1, TAU / cuantas);
+    ctx.setLineDash([R * 0.05, R * 0.04]); ctx.strokeStyle = "rgba(79,45,122,.55)"; ctx.lineWidth = Math.max(2, R * 0.012); ctx.beginPath(); ctx.arc(cx, cy, R * 0.985, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+  } else {
+    const a = ancho ?? TAU / cuantas;
+    pintarCunas(ctx, cx, cy, R, cuantas, a);
+    const total = a * cuantas;
+    if (Math.abs(total - TAU) > 0.002) {
+      const ini = -Math.PI / 2 + Math.min(total, TAU), fin = -Math.PI / 2 + Math.max(total, TAU);
+      ctx.fillStyle = total < TAU ? "rgba(214,48,39,.55)" : "rgba(107,63,160,.55)"; trazoCuna(ctx, cx, cy, ini, fin, 0, R); ctx.fill();
+      ctx.strokeStyle = total < TAU ? "#D63027" : "#6B3FA0"; ctx.lineWidth = Math.max(2, R * 0.02); ctx.stroke();
+    }
+  }
+  if (contorno) { ctx.strokeStyle = "#6B3FA0"; ctx.lineWidth = Math.max(3, R * 0.022); trazoCuna(ctx, cx, cy, -Math.PI / 2, -Math.PI / 2 + TAU / cuantas, 0, R * 0.99); ctx.stroke(); }
+  ctx.fillStyle = NAVY; ctx.beginPath(); ctx.arc(cx, cy, Math.max(3, R * 0.025), 0, TAU); ctx.fill();
+}
+
+/* ---------- la plantilla tradicional: la trenza de caña flecha, del botón hacia afuera ---------- */
+const NEGRO = "#26221F", CRUDO = "#EFE3C4";
+// la caña flecha no es pareja: cada hebra trae su propio tono de crudo o de negro
+const CRUDOS = ["#F1E6C9", "#E9DBB6", "#EFE0BD", "#E2D2A8", "#F4EBD3"], NEGROS = ["#2A2421", "#231F1D", "#332A24", "#1D1A19", "#2C2623"];
+const tonoFibra = (oscura, n) => (oscura ? NEGROS : CRUDOS)[(n * n + n * 3) % 5];
+// el botón queda de ocho lados, porque la trenza se dobla; cada vuelta redondea más, hasta el círculo
+function radioTrenza(r, a, vuelta) {
+  const lado = TAU / QUIEBRES, dentro = ((a % lado) + lado) % lado - lado / 2, octogono = r * Math.cos(lado / 2) / Math.cos(dentro) * 1.04, redondo = Math.min(1, vuelta / 3);
+  return octogono * (1 - redondo) + r * redondo;
+}
+function trenzaEn(ctx, cx, cy, R, cuantas) {
+  const u = R / RADIO_PLANTILLA, total = quiebre * QUIEBRES * D2R, ini = -Math.PI / 2 - TAU / 16;
+  ctx.fillStyle = "#CDA873"; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();   // la horma de madera, donde todavía no hay trenza
+  ctx.strokeStyle = "rgba(90,58,24,.28)"; ctx.lineWidth = Math.max(1, R * 0.004);
+  for (let k = 1; k < VUELTAS; k++) { ctx.beginPath(); ctx.arc(cx, cy, (CENTRO_BOTON + ANCHO_TRENZA * k) * u, 0, TAU); ctx.stroke(); }
+  const punto = (r, a, k) => { const q = radioTrenza(r, a - ini, k) * u; return [cx + Math.cos(a) * q, cy + Math.sin(a) * q]; };
+  for (let k = 0; k < Math.ceil(cuantas); k++) {
+    const parte = Math.min(1, cuantas - k), r0 = CENTRO_BOTON + ANCHO_TRENZA * k, celdas = (k + 1) * 24, hebras = 6, paso = total / celdas, hasta = Math.floor(celdas * parte), tipo = PLANTILLA[k];
+    for (let h = 0; h < hebras; h++) for (let i = 0; i < hasta; i++) {
+      const diente = Math.abs((i % 8) - 4) / 4, oscura = tipo === "negra" || (tipo === "botón" && (i + (h >> 1)) % 4 < 2) || (tipo === "peine" && (h + 0.5) / hebras < diente);
+      const a = ini + i * paso, sesgo = paso * 0.5, ra = r0 + ANCHO_TRENZA * h / hebras, rb = r0 + ANCHO_TRENZA * (h + 1) / hebras;
+      ctx.fillStyle = tonoFibra(oscura, i * 7 + h * 13 + k * 5); ctx.beginPath();
+      [[ra, a], [ra, a + paso * 1.06], [rb, a + paso * 1.06 + sesgo], [rb, a + sesgo]].forEach(([r, q], j) => { const [x, y] = punto(r, q, k); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.fill();
+    }
+    // la costura entre una vuelta y la siguiente
+    ctx.strokeStyle = "rgba(70,45,18,.75)"; ctx.lineWidth = Math.max(1.5, R * 0.007); ctx.beginPath();
+    for (let s = 0; s <= 96 * parte; s++) { const [x, y] = punto(r0 + ANCHO_TRENZA, ini + total * s / 96, k); s ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+  }
+  if (cuantas <= 1.01) {   // los ocho dobleces del botón
+    ctx.strokeStyle = "#D9701A"; ctx.lineWidth = Math.max(2, R * 0.012);
+    for (let i = 0; i < QUIEBRES; i++) { const a = ini + i * quiebre * D2R, p = punto(CENTRO_BOTON, a, 0), q = punto(CENTRO_BOTON + ANCHO_TRENZA, a, 0); ctx.beginPath(); ctx.moveTo(...p); ctx.lineTo(...q); ctx.stroke(); }
+  }
+  if (!botonCierra()) {   // el error del botón, prolongado hasta el borde: crece con el radio
+    const falta = total < TAU, a = ini + Math.min(total, TAU), b = ini + Math.max(total, TAU), de = falta ? a : ini, al = falta ? b : ini + total - TAU;
+    ctx.fillStyle = falta ? "rgba(214,48,39,.55)" : "rgba(107,63,160,.5)"; trazoCuna(ctx, cx, cy, de, al, CENTRO_BOTON * u, R); ctx.fill();
+  }
+  ctx.fillStyle = "#5A3A18"; ctx.beginPath(); ctx.arc(cx, cy, Math.max(2, CENTRO_BOTON * u * 0.55), 0, TAU); ctx.fill();
+}
+
+/* ---------- guardar y recuperar ---------- */
+const guardado = almacen("livima_roseton3d");
+let yaAvisado = false, guardarTimer = 0;
+function guardar() {
+  clearTimeout(guardarTimer);
+  guardarTimer = setTimeout(() => {
+    const ok = guardado.guardar({ motif, pinta, espejoV, alternar, figura, tipos, n, nArco, radio, cumplido, insignia, manera, quiebre, vueltas, espejoCuna });
+    if (!ok && !yaAvisado) { yaAvisado = true; avisar("Este navegador no deja guardar: tu diseño sigue aquí, pero se perderá si cierras la página."); }
+  }, 250);
+}
+const matrizValida = (m, filas, cols, max = 5) => Array.isArray(m) && m.length === filas && m.every(f => Array.isArray(f) && f.length === cols && f.every(v => Number.isInteger(v) && v >= 0 && v <= max));
+const enteroEntre = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+function recuperar() {
+  const p = guardado.leer();
+  if (!p) return false;
+  if (matrizValida(p.motif, RINGS, SLICES)) motif = p.motif;
+  if (matrizValida(p.pinta, PN, PN)) pinta = p.pinta;
+  if (matrizValida(p.figura, AR, AC)) figura = p.figura;
+  if (Array.isArray(p.tipos) && p.tipos.length === NB && p.tipos.every(t => ["crema", "negra", "figura"].includes(t))) tipos = p.tipos;
+  espejoV = p.espejoV === true; alternar = p.alternar === true;
+  if (enteroEntre(p.n, N_MIN, N_MAX)) n = p.n;
+  if (enteroEntre(p.nArco, N_MIN, N_MAX)) nArco = p.nArco;
+  if (Number.isFinite(p.radio) && p.radio >= 4 && p.radio <= 20) radio = Math.round(p.radio * 2) / 2;
+  if (Array.isArray(p.cumplido) && p.cumplido.length === 3) cumplido = p.cumplido.map(v => v === true);
+  insignia = p.insignia === true; espejoCuna = p.espejoCuna === true;
+  if (p.manera === "tradicional") manera = p.manera;
+  if (enteroEntre(p.quiebre, 38, 52)) quiebre = p.quiebre;
+  if (enteroEntre(p.vueltas, 1, VUELTAS) && botonCierra()) vueltas = vueltasDibujadas = p.vueltas;
+  return true;
+}
+
+/* ---------- mensajes de Arte y avisos ---------- */
+let globoTimer = 0, avisoTimer = 0;
+const bajoLaBarra = () => `${document.querySelector(".hud").getBoundingClientRect().bottom + 8}px`;
+function decirArte(html, { segundos = 0 } = {}) {
+  $("globoTexto").innerHTML = html; $("globo").style.top = bajoLaBarra(); $("globo").hidden = false;
+  clearTimeout(globoTimer); if (segundos) globoTimer = setTimeout(() => { $("globo").hidden = true; }, segundos * 1000);
+}
+$("globoCerrar").onclick = () => { $("globo").hidden = true; };
+function avisar(texto) {
+  $("aviso").textContent = texto; $("aviso").style.top = bajoLaBarra(); $("aviso").hidden = false;
+  clearTimeout(avisoTimer); avisoTimer = setTimeout(() => { $("aviso").hidden = true; }, 4500);
+}
+const panelAlLado = () => matchMedia("(min-width: 760px)").matches;
+function mensaje(id, texto, ok, segundos = 10) {
+  const el = $(id); el.innerHTML = texto; el.className = "lectura" + (texto ? (ok ? " ok" : " no") : "");
+  if (texto && !panelAlLado()) decirArte(texto, { segundos });
+}
+
+/* ---------- el editor del sombrero: una sola cuadrícula que cambia según lo que pintes ---------- */
+const lienzoEd = $("lienzoEditor"), ed = lienzoEd.getContext("2d");
+const MEDIDAS_EDITOR = { cuna: [SLICES, RINGS, 168, 224], pinta: [PN, PN, 176, 176], ala: [AC, AR, 186, 93] };
+const NOTAS = {
+  cuna: "Arriba está el centro, abajo el borde. Los 4 anillos de abajo se pintan completos; arriba pintas celda por celda.",
+  pinta: "La pinta se repite en línea alrededor de la pared de la copa, como una cenefa.",
+  ala: "Tu figura da la vuelta al ala en las bandas que elijas. Toca una banda para cambiarla."
+};
+function dibujarEditor() {
+  const [cols, filas, W, H] = MEDIDAS_EDITOR[parte], m = parte === "cuna" ? motif : parte === "pinta" ? pinta : figura;
+  if (lienzoEd.width !== W) { lienzoEd.width = W; lienzoEd.height = H; }
+  const cw = W / cols, ch = H / filas;
+  for (let r = 0; r < filas; r++) for (let c = 0; c < cols; c++) {
+    const v = m[r][c];
+    if (!v) { ed.fillStyle = COLORS[0]; ed.fillRect(c * cw, r * ch, cw, ch); } else rectTejido(ed, c * cw, r * ch, cw, ch, COLORS[v], (r + c) % 2 === 0);
+  }
+  ed.strokeStyle = "#d9cdaf"; ed.lineWidth = 1;
+  for (let k = 0; k <= cols; k++) { ed.beginPath(); ed.moveTo(k * cw, 0); ed.lineTo(k * cw, H); ed.stroke(); }
+  for (let k = 0; k <= filas; k++) { ed.beginPath(); ed.moveTo(0, k * ch); ed.lineTo(W, k * ch); ed.stroke(); }
+  if (parte === "cuna") { ed.strokeStyle = COLORS[5]; ed.lineWidth = 2.5; ed.beginPath(); ed.moveTo(0, RINGS_FREE * ch); ed.lineTo(W, RINGS_FREE * ch); ed.stroke(); }
+}
+let pintando = null;
+function celdaDe(e) {
+  const [cols, filas] = MEDIDAS_EDITOR[parte], b = lienzoEd.getBoundingClientRect();
+  const c = Math.floor((e.clientX - b.left) / b.width * cols), r = Math.floor((e.clientY - b.top) / b.height * filas);
+  return c < 0 || c >= cols || r < 0 || r >= filas ? null : [r, c];
+}
+function pintarCelda(p) {
+  if (parte === "cuna" && espejoCuna && p[0] < RINGS_FREE) { const [f, c] = p, o = SLICES - 1 - c; if (motif[f][c] === pintando && motif[f][o] === pintando) return; motif[f][c] = motif[f][o] = pintando; cambioDiseno(); return; }
+  const [r, c] = p;
+  if (parte === "cuna") {
+    if (r >= RINGS_FREE) { if (motif[r].every(v => v === pintando)) return; motif[r].fill(pintando); }
+    else { if (motif[r][c] === pintando) return; motif[r][c] = pintando; }
+  } else if (parte === "pinta") { if (pinta[r][c] === pintando) return; pinta[r][c] = pintando; }
+  else { if (figura[r][c] === pintando) return; figura[r][c] = pintando; }
+  cambioDiseno();
+}
+lienzoEd.addEventListener("pointerdown", e => {
+  const p = celdaDe(e); if (!p) return; e.preventDefault();
+  const m = parte === "cuna" ? motif : parte === "pinta" ? pinta : figura;
+  // tocar una celda del mismo color la borra; así no hace falta buscar el crema
+  pintando = m[p[0]][p[1]] === colorSel && colorSel !== 0 ? 0 : colorSel;
+  lienzoEd.setPointerCapture(e.pointerId); pintarCelda(p);
+});
+lienzoEd.addEventListener("pointermove", e => { if (pintando === null) return; const p = celdaDe(e); if (p) pintarCelda(p); });
+["pointerup", "pointercancel"].forEach(t => lienzoEd.addEventListener(t, () => { pintando = null; }));
+$("colores").innerHTML = COLORS.map((c, i) => `<button data-color="${i}" style="background:${c}" aria-label="Color ${NOMBRES_HILO[i]}" aria-pressed="${i === colorSel}">${i === 0 ? "borra" : ""}</button>`).join("");
+$("colores").querySelectorAll("button").forEach(b => b.onclick = () => { colorSel = Number(b.dataset.color); $("colores").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); });
+function botonesEditor() {
+  const html = parte === "pinta"
+    ? `<button id="edBorrar">Borrar</button><button id="edAzar">Al azar</button><button id="edEspejo" aria-pressed="${espejoV}">Espejo arriba y abajo</button><button id="edAlternar" aria-pressed="${alternar}">Alternar ida y vuelta</button>`
+    : `<button id="edBorrar">Borrar</button><button id="edAzar">Al azar</button>${parte === "cuna" ? `<button id="edCuna" aria-pressed="${espejoCuna}">Pintar con espejo</button>` : ""}`;
+  $("botonesEditor").innerHTML = html;
+  $("edBorrar").onclick = () => {
+    if (parte === "cuna") motif = motivoVacio(); else if (parte === "pinta") pinta = Array.from({ length: PN }, () => Array(PN).fill(0)); else figura = Array.from({ length: AR }, () => Array(AC).fill(0));
+    cambioDiseno();
+  };
+  $("edAzar").onclick = () => {
+    const col = () => 1 + Math.floor(Math.random() * (COLORS.length - 1));
+    if (parte === "cuna") {
+      motif = motivoVacio();
+      for (let r = RINGS_FREE; r < RINGS; r++) motif[r].fill(col());
+      for (let r = 0; r < RINGS_FREE; r++) for (let c = 0; c < SLICES; c++) if (Math.random() < 0.4) motif[r][c] = col();
+      if (espejoCuna) for (let f = 0; f < RINGS_FREE; f++) for (let c = 0; c < SLICES / 2; c++) motif[f][SLICES - 1 - c] = motif[f][c];
+    } else if (parte === "pinta") {
+      const c1 = colorSel || 1; pinta = Array.from({ length: PN }, () => Array.from({ length: PN }, () => Math.random() < 0.4 ? c1 : 0));
+    } else {
+      const c1 = col(); figura = Array.from({ length: AR }, () => Array(AC).fill(0));
+      for (let r = 0; r < AR; r++) for (let c = 0; c < AC / 2; c++) if (Math.random() < 0.5) { figura[r][c] = c1; figura[r][AC - 1 - c] = c1; }
+      if (!figura.some(f => f.some(Boolean))) figura[1][2] = figura[1][3] = c1;
+    }
+    cambioDiseno();
+  };
+  if (parte === "cuna") $("edCuna").onclick = () => { espejoCuna = !espejoCuna; if (espejoCuna) for (let f = 0; f < RINGS_FREE; f++) for (let c = 0; c < SLICES / 2; c++) motif[f][SLICES - 1 - c] = motif[f][c]; botonesEditor(); cambioDiseno(); };
+  if (parte === "pinta") {
+    $("edEspejo").onclick = () => { espejoV = !espejoV; botonesEditor(); cambioDiseno(); };
+    $("edAlternar").onclick = () => { alternar = !alternar; botonesEditor(); cambioDiseno(); };
+  }
+}
+const NOMBRE_TIPO = { crema: "Crema", negra: "Negra", figura: "Con figura" }, SIGUIENTE_TIPO = { crema: "negra", negra: "figura", figura: "crema" };
+function pintarBandas() {
+  $("bandas").innerHTML = tipos.map((t, i) => `<button data-banda="${i}" aria-label="Banda ${i + 1}: ${NOMBRE_TIPO[t]}">Banda ${i + 1}<small>${NOMBRE_TIPO[t]}${t === "figura" ? ` · ${kDeBanda(i)} figuras` : ""}</small></button>`).join("");
+  $("bandas").querySelectorAll("button").forEach(b => b.onclick = () => { const i = Number(b.dataset.banda); tipos[i] = SIGUIENTE_TIPO[tipos[i]]; pintarBandas(); cambioDiseno(); });
+}
+function elegirParte(p) {
+  $("panelSombrero").dataset.parte = p;
+  parte = p;
+  $("partes").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.parte === p)));
+  $("notaEditor").textContent = NOTAS[p]; $("bandas").hidden = p !== "ala";
+  botonesEditor(); pintarBandas(); dibujarEditor();
+  if (p === "ala" && colorSel === 0) { colorSel = 1; $("colores").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(Number(x.dataset.color) === 1))); }
+}
+$("partes").querySelectorAll("button").forEach(b => b.onclick = () => { elegirParte(b.dataset.parte); if (mundo && vista === "sombrero") encuadrarSombrero(400); });
+let cambioPendiente = false;
+function cambioDiseno() {
+  dibujarEditor(); pintarSimetria(); guardar();
+  if (cambioPendiente) return; cambioPendiente = true;
+  requestAnimationFrame(() => {
+    cambioPendiente = false;
+    if (mundo) { pintarCopa(); pintarPared(); pintarAla(); ENCARGOS.forEach((_, i) => pintarMuestra(i)); }
+    if (usarLigera) dibujarLigera();
+    revisarInsignia();
+  });
+}
+// qué simetría tiene el rosetón: siempre calza al girar; si además la cuña es simétrica, tiene ejes de espejo
+function pintarSimetria() {
+  const igual = motif.every(f => f.every((v, c) => v === f[SLICES - 1 - c]));
+  $("simetria").innerHTML = !hayPintura() ? "Pinta tu cuña: aquí te digo qué simetrías tiene tu rosetón." : igual ? `Tu rosetón calza cada ${fmtAng(360 / n)}° y además tiene <b>${n} ejes de espejo</b>.` : `Tu rosetón calza cada ${fmtAng(360 / n)}° y no tiene espejo: <b>solo giro</b>, como un remolino.`;
+}
+
+/* ---------- las dos maneras de tejer el mismo sombrero ---------- */
+function repintarSombrero() { if (mundo) { pintarCopa(); pintarPared(); pintarAla(); if (rotuloN) rotuloN.poner(manera === "tradicional" ? [`${QUIEBRES} quiebres de ${quiebre}°`, botonCierra() ? "360°: el botón cierra" : `suman ${quiebre * QUIEBRES}°`] : [`n = ${n} cuñas`, `θ = 360° ÷ ${n} = ${fmtAng(360 / n)}°`]); } if (usarLigera) dibujarLigera(); }
+function elegirManera(m) {
+  const veniaDePintas = manera === "tradicional"; manera = m; const trad = m === "tradicional";
+  document.querySelectorAll("[data-manera]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.manera === m)));
+  $("tejeTrad").hidden = !trad; $("tejePropia").hidden = $("tejePropia2").hidden = trad; $("editor").classList.toggle("solo-negro", trad);
+  if (trad) elegirPasoTrad(pasoTrad); else { $("editor").hidden = false; elegirParte(veniaDePintas ? "cuna" : parte); pintarN(); }
+  pintarSiguiente();
+  if (mundo) vestirSombrero(); repintarSombrero(); guardar(); latir(); if (mundo && vista === "sombrero") encuadrarSombrero(700);
+}
+function elegirPasoTrad(p) {
+  pasoTrad = p; document.querySelectorAll("#pasosTrad button").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.paso === p)); });
+  $("tradBoton").hidden = p !== "boton"; $("tradVueltas").hidden = p !== "vueltas"; $("tradPintas").hidden = p !== "pintas"; $("editor").hidden = p !== "pintas";
+  if (p === "pintas") { elegirParte("pinta"); if (colorSel > 1) { colorSel = 1; $("colores").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.color === "1"))); } $("notaEditor").textContent = "Esta pinta es la misma de «Mi creación»: allá lleva tus colores, aquí va en negro sobre la fibra cruda."; }
+  pintarTrad(); pintarSiguiente();
+}
+// el botón naranja lleva siempre a lo que sigue: del botón a las vueltas, de ahí a las pintas y después a la creación propia
+const SIGUIENTE = { boton: "Coser las vueltas", vueltas: "Tejer mi pinta", pintas: "Ahora, mi creación" };
+function pintarSiguiente() { const trad = manera === "tradicional", b = $("siguienteTrad"); b.hidden = !trad; $("alTelar").hidden = trad; b.textContent = SIGUIENTE[pasoTrad]; b.disabled = pasoTrad === "boton" && !botonCierra(); }
+function pintarTrad() {
+  const suma = quiebre * QUIEBRES, dif = Math.abs(360 - suma), cm = dif * D2R * RADIO_PLANTILLA;
+  $("quiebre").value = quiebre; $("quiebreOut").textContent = quiebre + "°";
+  $("botonCuenta").innerHTML = botonCierra() ? `<b class="bien">8 × 45° = 360°. El botón cierra.</b> Ya puedes coser las vueltas.`
+    : `La trenza se dobla ocho veces. 8 × ${quiebre}° = ${suma}°: <b class="mal">${suma < 360 ? "faltan" : "sobran"} ${dif}°</b>. Aquí casi no se nota, pero en el borde serían ${fmt(cm)} cm ${suma < 360 ? "de hueco" : "montados"}.`;
+  $("vOut").innerHTML = `Vuelta ${vueltas} de ${VUELTAS}: ${vueltas === 1 ? "el botón" : PLANTILLA[vueltas - 1]}`; $("vMenos").disabled = vueltas <= 1; $("vMas").disabled = vueltas >= VUELTAS || !botonCierra();
+  $("largos").innerHTML = Array.from({ length: VUELTAS }, (_, i) => `<div class="${i < vueltas ? "" : "falta"}"><small>${i + 1}</small>${i < vueltas ? fmt(largoVuelta(i + 1)) : "?"}</div>`).join("");
+  const total = Array.from({ length: vueltas }, (_, i) => largoVuelta(i + 1)).reduce((a, b) => a + b, 0);
+  $("vueltasCuenta").innerHTML = !botonCierra() ? "<b class=\"mal\">El botón todavía no cierra.</b> Vuelve al paso 1: sobre un botón torcido no se puede coser."
+    : `Centímetros que pide cada vuelta de una trenza de ${fmt(ANCHO_TRENZA)} cm de ancho. Van <b>${fmt(total)} cm</b> cosidos.` + (vueltas === VUELTAS ? ` La plantilla mide ${fmt(2 * RADIO_PLANTILLA)} cm de lado a lado. La plantilla de verdad mide entre 15 y 17. Cada vuelta pidió <b>2π × ${fmt(ANCHO_TRENZA)} = ${fmt(TAU * ANCHO_TRENZA)} cm más</b> que la anterior, siempre lo mismo.` : "");
+}
+$("siguienteTrad").onclick = () => { if (pasoTrad === "pintas") { elegirManera("propia"); decirManera(); } else document.querySelector(`[data-paso="${pasoTrad === "boton" ? "vueltas" : "pintas"}"]`).click(); };
+$("quiebre").oninput = e => { quiebre = Number(e.target.value); vueltas = vueltasDibujadas = 1; pintarTrad(); pintarSiguiente(); repintarSombrero(); guardar(); };
+let coser = 0;
+function cambiarVueltas(d) {
+  vueltas = Math.max(1, Math.min(VUELTAS, vueltas + d)); pintarTrad(); guardar(); latir(); cancelAnimationFrame(coser);
+  const desde = vueltasDibujadas, t0 = performance.now(), DURA = 900;   // la trenza da la vuelta mientras se cose
+  const paso = t => { const k = Math.min(1, (t - t0) / DURA); vueltasDibujadas = desde + (vueltas - desde) * k; if (mundo) pintarCopa(); if (usarLigera) dibujarLigera(); if (k < 1) coser = requestAnimationFrame(paso); };
+  coser = requestAnimationFrame(paso);
+}
+$("vMenos").onclick = () => cambiarVueltas(-1); $("vMas").onclick = () => cambiarVueltas(1);
+document.querySelectorAll("[data-manera]").forEach(b => b.onclick = () => { elegirManera(b.dataset.manera); decirManera(); });
+document.querySelectorAll("#pasosTrad button").forEach(b => b.onclick = () => { elegirPasoTrad(b.dataset.paso); latir(); if (mundo) encuadrarSombrero(600); });
+function decirManera() {
+  mensaje("sombreroMsg", manera === "tradicional" ? "Así empieza un vueltiao de verdad: una sola trenza de caña flecha se dobla ocho veces en el centro, y de ahí sale todo el sombrero, vuelta tras vuelta." : "Esta es tu versión: pintas una cuña y la copa la repite n veces. Está inspirada en el vueltiao; el tradicional se hace con una trenza que da vueltas.", true, 11);
+}
+function pintarN() {
+  pintarSimetria();
+  $("nOut").innerHTML = `${n} cuñas de ${fmtAng(360 / n)}°<small>cada una ocupa ${fmt(TAU * R_COPA_CM / n, 1)} cm del borde de la copa</small>`;
+  $("nMenos").disabled = n <= N_MIN; $("nMas").disabled = n >= N_MAX;
+  if (rotuloN && manera === "propia") rotuloN.poner([`n = ${n} cuñas`, `θ = 360° ÷ ${n} = ${fmtAng(360 / n)}°`]);
+}
+function cambiarN(d) { n = Math.min(N_MAX, Math.max(N_MIN, n + d)); pintarN(); guardar(); if (mundo) pintarCopa(); if (usarLigera) dibujarLigera(); }
+$("nMenos").onclick = () => cambiarN(-1);
+$("nMas").onclick = () => cambiarN(1);
+function descargar(lienzo, nombre) { const a = document.createElement("a"); a.download = nombre; a.href = lienzo.toDataURL("image/png"); a.click(); }
+$("descargarRoseton").onclick = () => {
+  const c = document.createElement("canvas"); c.width = c.height = 1200; const g = c.getContext("2d");
+  g.fillStyle = "#FBF3DD"; g.fillRect(0, 0, 1200, 1200); const trad = manera === "tradicional"; if (trad) trenzaEn(g, 600, 600, 520, vueltas); else rosetonEn(g, 600, 600, 520, n);
+  g.fillStyle = NAVY; g.font = "700 38px Georgia, serif"; g.textAlign = "center"; g.fillText(trad ? `Botón de ${QUIEBRES} quiebres de ${quiebre}°, ${vueltas} ${vueltas === 1 ? "vuelta" : "vueltas"}` : `n = ${n} · θ = ${fmtAng(360 / n)}°`, 600, 1170);
+  descargar(c, trad ? "mi-plantilla-tradicional.png" : "mi-roseton.png");
+  mensaje("sombreroMsg", "Guardaste tu rosetón. En la guía lo dibujas a mano y le pones título.", true, 7);
+};
+
+/* ---------- el telar: la tabla del ángulo central y el arco ---------- */
+function miniPastel(k) {
+  let p = "";
+  for (let i = 0; i < k; i++) { const a0 = -Math.PI / 2 + i * TAU / k, a1 = a0 + TAU / k; p += `<path d="M20 20L${(20 + 18 * Math.cos(a0)).toFixed(1)} ${(20 + 18 * Math.sin(a0)).toFixed(1)}A18 18 0 0 1 ${(20 + 18 * Math.cos(a1)).toFixed(1)} ${(20 + 18 * Math.sin(a1)).toFixed(1)}Z" fill="${i ? "#F0E7D2" : "#6B3FA0"}" stroke="#1B3A6B" stroke-width="1"/>`; }
+  return `<svg viewBox="0 0 40 40" width="22" height="22" aria-hidden="true" style="vertical-align:-6px;margin-right:4px">${p}</svg>`;
+}
+$("tablaAngulos").innerHTML = TABLA_N.map(k => `<tr><td>${miniPastel(k)}${k}</td><td><input id="ang${k}" inputmode="decimal" autocomplete="off" placeholder="?" aria-label="θ para n = ${k}"> °</td>
+  <td><select id="tam${k}" aria-label="Tamaño para n = ${k}"><option value="">Elige</option>${TAMANOS.map((t, i) => `<option value="${i}">${t}</option>`).join("")}</select></td><td class="marca" id="mk${k}"></td></tr>`).join("");
+TABLA_N.forEach(k => [$("ang" + k), $("tam" + k)].forEach(el => el.addEventListener("focus", () => { nTabla = k; if (mundo) armarTelar(); if (usarLigera) dibujarLigera(); })));
+$("revisarAngulos").onclick = () => {
+  let bien = 0, vacios = 0;
+  TABLA_N.forEach((k, i) => {
+    const v = leerNumero($("ang" + k).value), t = $("tam" + k).value;
+    if (v === null || t === "") { vacios++; $("mk" + k).textContent = ""; return; }
+    const ok = Math.abs(v - 360 / k) < 0.05 && Number(t) === i; if (ok) bien++;
+    $("mk" + k).textContent = ok ? "✓" : "✗"; $("mk" + k).className = "marca " + (ok ? "si" : "no");
+  });
+  if (vacios) { mensaje("telarMsg", `Te faltan ${vacios} fila${vacios > 1 ? "s" : ""}: escribe el ángulo y elige el tamaño en cada una.`, false); return; }
+  if (bien === TABLA_N.length) mensaje("telarMsg", "¡Tabla completa! 360 ÷ 4 = 90°, 360 ÷ 6 = 60° y 360 ÷ 8 = 45°. La regla: <b>θ = 360° ÷ n</b>. Si n crece, θ se achica, porque la misma vuelta se reparte entre más cuñas.", true, 12);
+  else mensaje("telarMsg", "Revisa las filas con ✗. Divide 360 entre n, y compara: ¿con cuántas cuñas queda cada una más angosta?", false);
+};
+function elegirEtapa(e) {
+  etapaTelar = e;
+  $("etapasTelar").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.etapa === e)));
+  $("etapaAngulo").hidden = e !== "angulo"; $("revisarAngulos").hidden = e !== "angulo"; $("etapaArco").hidden = e !== "arco";
+  if (e === "arco") mensaje("telarMsg", "El arco s es el hilo naranja: va por el borde de un radio al siguiente. Para usar <b>s = r × θ</b>, el ángulo va en radianes.", true, 9);
+  pintarArco(); if (mundo) armarTelar();
+}
+$("etapasTelar").querySelectorAll("button").forEach(b => b.onclick = () => elegirEtapa(b.dataset.etapa));
+function pintarArco() {
+  $("n2Out").textContent = `n = ${nArco}`; $("rOut").textContent = `r = ${fmt(radio, 1)} cm`;
+  $("arcoDato").textContent = `θ = 360° ÷ ${nArco} = ${fmtAng(360 / nArco)}°`;
+  $("n2Menos").disabled = nArco <= N_MIN; $("n2Mas").disabled = nArco >= N_MAX; $("rMenos").disabled = radio <= 4; $("rMas").disabled = radio >= 20;
+}
+function cambioArco() { $("telarMsg").textContent = ""; $("telarMsg").className = "lectura"; pintarArco(); guardar(); if (mundo) armarTelar(); if (usarLigera) dibujarLigera(); }
+$("n2Menos").onclick = () => { nArco = Math.max(N_MIN, nArco - 1); cambioArco(); };
+$("n2Mas").onclick = () => { nArco = Math.min(N_MAX, nArco + 1); cambioArco(); };
+$("rMenos").onclick = () => { radio = Math.max(4, radio - 0.5); cambioArco(); };
+$("rMas").onclick = () => { radio = Math.min(20, radio + 0.5); cambioArco(); };
+const TOL_RAD = 0.0015, TOL_ARCO = 0.01;   // a la milésima los radianes y al 1 % el arco, como en el clásico
+$("revisarArco").onclick = () => {
+  const th = TAU / nArco, s = radio * th, vRad = leerNumero($("radIn").value), vS = leerNumero($("sIn").value);
+  if (vRad === null || vS === null) { mensaje("telarMsg", "Escribe los dos resultados: θ en radianes y el arco en centímetros.", false); return; }
+  const radOk = Math.abs(vRad - th) <= TOL_RAD * Math.max(1, th), sOk = Math.abs(vS - s) <= TOL_ARCO * s + 0.006;
+  if (radOk && sOk) mensaje("telarMsg", `¡Correcto! θ = ${fmtAng(360 / nArco)} × π ÷ 180 = ${fmt(th, 3)} rad, y s = ${fmt(radio, 1)} × ${fmt(th, 3)} = ${fmt(s, 2)} cm. Comprueba: ${nArco} × ${fmt(s, 2)} = ${fmt(nArco * s, 1)} cm, todo el borde (2 × π × ${fmt(radio, 1)}).`, true, 14);
+  else if (radOk) mensaje("telarMsg", "Los radianes están bien. Para el arco, multiplica el radio por esos radianes: s = r × θ.", false);
+  else if (Math.abs(vS - radio * 360 / nArco) < 0.02 * radio * 360 / nArco) mensaje("telarMsg", "Multiplicaste el radio por los grados. La fórmula s = r × θ solo sirve con θ en radianes: primero multiplica los grados por π y divide entre 180.", false);
+  else mensaje("telarMsg", "Todavía no. Paso 1: θ = 360 ÷ n en grados. Paso 2: grados × π ÷ 180. Paso 3: s = r × θ.", false);
+};
+
+/* ---------- el mercado: los tres encargos ---------- */
+function pintarEncargos() {
+  $("encargos").innerHTML = ENCARGOS.map((E, i) => `<button data-enc="${i}" aria-pressed="${i === encargo}" class="${cumplido[i] ? "hecho" : ""}">${panelAlLado() ? E.nombre : E.corto} · n = ${E.n}</button>`).join("");
+  $("encargos").querySelectorAll("button").forEach(b => b.onclick = () => elegirEncargo(Number(b.dataset.enc)));
+  $("encTabla").textContent = ENCARGOS.map((E, i) => `${E.corto}: ${cumplido[i] ? fmtAng(360 / E.n) + "° ✓" : "?"}`).join("   ·   ");
+}
+function elegirEncargo(i) {
+  encargo = i; pintarEncargos();
+  $("encPide").innerHTML = ENCARGOS[i].pide;
+  $("encIn").value = cumplido[i] ? fmtAng(360 / ENCARGOS[i].n) : "";
+  mensaje("mercadoMsg", cumplido[i] ? "Este encargo ya está cumplido: la muestra del puesto cierra exacto." : "En la muestra del puesto ves tu cuña sola. Cuando escribas θ, el telar teje las cuñas con tu número.", cumplido[i], 7);
+  if (vista === "mercado" && mundo) encuadrarMercado();
+  if (usarLigera) dibujarLigera();
+}
+function revisarInsignia() {
+  const ahora = cumplido.every(Boolean) && hayPintura();
+  if (ahora && !insignia) { insignia = true; guardar(); setTimeout(() => decirArte("🏅 <b>Insignia Geómetra del Rosetón.</b> Pintaste tu cuña y cerraste los tres encargos con su ángulo central exacto. Un tejedor no arma un rosetón a ojo: reparte la vuelta en partes iguales, 360° entre n.", { segundos: 14 }), panelAlLado() ? 400 : 6500); }
+}
+$("revisarEncargo").onclick = () => {
+  const E = ENCARGOS[encargo], v = leerNumero($("encIn").value), ideal = 360 / E.n;
+  if (v === null) { mensaje("mercadoMsg", "Escribe el ángulo central en grados.", false); return; }
+  if (v <= 0 || v > 360) { mensaje("mercadoMsg", "El ángulo de una cuña está entre 0° y 360°.", false); return; }
+  intento[encargo] = v * D2R;
+  if (Math.abs(v - ideal) < 0.05) {
+    cumplido[encargo] = true; intento[encargo] = TAU / E.n;
+    mensaje("mercadoMsg", `¡Cierra exacto! 360° ÷ ${E.n} = ${fmtAng(ideal)}°, y ${E.n} × ${fmtAng(ideal)}° = 360°.`, true);
+  } else {
+    const total = v * E.n, dif = Math.abs(360 - total);
+    mensaje("mercadoMsg", `Con ${fmt(v, 1)}° por cuña, las ${E.n} cuñas suman ${fmt(total, 1)}°: ${total < 360 ? `queda un hueco de ${fmt(dif, 1)}° (en rojo).` : `se montan ${fmt(dif, 1)}° una sobre otra (en morado).`} Reparte la vuelta: 360 ÷ ${E.n}.`, false);
+  }
+  pintarEncargos(); revisarInsignia(); guardar();
+  if (mundo) pintarMuestra(encargo);
+  if (usarLigera) dibujarLigera();
+};
+$("encIn").addEventListener("keydown", e => { if (e.key === "Enter") $("revisarEncargo").click(); });
+$("descargarEncargo").onclick = () => { const c = document.createElement("canvas"); c.width = 800; c.height = 640; dibujarEncargo2D(c.getContext("2d"), 800, 640, encargo); descargar(c, `mi-roseton-${ENCARGOS[encargo].id}.png`); };
+function anchoMuestra(i) { return cumplido[i] ? TAU / ENCARGOS[i].n : intento[i]; }
+// la imagen del encargo para descargar y para la vista ligera
+function dibujarEncargo2D(ctx, W, H, i) {
+  const E = ENCARGOS[i], cx = W / 2, cy = H / 2 - 18, R = Math.min(W, H) * 0.34;
+  ctx.fillStyle = "#FBF6EA"; ctx.fillRect(0, 0, W, H);
+  if (E.id === "mochila") {
+    ctx.fillStyle = "#3a332b"; ctx.fillRect(cx - R * 1.6, cy - 22, R * 3.2, 44); for (let x = cx - R * 1.6; x < cx + R * 1.6; x += 22) { ctx.fillStyle = "#B5532A"; ctx.fillRect(x, cy - 22, 11, 44); }
+    for (let k = 7; k >= 1; k--) { ctx.fillStyle = k % 2 ? "#33312E" : "#E9DEC4"; ctx.beginPath(); ctx.arc(cx, cy, R * (1 + 0.5 * k / 7), 0, TAU); ctx.fill(); }
+  } else if (E.id === "manta") {
+    ctx.fillStyle = "#E9DEC4"; ctx.fillRect(30, 20, W - 60, H - 90);
+    [["#33312E", 0], ["#B5532A", 18], ["#C99A2E", 30]].forEach(([c, d]) => { ctx.fillStyle = c; ctx.fillRect(30 + d, 20, 10, H - 90); ctx.fillRect(W - 40 - d, 20, 10, H - 90); });
+    ctx.fillStyle = "#33312E"; ctx.beginPath(); ctx.arc(cx, cy, R + 12, 0, TAU); ctx.fill();
+  } else {
+    for (let k = 6; k >= 1; k--) { ctx.fillStyle = k % 2 ? "#1E1A17" : "#EDE2C6"; ctx.beginPath(); ctx.arc(cx, cy, R * (1 + 0.6 * k / 6), 0, TAU); ctx.fill(); }
+  }
+  rosetonEn(ctx, cx, cy, R, E.n, { ancho: anchoMuestra(i) });
+  ctx.fillStyle = NAVY; ctx.font = "700 26px 'Segoe UI', Arial"; ctx.textAlign = "center"; ctx.fillText(`${E.nombre}: n = ${E.n}`, cx, H - 30);
+  if (cumplido[i]) { ctx.save(); ctx.translate(W - 90, 84); ctx.rotate(-0.2); ctx.fillStyle = "rgba(251,246,234,.9)"; ctx.strokeStyle = "#2E6B1A"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, 64, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#2E6B1A"; ctx.font = "700 22px 'Segoe UI', Arial"; ctx.fillText("CIERRA", 0, -6); ctx.fillText("EXACTO", 0, 20); ctx.restore(); }
+}
+
+/* ---------- el mundo 3D o la vista ligera ---------- */
+const usarLigera = new URLSearchParams(location.search).has("ligera") || !hayWebGL();
+let mundo = null, recorrido = null, portal = null, R_ARTE = null, guias = null, troncos = [], rincon = null, cruce = null, rotuloN = null;
+const circulos = [], obstaculos = [];
+const PISO = ALTO_PISO_PARADA + 0.02;
+const PORTAL = { x: 1.8, z: 5.7 };
+const JUEGO = { x: -8.6, z: 1.6, giro: Math.PI / 2 };      // el portal del juego, a la izquierda de la plaza
+const ATRIL = { x: 7.0, z: 3.7 };
+const TELAR = { x: -16, z: 12.5 };                         // el telar circular, en la loma de atrás a la izquierda
+const MERCADO = { x: 17.5, z: 5 };                         // el mercado, abajo en la llanura de la derecha
+const DESTINO_JUEGO = "02-el-roseton-del-giro-juego.html", DESTINO_GUIA = "02-el-roseton-del-giro-guia.html";
+const ESC = 0.7;                                           // el sombrero gigante: el del clásico, a esta escala
+const ALTO_PEDESTAL = 0.95;
+let TELAR_Y = 0, MERCADO_Y = 0;
+
+const propio = mt => { mt.userData.propio = true; return mt; };
+const material = o => propio(new THREE.MeshStandardMaterial(o));
+const luz = (mapa, fuerza) => propio(conLuz(mapa, fuerza));
+const GEOS = {}, MATS = {};
+const compartida = (k, crear) => { if (!GEOS[k]) { GEOS[k] = crear(); GEOS[k].userData.compartida = true; } return GEOS[k]; };
+const matDe = (color, o = {}) => { const k = color + JSON.stringify(o); if (!MATS[k]) MATS[k] = new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o }); return MATS[k]; };
+const caja = () => compartida("cajaU", () => new THREE.BoxGeometry(1, 1, 1));
+const cilindro = () => compartida("cilU", () => new THREE.CylinderGeometry(1, 1, 1, 10));
+function pieza(padre, geo, mat, sx, sy, sz, x, y, z) { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; padre.add(m); return m; }
+const bloque = (padre, mat, sx, sy, sz, x, y, z) => pieza(padre, caja(), mat, sx, sy, sz, x, y, z);
+const tubo = (padre, mat, r, alto, x, y, z) => pieza(padre, cilindro(), mat, r, alto, r, x, y + alto / 2, z);
+const EJE_Y = new THREE.Vector3(0, 1, 0);
+function ubicarTrazo(m, a, b) {
+  const v = b.clone().sub(a), L = v.length();
+  m.position.copy(a).addScaledVector(v, 0.5); m.scale.set(m.userData.grosor, Math.max(L, 0.001), m.userData.grosor);
+  if (L > 0) m.quaternion.setFromUnitVectors(EJE_Y, v.divideScalar(L));
+}
+function vara(padre, mat, grosor, a, b) { const m = new THREE.Mesh(cilindro(), mat); m.userData.grosor = grosor; ubicarTrazo(m, a, b); m.castShadow = true; padre.add(m); return m; }
+const matLuz = color => propio(new THREE.MeshBasicMaterial({ color }));
+
+// un letrero de papel con su borde de color; poner() lo vuelve a escribir sin crear otra textura
+function rotulo(lineas, { color = MORADO, ancho = 1.3, alto = 0.4, encima = false } = {}) {
+  let actuales = lineas;
+  const dibujar = (x, w, h) => {
+    x.clearRect(0, 0, w, h);
+    x.fillStyle = "#FBFAF6"; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 26); x.fill();
+    x.strokeStyle = color; x.lineWidth = 8; x.stroke();
+    x.textAlign = "center"; x.textBaseline = "middle";
+    actuales.forEach((t, i) => {
+      let tam = i ? 44 : 52; const fuente = () => `${i ? 700 : 600} ${tam}px ${i ? "'Segoe UI', Arial" : "Georgia, serif"}`; x.font = fuente();
+      while (x.measureText(t).width > w - 40 && tam > 22) { tam -= 2; x.font = fuente(); }
+      x.fillStyle = i ? color : NAVY;
+      x.fillText(t, w / 2, actuales.length === 1 ? h / 2 : h * (0.34 + i * 0.36));
+    });
+  };
+  const tex = texturaLetrero(512, 160, dibujar);
+  const s = new THREE.Sprite(propio(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: !encima })));
+  s.scale.set(ancho, alto, 1); s.renderOrder = encima ? 8 : 5;
+  s.poner = nuevas => { if (nuevas.join("|") === actuales.join("|")) return; actuales = nuevas; dibujar(tex.image.getContext("2d"), 512, 160); tex.needsUpdate = true; };
+  return s;
+}
+
+/* ---------- texturas de pisos, muros y techos (se dibujan una vez) ---------- */
+function texturaRepetida(w, h, dibujar, rx, ry) { const t = texturaLetrero(w, h, dibujar); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4; return t; }
+const ladrillo = (rx, ry) => texturaRepetida(256, 128, (x, w, h) => {
+  x.fillStyle = "#E8DDCB"; x.fillRect(0, 0, w, h);
+  for (let f = 0; f < 4; f++) for (let c = -1; c < 5; c++) { x.fillStyle = ["#A9583A", "#B76546", "#9E4F33"][(f + c + 6) % 3]; x.fillRect(c * 64 + (f % 2) * 32 + 3, f * 32 + 3, 58, 26); }
+}, rx, ry);
+const adoquin = (rx, ry) => texturaRepetida(256, 256, (x, w) => {
+  x.fillStyle = "#6E4A36"; x.fillRect(0, 0, w, w);
+  const tonos = ["#B86A4B", "#A65D41", "#C27955", "#9C553C"], l = w / 4, a = w / 8;
+  for (let fy = -1; fy < 9; fy++) for (let fx = -1; fx < 5; fx++) { x.fillStyle = tonos[(fx * 3 + fy * 5 + 16) % 4]; x.fillRect(fx * l + (fy % 2) * a + 2, fy * a + 2, l - 4, a - 4); }
+}, rx, ry);
+const baldosaHidraulica = (rx, ry) => texturaRepetida(256, 256, (x, w) => {
+  x.fillStyle = "#EFE4CC"; x.fillRect(0, 0, w, w);
+  x.fillStyle = "#6B3FA0"; [[0, 0], [w, 0], [0, w], [w, w]].forEach(([cx, cy]) => { x.beginPath(); x.arc(cx, cy, w * 0.26, 0, TAU); x.fill(); });
+  x.fillStyle = "#EFE4CC"; [[0, 0], [w, 0], [0, w], [w, w]].forEach(([cx, cy]) => { x.beginPath(); x.arc(cx, cy, w * 0.14, 0, TAU); x.fill(); });
+  // la flor del centro tiene 8 pétalos: un rosetón de 8 cuñas en el piso
+  x.fillStyle = "#1F6F6B"; for (let k = 0; k < 8; k++) { const a = k * TAU / 8; x.beginPath(); x.moveTo(w / 2, w / 2); x.arc(w / 2, w / 2, w * 0.3, a, a + TAU / 16); x.closePath(); x.fill(); }
+  x.fillStyle = "#F2B705"; x.beginPath(); x.arc(w / 2, w / 2, w * 0.07, 0, TAU); x.fill();
+  x.strokeStyle = "rgba(40,30,20,.35)"; x.lineWidth = 3; x.strokeRect(1.5, 1.5, w - 3, w - 3);
+}, rx, ry);
+const tablas = (rx, ry) => texturaRepetida(128, 128, (x, w, h) => {
+  x.fillStyle = "#A87A4F"; x.fillRect(0, 0, w, h);
+  for (let c = 0; c < 4; c++) { x.fillStyle = `rgba(0,0,0,${0.04 + (c % 2) * 0.06})`; x.fillRect(c * 32, 0, 32, h); x.fillStyle = "rgba(40,25,10,.55)"; x.fillRect(c * 32, 0, 2, h); }
+  for (let k = 0; k < 16; k++) { x.strokeStyle = "rgba(60,35,15,.12)"; x.beginPath(); const cx = Math.random() * w; x.moveTo(cx, 0); x.bezierCurveTo(cx + 3, h / 3, cx - 3, h * 2 / 3, cx + 1, h); x.stroke(); }
+}, rx, ry);
+// la palma seca de los techos de los ranchos de Tuchín: fibras largas y en capas
+const palmaSeca = (rx, ry) => texturaRepetida(256, 256, (x, w, h) => {
+  x.fillStyle = "#B08D54"; x.fillRect(0, 0, w, h);
+  for (let fila = 0; fila < 8; fila++) for (let k = 0; k < 90; k++) {
+    const px = Math.random() * w, py = fila * 32 + Math.random() * 6, largo = 26 + Math.random() * 14, v = Math.random();
+    x.strokeStyle = v < 0.33 ? "#8C6A38" : v < 0.66 ? "#C9A86A" : "#A07C45"; x.lineWidth = 1 + Math.random() * 1.5;
+    x.beginPath(); x.moveTo(px, py); x.lineTo(px + (Math.random() - 0.5) * 4, py + largo); x.stroke();
+  }
+  for (let fila = 0; fila < 8; fila++) { x.fillStyle = "rgba(60,40,15,.28)"; x.fillRect(0, fila * 32 + 28, w, 4); }
+}, rx, ry);
+const cana = (rx, ry) => texturaRepetida(128, 128, (x, w, h) => {
+  // tabique de caña brava: varas verticales con sus nudos
+  for (let c = 0; c < 8; c++) { const g = x.createLinearGradient(c * 16, 0, c * 16 + 16, 0); g.addColorStop(0, "#9C7E4A"); g.addColorStop(0.5, "#D8BE86"); g.addColorStop(1, "#8E703F"); x.fillStyle = g; x.fillRect(c * 16, 0, 16, h); x.fillStyle = "rgba(70,50,20,.45)"; x.fillRect(c * 16, (c * 37) % h, 16, 3); }
+}, rx, ry);
+// los caminos de adoquín con su bordillo: siguen el terreno, para que nada quede suelto sobre el pasto
+let TEX_CAMINO = null;
+function camino(puntos, ancho = 2.2) {
+  if (!TEX_CAMINO) TEX_CAMINO = adoquin(1, 1);
+  const g = new THREE.Group(); mundo.escena.add(g);
+  const borde = new THREE.MeshStandardMaterial({ color: "#D8D0C0", roughness: 0.85 });
+  for (let k = 0; k < puntos.length - 1; k++) {
+    const [ax, az] = puntos[k], [bx, bz] = puntos[k + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(2, Math.ceil(L / 0.6));
+    const ux = (bx - ax) / L, uz = (bz - az) / L, px = -uz, pz = ux;   // a lo largo y de lado
+    const tira = (desde, hasta, alto) => {
+      const pos = [], uv = [], idx = [];
+      for (let i = 0; i <= n; i++) for (let j = 0; j <= 1; j++) {
+        const t = i / n, s = desde + (hasta - desde) * j, x = ax + ux * L * t + px * s, z = az + uz * L * t + pz * s;
+        pos.push(x, mundo.alturaLocal(x, z) + alto, z); uv.push(s / 1.6, L * t / 1.6);
+      }
+      for (let i = 0; i < n; i++) { const a = i * 2, b = a + 1, c = a + 2, d = a + 3; idx.push(a, b, c, b, d, c); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+      return geo;
+    };
+    const suelo = new THREE.Mesh(tira(-ancho / 2, ancho / 2, 0.05), new THREE.MeshStandardMaterial({ map: TEX_CAMINO, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 }));
+    suelo.receiveShadow = true; g.add(suelo);
+    [-1, 1].forEach(lado => { const b = new THREE.Mesh(tira(lado * ancho / 2 - (lado > 0 ? 0.14 : 0), lado * ancho / 2 + (lado < 0 ? 0.14 : 0), 0.09), borde); b.receiveShadow = true; g.add(b); });
+  }
+  return g;
+}
+function nivelarTerreno(cx, cz, ancho, fondo) {
+  const m = [];
+  for (const fx of [-0.5, -0.25, 0, 0.25, 0.5]) for (const fz of [-0.5, -0.25, 0, 0.25, 0.5]) m.push(mundo.alturaLocal(cx + fx * ancho, cz + fz * fondo));
+  const y = Math.max(...m) + 0.12; return { y, caida: y - Math.min(...m) + 0.3 };
+}
+
+/* ---------- mobiliario ---------- */
+function farol(g, x, y, z, alto = 2.8) {
+  const negro = matDe("#23272F", { roughness: 0.5 });
+  tubo(g, negro, 0.06, alto, x, y, z);
+  pieza(g, compartida("baseF", () => new THREE.CylinderGeometry(0.15, 0.19, 0.32, 8)), negro, 1, 1, 1, x, y + 0.16, z);
+  pieza(g, compartida("anilloF", () => new THREE.TorusGeometry(0.1, 0.02, 6, 16)), negro, 1, 1, 1, x, y + alto * 0.62, z).rotation.x = Math.PI / 2;
+  pieza(g, compartida("vidrioF", () => new THREE.CylinderGeometry(0.14, 0.1, 0.34, 6)), matDe("#FFE7A8", { emissive: "#FFD27A", emissiveIntensity: 0.9 }), 1, 1, 1, x, y + alto + 0.14, z);
+  pieza(g, compartida("tapaF", () => new THREE.ConeGeometry(0.2, 0.2, 6)), negro, 1, 1, 1, x, y + alto + 0.4, z);
+}
+function banca(g, x, y, z, giro) {
+  const b = new THREE.Group(); b.position.set(x, y, z); b.rotation.y = giro; g.add(b);
+  const madera = matDe("#8A5A32", { roughness: 0.75 }), hierro = matDe("#2E3036", { roughness: 0.45, metalness: 0.3 });
+  for (let k = 0; k < 4; k++) bloque(b, madera, 1.6, 0.04, 0.09, 0, 0.45, -0.16 + k * 0.11);
+  for (let k = 0; k < 3; k++) bloque(b, madera, 1.6, 0.09, 0.03, 0, 0.62 + k * 0.12, -0.25);
+  [-0.65, 0.65].forEach(px => { bloque(b, hierro, 0.05, 0.45, 0.05, px, 0.225, 0.12); bloque(b, hierro, 0.05, 0.85, 0.05, px, 0.42, -0.24); });
+}
+let TEX_VUELTIAO = null;
+function sombreroPequeno() {
+  if (!TEX_VUELTIAO) TEX_VUELTIAO = texturaLetrero(256, 256, (x, w) => { x.fillStyle = "#EDE2C6"; x.fillRect(0, 0, w, w); for (let r = w / 2; r > 8; r -= 9) { x.strokeStyle = (r / 9 | 0) % 2 ? "#1E1A17" : "#EDE2C6"; x.lineWidth = 5; x.beginPath(); x.arc(w / 2, w / 2, r, 0, TAU); x.stroke(); } });
+  const s = new THREE.Group(), m = matDe("#EDE2C6", { map: TEX_VUELTIAO, roughness: 0.9 });
+  s.add(new THREE.Mesh(compartida("ala", () => new THREE.CylinderGeometry(0.27, 0.27, 0.012, 32)), m));
+  const copa = new THREE.Mesh(compartida("copa", () => new THREE.CylinderGeometry(0.1, 0.12, 0.13, 20)), m); copa.position.y = 0.07; s.add(copa);
+  return s;
+}
+// banderines de colores entre dos puntos, como en las fiestas del pueblo
+function banderines(g, a, b, colores = ["#6B3FA0", "#D9701A", "#1F8A8A", "#F2B705", "#B5532A"]) {
+  const cuerda = vara(g, matDe("#3A2A1C"), 0.012, a, b), L = a.distanceTo(b), k = Math.floor(L / 0.45);
+  const geo = compartida("banderin", () => { const s = new THREE.Shape([new THREE.Vector2(-0.14, 0), new THREE.Vector2(0.14, 0), new THREE.Vector2(0, -0.3)]); return new THREE.ShapeGeometry(s); });
+  for (let i = 1; i < k; i++) {
+    const t = i / k, p = a.clone().lerp(b, t); p.y -= Math.sin(t * Math.PI) * 0.35;
+    const m = new THREE.Mesh(geo, matDe(colores[i % colores.length], { side: THREE.DoubleSide })); m.position.copy(p); m.lookAt(p.x + (b.z - a.z), p.y, p.z - (b.x - a.x)); g.add(m);
+  }
+  return cuerda;
+}
+
+/* ---------- el sombrero vueltiao gigante: la misma geometría del sombrero 3D del clásico ---------- */
+let texCopa = null, texPared = null, texAla = null, texCopaTrad = null, texParedTrad = null, PARTES_SOMBRERO = [];
+const lienzoCopa = document.createElement("canvas"); lienzoCopa.width = lienzoCopa.height = 1024;
+const lienzoHombro = document.createElement("canvas"), lienzoParedTrad = document.createElement("canvas"), lienzoAlaTrad = document.createElement("canvas");
+const lienzoPared = document.createElement("canvas");
+const lienzoAla = document.createElement("canvas"); lienzoAla.width = lienzoAla.height = 1024;
+// el perfil del sombrero, del centro al borde: tapa casi plana, hombro redondo, copa que se abre hacia abajo y ala con caída
+const R_TAPA = 1.80, R_PARED = 2.08, R_PARED_ABAJO = 2.27, ALTO_PARED = 2.16, Y_HOMBRO = 1.84, Y_ALA = 0.05, R_BORDE = 4.75;
+const LADOS_ARRIBA = 0.42, CAIDA_ALA = 0.34;   // los lados del ala se levantan, y adelante y atrás cae
+const mezcla = (a, b, k) => a + (b - a) * k;
+function perfilTapa(k) { const r = mezcla(CENTRO_BOTON / RADIO_PLANTILLA, 1, k) * R_TAPA; return [r, ALTO_PARED - 0.05 * (r / R_TAPA) ** 2]; }
+function perfilHombro(k) { const a = k * Math.PI / 2; return [mezcla(R_TAPA, R_PARED, Math.sin(a)), mezcla(Y_HOMBRO, ALTO_PARED - 0.05, Math.cos(a))]; }
+function perfilPared(k) { return [mezcla(R_PARED, R_PARED_ABAJO, k * k * 0.7 + k * 0.3), mezcla(Y_HOMBRO, Y_ALA, k)]; }
+function perfilAla(k, ang) {
+  const suave = k * k, curva = -CAIDA_ALA * suave + 0.16 * Math.max(0, (k - 0.72) / 0.28) ** 2;   // cae y, al final, el filo vuelve a subir un poco
+  return [mezcla(R_PARED_ABAJO, R_BORDE, k), Y_ALA + curva - (LADOS_ARRIBA * Math.cos(2 * ang) - 0.12) * suave];
+}
+function pintarCopa() {
+  const g = lienzoCopa.getContext("2d"), S = 1024;
+  g.fillStyle = COLORS[0]; g.fillRect(0, 0, S, S);
+  if (manera === "tradicional") trenzaEn(g, S / 2, S / 2, S / 2, vueltasDibujadas); else rosetonEn(g, S / 2, S / 2, S / 2, n, { contorno: true });
+  if (texCopa) texCopa.needsUpdate = texCopaTrad.needsUpdate = true;
+}
+// una vuelta de trenza dibujada como tira recta: hebras en diagonal, cada una con su tono. oscuraEn(x, y) dice qué va en negro, con x e y en cuadros
+function tiraDeTrenza(g, y0, alto, ancho, filas, oscuraEn, semilla) {
+  const c = alto / filas, cols = Math.round(ancho / c);
+  for (let f = 0; f < filas; f++) for (let x = 0; x < cols; x++) {
+    const X = x * c, Y = y0 + f * c, osc = oscuraEn(x, f, cols);
+    g.fillStyle = tonoFibra(osc, x * 7 + f * 13 + semilla); g.fillRect(X, Y, c + 0.6, c + 0.6);
+    g.strokeStyle = osc ? "rgba(255,240,210,.10)" : "rgba(92,62,24,.20)"; g.lineWidth = Math.max(1, c * 0.13); g.beginPath();
+    if ((x + f) % 2) { g.moveTo(X, Y + c); g.lineTo(X + c, Y); g.moveTo(X, Y + c * 0.5); g.lineTo(X + c * 0.5, Y); } else { g.moveTo(X, Y); g.lineTo(X + c, Y + c); g.moveTo(X + c * 0.5, Y); g.lineTo(X + c, Y + c * 0.5); } g.stroke();
+  }
+}
+const DIBUJO_VUELTA = {
+  blanca: () => false, negra: () => true,
+  quiebranegra: (x, f) => (x + f) % 8 < 5,                        // negra con cortes claros: el nombre es tradicional, el dibujo es una interpretación
+  peine: (x, f) => Math.abs((x % 16) - 8) > f + 0.5              // el zigzag
+};
+function lienzoDeVueltas(lienzo, tipos, ancho, alto, filas = 8) {
+  lienzo.width = ancho; lienzo.height = alto * tipos.length; const g = lienzo.getContext("2d");
+  tipos.forEach((tipo, k) => tiraDeTrenza(g, k * alto, alto, ancho, filas, DIBUJO_VUELTA[tipo], k * 5));
+}
+// la copa tradicional: cuatro vueltas con la misma pinta en cuatro columnas, separadas por rectángulos negros, y la quinta blanca.
+// Fuente: Plan Especial de Salvaguardia del trenzado en caña flecha, Ministerio de Cultura. El lienzo es un cuarto de vuelta
+const VUELTAS_COPA = 5;
+function pintarParedTradicional() {
+  const alto = 128, ancho = 1152, F = 2 * PN; if (lienzoParedTrad.width !== ancho) { lienzoParedTrad.width = ancho; lienzoParedTrad.height = alto * VUELTAS_COPA; }
+  const g = lienzoParedTrad.getContext("2d");
+  for (let v = 0; v < VUELTAS_COPA; v++) tiraDeTrenza(g, v * alto, alto, ancho, F, (x, f, cols) => {
+    if (v === VUELTAS_COPA - 1) return false;
+    const px = x - (cols / 2 - PN);                                // la pinta ocupa todo el ancho de la trenza, a dos hebras por cuadro
+    if (px >= 0 && px < F) return celdaPinta(f >> 1, px >> 1, 0) > 0;
+    const lejos = px < 0 ? -px - 1 : px - F;                       // cuánto falta para la columna
+    return lejos >= 5 && f >= 2 && f < F - 2;
+  }, v * 3);
+  if (texParedTrad) texParedTrad.needsUpdate = true;
+}
+function pintarPared() {
+  if (manera === "tradicional") { pintarParedTradicional(); return; }
+  const cs = 28, ancho = 2 * PN * cs, alto = PN * cs;
+  lienzoPared.width = ancho; lienzoPared.height = alto; const g = lienzoPared.getContext("2d");
+  g.fillStyle = COLORS[0]; g.fillRect(0, 0, ancho, alto);
+  for (let k = 0; k < 2; k++) for (let r = 0; r < PN; r++) for (let dc = 0; dc < PN; dc++) { const v = celdaPinta(r, dc, k); if (v) rectTejido(g, k * PN * cs + dc * cs, r * cs, cs + 0.5, cs + 0.5, COLORS[v], (r + dc + k) % 2 === 0); }
+  if (texPared) texPared.needsUpdate = true;
+}
+// el ala vista desde arriba: las 6 bandas del clásico, de la copa al borde, y la figura que da la vuelta
+function pintarAla() {
+  if (manera === "tradicional") return;   // el ala tradicional no cambia: se dibuja una sola vez en crearSombrero
+  const g = lienzoAla.getContext("2d"), S = 1024, c = S / 2, esc = c / R_BORDE;
+  g.fillStyle = COLORS[0]; g.fillRect(0, 0, S, S);
+  // el tejido natural de fondo: vueltas finas de la trenza
+  for (let r = R_PARED_ABAJO * esc; r < c; r += 3.2) { g.strokeStyle = (r / 3.2 | 0) % 2 ? "#DAD1BC" : "#FAF1DC"; g.lineWidth = 1.6; g.beginPath(); g.arc(c, c, r, 0, TAU); g.stroke(); }
+  const r0 = R_PARED_ABAJO + 0.1, r1 = R_BORDE - 0.06, ancho = (r1 - r0) / NB;
+  for (let i = 0; i < NB; i++) {
+    const rin = (r0 + ancho * i) * esc, rout = rin + ancho * esc, t = tipos[i], hex = t === "negra" ? COLORS[1] : CREMA_ALA;
+    g.fillStyle = hex; g.beginPath(); g.arc(c, c, rout, 0, TAU); g.arc(c, c, rin, TAU, 0, true); g.fill();
+    for (let s = 1; s < 4; s++) { g.strokeStyle = s % 2 ? sombra(hex, -26) : sombra(hex, 18); g.lineWidth = 1.4; g.beginPath(); g.arc(c, c, rin + (rout - rin) * s / 4, 0, TAU); g.stroke(); }
+    if (t !== "figura") continue;
+    const k = kDeBanda(i), dA = TAU / k, cA = dA / AC, cH = (rout - rin) / AR;
+    for (let j = 0; j < k; j++) for (let r = 0; r < AR; r++) for (let cc = 0; cc < AC; cc++) {
+      const v = figura[r][cc]; if (!v) continue;
+      const a0 = Math.PI / 2 - dA / 2 + j * dA + cc * cA;
+      g.fillStyle = sombra(COLORS[v], (r + cc + j) % 2 === 0 ? 10 : -8); trazoCuna(g, c, c, a0, a0 + cA + 0.003, rin + r * cH, rin + (r + 1) * cH); g.fill();
+    }
+  }
+  g.strokeStyle = "rgba(40,28,14,.5)"; g.lineWidth = 2;
+  for (let i = 0; i <= NB; i++) { g.beginPath(); g.arc(c, c, (r0 + ancho * i) * esc, 0, TAU); g.stroke(); }
+  if (texAla) texAla.needsUpdate = true;
+}
+/* El sombrero es una sola trenza que sube en espiral por el perfil: cada vuelta empieza media trenza más adentro y termina media más afuera,
+   y su filo monta sobre la siguiente. uv: el lugar real (para lo que pinta el estudiante); uv1: el relieve del tejido; uv2: la vuelta (para lo tradicional) */
+const GAJOS = 160, PASOS_VUELTA = [0, 0.1, 0.5, 0.88, 1], GROSOR_TRENZA = 0.05;
+function mallaEnVueltas(perfil, vueltasTramo, { quietas = 0, plano = 0, grosor = GROSOR_TRENZA } = {}) {
+  const pos = [], uv = [], uv1 = [], uv2 = [], uv3 = [], col = [], idx = [], N = vueltasTramo, filas = PASOS_VUELTA.length + 1;
+  const filo = (k, g) => k <= quietas || k >= N ? k : k + g - 0.5;                            // el corrimiento de la espiral; las puntas del tramo quedan parejas
+  for (let k = 0; k < N; k++) {
+    const medio = perfil((k + 0.5) / N, 0), largo = Math.max(3, Math.round(TAU * medio[0] / 0.34)), base = pos.length / 3;
+    for (let j = 0; j <= GAJOS; j++) {
+      const g = j / GAJOS, ang = g * TAU, sx = -Math.sin(ang), sz = -Math.cos(ang), a = filo(k, g), b = filo(k + 1, g);
+      for (let i = 0; i < filas; i++) {
+        const cae = i === filas - 1, t = PASOS_VUELTA[Math.min(i, filas - 2)], q = Math.min(1, mezcla(a, b, t) / N), p = perfil(q, ang), p2 = perfil(Math.min(1, q + 0.004), ang), p1 = perfil(Math.max(0, q - 0.004), ang);
+        const dr = p2[0] - p1[0], dy = p2[1] - p1[1], L = Math.hypot(dr, dy) || 1, sale = cae ? grosor * 0.15 : grosor * (0.15 + 0.85 * Math.sin(Math.min(1, t * 1.02) * Math.PI * 0.62));
+        const R = p[0] - dy / L * sale, y = p[1] + dr / L * sale;
+        pos.push(sx * R, y, sz * R); uv1.push(g * largo, t);
+        const nominal = (k + t) / N, rn = plano ? perfil(nominal, 0)[0] / (2 * plano) : 0;
+        if (plano) { uv.push(0.5 + sx * p[0] / (2 * plano), 0.5 - sz * p[0] / (2 * plano)); uv2.push(0.5 + sx * rn, 0.5 - sz * rn); } else { uv.push(g, 1 - q); uv2.push(g, 1 - nominal); }
+        uv3.push(g, 1 - nominal);
+        const luzFilo = cae ? 0.32 : t === 0 ? 0.42 : t === 0.1 ? 0.8 : 1; col.push(luzFilo, luzFilo * 0.98, luzFilo * 0.95);   // la sombra que deja una vuelta sobre la otra
+      }
+    }
+    for (let j = 0; j < GAJOS; j++) for (let i = 0; i < filas - 1; i++) { const A = base + j * filas + i, B = A + filas; idx.push(A, A + 1, B, B, A + 1, B + 1); }
+  }
+  const geo = new THREE.BufferGeometry(); [["position", pos, 3], ["uv", uv, 2], ["uv1", uv1, 2], ["uv2", uv2, 2], ["uv3", uv3, 2], ["color", col, 3]].forEach(([k, v, n]) => geo.setAttribute(k, new THREE.Float32BufferAttribute(v, n)));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  // la primera y la última columna son el mismo lugar: comparten normal para que no se marque una raya
+  const nm = geo.attributes.normal; for (let k = 0; k < N; k++) for (let i = 0; i < filas; i++) { const A = (k * (GAJOS + 1)) * filas + i, B = A + GAJOS * filas, s = [nm.getX(A) + nm.getX(B), nm.getY(A) + nm.getY(B), nm.getZ(A) + nm.getZ(B)], L = Math.hypot(...s) || 1; [A, B].forEach(q => nm.setXYZ(q, s[0] / L, s[1] / L, s[2] / L)); }
+  return geo;
+}
+// el relieve de la trenza: hebras que pasan por encima y por debajo, en diagonal
+function relieveTrenza() {
+  const S = 128, C = 8, alto = new Float32Array(S * S), d = document.createElement("canvas"); d.width = d.height = S;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = (x + y) / S * C / 2, v = (x - y + S) / S * C / 2, fu = u % 1, fv = v % 1, encima = (Math.floor(u) + Math.floor(v)) % 2 === 0, lomo = q => Math.sqrt(Math.max(0, 1 - (2 * q - 1) ** 2));
+    alto[y * S + x] = encima ? lomo(fu) * (0.7 + 0.3 * lomo(fv)) : lomo(fv) * (0.7 + 0.3 * lomo(fu));
+  }
+  const g = d.getContext("2d"), im = g.createImageData(S, S), en = (x, y) => alto[((y + S) % S) * S + (x + S) % S];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const nx = (en(x - 1, y) - en(x + 1, y)) * 1.5, ny = (en(x, y + 1) - en(x, y - 1)) * 1.5, L = Math.hypot(nx, ny, 1), o = (y * S + x) * 4;
+    im.data[o] = 128 + 127 * nx / L; im.data[o + 1] = 128 + 127 * ny / L; im.data[o + 2] = 128 + 127 / L; im.data[o + 3] = 255;
+  }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(d); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.channel = 1; return t;
+}
+function vestirSombrero() { PARTES_SOMBRERO.forEach(p => { p.mat.map = manera === "tradicional" ? p.trad : p.propia; p.mat.needsUpdate = true; }); }
+function crearSombrero() {
+  // la horma: un tronco torneado de madera, como el que sostiene el sombrero mientras se cose
+  const ped = new THREE.Group(); ped.position.set(0, PISO, 0); mundo.escena.add(ped);
+  const RP = 1.5, madera = texturaLetrero(256, 256, (x, w, h) => {
+    x.fillStyle = "#B07A45"; x.fillRect(0, 0, w, h);
+    for (let k = 0; k < 70; k++) { const y = k * 3.7, o = Math.sin(k * 1.7) * 5; x.strokeStyle = ["rgba(84,48,18,.34)", "rgba(226,176,112,.30)", "rgba(104,62,26,.22)"][k % 3]; x.lineWidth = 1 + (k % 4) * 0.7; x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(w * 0.3, y + o, w * 0.7, y - o, w, y); x.stroke(); }
+  });
+  madera.wrapS = madera.wrapT = THREE.RepeatWrapping; madera.repeat.set(5, 1);
+  const A = ALTO_PEDESTAL, torno = [[0, 0], [RP + 0.42, 0], [RP + 0.46, 0.07], [RP + 0.4, 0.15], [RP + 0.12, 0.19], [RP + 0.02, 0.25], [RP, 0.3], [RP, 0.68], [RP + 0.04, 0.72], [RP + 0.16, 0.76], [RP + 0.18, 0.83], [RP + 0.08, 0.89], [RP - 0.02, A - 0.02], [RP - 0.2, A + 0.12], [0, A + 0.12]].map(p => new THREE.Vector2(...p));
+  const tronco = new THREE.Mesh(new THREE.LatheGeometry(torno, 64), material({ map: madera, roughness: 0.55 })); tronco.castShadow = tronco.receiveShadow = true; ped.add(tronco);
+  const texPlaca = texturaLetrero(512, 200, (x, w, h) => {
+    x.fillStyle = "#FBF6EA"; x.fillRect(0, 0, w, h); x.strokeStyle = MORADO; x.lineWidth = 10; x.strokeRect(5, 5, w - 10, h - 10);
+    x.fillStyle = NAVY; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "italic 700 64px Georgia, serif"; x.fillText("θ = 360° ÷ n", w / 2, 82);
+    x.font = "600 30px 'Segoe UI', Arial"; x.fillStyle = MORADO_HONDO; x.fillText("ocho quiebres o n cuñas: la vuelta exacta", w / 2, 150);
+  });
+  const anchoPlaca = 1.05 / RP, placa = new THREE.Mesh(new THREE.CylinderGeometry(RP + 0.012, RP + 0.012, 0.36, 24, 1, true, -anchoPlaca / 2, anchoPlaca), luz(texPlaca, 0.15)); placa.position.y = 0.49; ped.add(placa);
+  // el sombrero
+  const S = new THREE.Group(); S.position.set(0, PISO + ALTO_PEDESTAL + 0.12, 0); S.scale.setScalar(ESC); mundo.escena.add(S);
+  const tela = (lienzo, canal, rep) => { const x = new THREE.CanvasTexture(lienzo); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; x.channel = canal; if (rep) { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(...rep); } return x; };
+  pintarParedTradicional(); lienzoDeVueltas(lienzoAlaTrad, ALA, 1024, 64); lienzoDeVueltas(lienzoHombro, HOMBRO, 1024, 64);
+  const lienzoHombroPropio = document.createElement("canvas"); lienzoDeVueltas(lienzoHombroPropio, ["negra", "blanca"], 1024, 64);
+  texAla = tela(lienzoAla, 0); texCopa = tela(lienzoCopa, 0); texCopaTrad = tela(lienzoCopa, 2); texPared = tela(lienzoPared, 0, [9, 3]); texParedTrad = tela(lienzoParedTrad, 2, [4, 1]); texParedTrad.offset.x = 0.5;   // medio cuarto de giro: una columna queda mirando al frente
+  const relieve = relieveTrenza(), parte = (geo, propia, trad, fuerza = 0.5, extra = {}) => {
+    const mat = propio(new THREE.MeshStandardMaterial({ map: propia, normalMap: relieve, normalScale: new THREE.Vector2(fuerza, fuerza), roughness: 0.68, vertexColors: true, ...extra }));
+    const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; S.add(m); PARTES_SOMBRERO.push({ mat, propia, trad }); return m;
+  };
+  PARTES_SOMBRERO = [];
+  parte(mallaEnVueltas(perfilTapa, VUELTAS, { quietas: 1, plano: R_TAPA, grosor: 0.035 }), texCopa, texCopaTrad, 0.4);
+  parte(mallaEnVueltas(perfilHombro, HOMBRO.length), tela(lienzoHombroPropio, 2, [4, 1]), tela(lienzoHombro, 2, [4, 1]));
+  parte(mallaEnVueltas(perfilPared, VUELTAS_COPA), texPared, texParedTrad);
+  parte(mallaEnVueltas(perfilAla, ALA.length, { plano: R_BORDE, grosor: 0.04 }), texAla, tela(lienzoAlaTrad, 3, [8, 1]), 0.5, { side: THREE.DoubleSide });
+  // el cogollito, en todo el centro
+  const cogollo = new THREE.Mesh(new THREE.SphereGeometry(perfilTapa(0)[0] * 1.15, 16, 8, 0, TAU, 0, Math.PI / 2), matDe("#6B4520", { roughness: 0.8 })); cogollo.scale.y = 0.45; cogollo.position.y = ALTO_PARED; S.add(cogollo);
+  // el ribete negro sigue la curva del borde
+  const orilla = Array.from({ length: 72 }, (_, i) => { const a = i / 72 * TAU, p = perfilAla(1, a); return new THREE.Vector3(-Math.sin(a) * p[0], p[1] + 0.01, -Math.cos(a) * p[0]); });
+  const ribete = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(orilla, true), 180, 0.062, 7, true), matDe("#221D1A", { roughness: 0.7 })); ribete.castShadow = true; S.add(ribete);
+  pintarAla(); pintarCopa(); pintarPared(); vestirSombrero();
+  rotuloN = rotulo(["n = 6 cuñas", "θ = 360° ÷ 6 = 60°"], { color: MORADO, ancho: 2.2, alto: 0.7 });
+  rotuloN.position.set(-R_BORDE * ESC - 1.3, PISO + ALTO_PEDESTAL + 1.5, 0.6); mundo.escena.add(rotuloN); pintarN();
+  circulos.push([0, 0, R_BORDE * ESC + 0.25]);
+}
+
+/* ---------- el telar circular: bastidor de madera con sus radios y el hilo del arco ---------- */
+let TELAR_G = null, TELAR_DIN = null, TELAR_ROT = {};
+function crearTelar() {
+  const nv = nivelarTerreno(TELAR.x, TELAR.z, 7.4, 7.4); TELAR_Y = nv.y;
+  const R = 3.7;
+  const zocalo = new THREE.Mesh(new THREE.CylinderGeometry(R, R + 0.12, nv.caida, 40), [material({ color: "#8C7A66", roughness: 0.9 }), material({ color: "#ffffff", map: adoquin(7, 7), roughness: 0.85 }), material({ color: "#8C7A66" })]);
+  zocalo.position.set(TELAR.x, TELAR_Y - nv.caida / 2, TELAR.z); zocalo.receiveShadow = true; mundo.escena.add(zocalo);
+  const bordillo = new THREE.Mesh(new THREE.TorusGeometry(R - 0.05, 0.07, 6, 48), matDe("#D8D0C0", { roughness: 0.8 })); bordillo.rotation.x = Math.PI / 2; bordillo.position.set(TELAR.x, TELAR_Y + 0.02, TELAR.z); mundo.escena.add(bordillo);
+  TELAR_G = new THREE.Group(); TELAR_G.position.set(TELAR.x, TELAR_Y, TELAR.z); TELAR_G.rotation.y = Math.atan2(-TELAR.x, -TELAR.z); mundo.escena.add(TELAR_G);
+  const g = TELAR_G, pino = matDe("#C99A62", { roughness: 0.65 }), oscuro = matDe("#7A5230", { roughness: 0.75 });
+  // la base del bastidor: dos patas en A y un travesaño
+  [-1, 1].forEach(s => { bloque(g, oscuro, 0.16, 0.12, 1.4, s * 1.3, 0.06, 0); });
+  bloque(g, oscuro, 2.8, 0.1, 0.14, 0, 0.12, 0);
+  // una canasta de ovillos, la butaca y el letrero con las fórmulas
+  const canasta = new THREE.Group(); canasta.position.set(2.2, 0, 1.2); g.add(canasta);
+  pieza(canasta, new THREE.CylinderGeometry(0.42, 0.32, 0.36, 18, 1, true), material({ color: "#ffffff", map: palmaSeca(2, 1), roughness: 0.9, side: THREE.DoubleSide }), 1, 1, 1, 0, 0.18, 0);
+  ["#6B3FA0", "#D9701A", "#1F8A8A", "#F2B705", "#B5532A"].forEach((c, i) => pieza(canasta, compartida("ovillo", () => new THREE.SphereGeometry(0.16, 14, 10)), matDe(c, { roughness: 0.95 }), 1, 1, 1, Math.cos(i * 1.3) * 0.18, 0.36 + (i % 2) * 0.08, Math.sin(i * 1.3) * 0.18));
+  const butaca = new THREE.Group(); butaca.position.set(-2.1, 0, 1.3); g.add(butaca);
+  pieza(butaca, compartida("asiento", () => new THREE.CylinderGeometry(0.22, 0.22, 0.05, 16)), matDe("#8A5A32"), 1, 1, 1, 0, 0.5, 0);
+  [0, 2.1, 4.2].forEach(a => { const p = pieza(butaca, cilindro(), oscuro, 0.022, 0.52, 0.022, Math.cos(a) * 0.13, 0.25, Math.sin(a) * 0.13); p.rotation.set(Math.sin(a) * 0.2, 0, -Math.cos(a) * 0.2); });
+  const s = sombreroPequeno(); s.position.set(0, 0.54, 0); s.rotation.z = 0.08; butaca.add(s);
+  const tex = texturaLetrero(1024, 360, (x, w, h) => {
+    x.fillStyle = "#FBF6EA"; x.fillRect(0, 0, w, h); x.fillStyle = MORADO; x.fillRect(0, 0, w, 84);
+    x.fillStyle = "#fff"; x.font = "700 52px Georgia, serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("El telar circular", w / 2, 45);
+    x.fillStyle = NAVY; x.font = "italic 700 74px Georgia, serif"; x.fillText("s = r × θ", w / 2, 165);
+    x.font = "600 36px 'Segoe UI', Arial"; x.fillStyle = MORADO_HONDO; x.fillText("θ en radianes: grados × π ÷ 180", w / 2, 262);
+    x.fillStyle = "#6a5d80"; x.font = "500 30px 'Segoe UI', Arial"; x.fillText("la vuelta completa mide 2π radianes", w / 2, 320);
+  });
+  const lt = new THREE.Group(); lt.position.set(-2.6, 0, -1.0); lt.rotation.y = 0.5; g.add(lt);
+  [-1.1, 1.1].forEach(px => tubo(lt, matDe("#5A3E2B"), 0.06, 2.0, px, 0, 0));
+  bloque(lt, luz(tex, 0.2), 2.5, 0.88, 0.05, 0, 1.55, 0.03);
+  // dos postes con banderines por detrás
+  const pA = new THREE.Vector3(-3.0, 0, -2.0), pB = new THREE.Vector3(3.0, 0, -2.0);
+  [pA, pB].forEach(p => tubo(g, oscuro, 0.07, 3.6, p.x, 0, p.z));
+  banderines(g, pA.clone().setY(3.5), pB.clone().setY(3.5));
+  farol(mundo.escena, TELAR.x + Math.cos(0.8) * (R - 0.4), TELAR_Y, TELAR.z + Math.sin(0.8) * (R - 0.4));
+  TELAR_ROT.r = rotulo(["r = 10,0 cm"], { color: NAVY, ancho: 1.3, alto: 0.4, encima: true });
+  TELAR_ROT.th = rotulo(["θ = 60°"], { color: MORADO, ancho: 1.1, alto: 0.38, encima: true });
+  TELAR_ROT.s = rotulo(["s = ?"], { color: NARANJA, ancho: 1.1, alto: 0.38, encima: true });
+  Object.values(TELAR_ROT).forEach(r => g.add(r));
+  circulos.push([TELAR.x, TELAR.z, 1.5]);
+  armarTelar();
+}
+// el bastidor cambia con n y con r: 1 cm del telar es 11 cm del mundo
+const ESCALA_TELAR = 0.11;
+function armarTelar() {
+  if (!TELAR_G) return;
+  if (TELAR_DIN) { TELAR_G.remove(TELAR_DIN); TELAR_DIN.traverse(o => { if (o.geometry && !o.geometry.userData.compartida) o.geometry.dispose(); }); }
+  const D = TELAR_DIN = new THREE.Group(); TELAR_G.add(D);
+  const nT = nDelTelar(), R = radio * ESCALA_TELAR, cy = R + 0.55, ang = TAU / nT, pino = matDe("#C99A62", { roughness: 0.65 }), oscuro = matDe("#7A5230", { roughness: 0.75 });
+  // los dos parales que sostienen el aro
+  [-1, 1].forEach(sx => vara(D, oscuro, 0.06, new THREE.Vector3(sx * 1.3, 0.1, 0), new THREE.Vector3(sx * R * Math.sin(Math.PI / 3) * 0.98, cy - R * 0.5, -0.06)));
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(R, 0.06, 10, 96), pino); aro.position.set(0, cy, 0); aro.castShadow = true; D.add(aro);
+  const aro2 = new THREE.Mesh(new THREE.TorusGeometry(R + 0.07, 0.025, 6, 96), oscuro); aro2.position.set(0, cy, 0); D.add(aro2);
+  pieza(D, new THREE.CylinderGeometry(0.16, 0.16, 0.14, 20), oscuro, 1, 1, 1, 0, cy, 0).rotation.x = Math.PI / 2;
+  // los radios: el primero arriba, igual que en la cuña del sombrero
+  const centro = new THREE.Vector3(0, cy, 0), punto = a => new THREE.Vector3(Math.cos(a) * R, cy + Math.sin(a) * R, 0);
+  const a0 = Math.PI / 2 + ang / 2, a1 = Math.PI / 2 - ang / 2;
+  for (let k = 0; k < nT; k++) { const a = a0 - k * ang, destacado = k === 0 || k === 1; vara(D, destacado ? matDe("#1B3A6B", { roughness: 0.5 }) : pino, destacado ? 0.035 : 0.025, centro, punto(a)); }
+  // la cuña del arco, el ángulo θ en el centro y el hilo naranja por el borde
+  const cuna = new THREE.Mesh(new THREE.CircleGeometry(R * 0.98, 48, a1, ang), propio(new THREE.MeshBasicMaterial({ color: "#9B6FD6", transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })));
+  cuna.position.set(0, cy, 0.03); D.add(cuna);
+  const arcoTh = new THREE.Mesh(new THREE.TorusGeometry(Math.max(0.22, R * 0.22), 0.025, 6, 32, ang), matLuz("#8A4FD0")); arcoTh.position.set(0, cy, 0.05); arcoTh.rotation.z = a1; D.add(arcoTh);
+  const curva = new THREE.Curve(); curva.getPoint = t => { const a = a1 + t * ang; return new THREE.Vector3(Math.cos(a) * (R + 0.02), cy + Math.sin(a) * (R + 0.02), 0.07); };
+  const hilo = new THREE.Mesh(new THREE.TubeGeometry(curva, 48, 0.05, 8, false), matDe("#E8761E", { roughness: 0.7, emissive: "#D9701A", emissiveIntensity: 0.35 })); hilo.castShadow = true; D.add(hilo);
+  // el resto del borde lleva un hilo fino crema: la vuelta que completan las otras cuñas
+  const resto = new THREE.Curve(); resto.getPoint = t => { const a = a0 + t * (TAU - ang); return new THREE.Vector3(Math.cos(a) * (R + 0.02), cy + Math.sin(a) * (R + 0.02), 0.06); };
+  D.add(new THREE.Mesh(new THREE.TubeGeometry(resto, 96, 0.018, 6, false), matDe("#F0E7D2", { roughness: 0.9 })));
+  TELAR_ROT.r.poner([`r = ${fmt(radio, 1)} cm`]); TELAR_ROT.th.poner([etapaTelar === "arco" ? `θ = ${fmtAng(360 / nT)}°` : "θ = ?"]); TELAR_ROT.s.poner([etapaTelar === "arco" ? "s = ?" : `n = ${nT}`]);
+  const am = a0 + 0.25, k = Math.max(0.75, R / 1.6);
+  TELAR_ROT.r.position.set(Math.cos(am) * R * 0.6 - 0.3 * k, cy + Math.sin(am) * R * 0.6, 0.25); TELAR_ROT.r.scale.set(0.95 * k, 0.3 * k, 1);
+  TELAR_ROT.th.position.set(0, cy + Math.max(0.22, R * 0.22) + 0.35 * k, 0.25); TELAR_ROT.th.scale.set(0.75 * k, 0.26 * k, 1);
+  TELAR_ROT.s.position.set(0, cy + R + 0.4 * k, 0.25); TELAR_ROT.s.scale.set(0.75 * k, 0.26 * k, 1);
+}
+
+/* ---------- el mercado artesanal: tres puestos con techo de palma ---------- */
+const PUESTOS = [];   // { grupo, centro, normal, muestra (textura), sello }
+const lienzosMuestra = ENCARGOS.map(() => { const c = document.createElement("canvas"); c.width = c.height = 512; return c; });
+const texMuestra = [];
+function pintarMuestra(i) {
+  const c = lienzosMuestra[i], g = c.getContext("2d"), E = ENCARGOS[i];
+  g.clearRect(0, 0, 512, 512);
+  // el aro de madera del bastidor y el rosetón del encargo, con el ángulo que el estudiante escribió
+  g.fillStyle = "#8A5A32"; g.beginPath(); g.arc(256, 256, 254, 0, TAU); g.fill();
+  rosetonEn(g, 256, 256, 236, E.n, { ancho: anchoMuestra(i) });
+  if (texMuestra[i]) texMuestra[i].needsUpdate = true;
+  const P = PUESTOS[i]; if (P) { P.sello.visible = cumplido[i]; P.rotulo.poner([E.nombre, cumplido[i] ? `n = ${E.n} · θ = ${fmtAng(360 / E.n)}°` : `n = ${E.n} · θ = ?`]); }
+}
+function crearMercado() {
+  const W = 7.5, D = 18;
+  const nv = nivelarTerreno(MERCADO.x, MERCADO.z, W, D); MERCADO_Y = nv.y;
+  const piso = new THREE.Mesh(new THREE.BoxGeometry(W, nv.caida, D), [material({ color: "#8C7A66" }), material({ color: "#8C7A66" }), material({ color: "#ffffff", map: adoquin(W / 2.2, D / 2.2), roughness: 0.85 }), material({ color: "#6E5A48" }), material({ color: "#8C7A66" }), material({ color: "#8C7A66" })]);
+  piso.position.set(MERCADO.x, MERCADO_Y - nv.caida / 2, MERCADO.z); piso.receiveShadow = true; mundo.escena.add(piso);
+  const bord = matDe("#D8D0C0", { roughness: 0.8 });
+  bloque(mundo.escena, bord, 0.18, 0.1, D, MERCADO.x - W / 2 + 0.09, MERCADO_Y + 0.05, MERCADO.z);
+  // el letrero del mercado, a la entrada que mira hacia la plaza
+  const tex = texturaLetrero(1024, 300, (x, w, h) => {
+    x.fillStyle = "#FBF6EA"; x.fillRect(0, 0, w, h); x.fillStyle = "#8C3A24"; x.fillRect(0, 0, w, 84);
+    x.fillStyle = "#fff"; x.font = "700 50px Georgia, serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("Mercado artesanal", w / 2, 44);
+    x.fillStyle = NAVY; x.font = "italic 700 60px Georgia, serif"; x.fillText("Encargos de rosetones", w / 2, 160);
+    x.font = "600 34px 'Segoe UI', Arial"; x.fillStyle = MORADO_HONDO; x.fillText("cada encargo cierra con 360° ÷ n", w / 2, 245);
+  });
+  const xL = MERCADO.x - 2.4, zL = MERCADO.z - D / 2 - 0.9;   // a la entrada sur, fuera de la visual de los puestos
+  const lt = new THREE.Group(); lt.position.set(xL, mundo.alturaLocal(xL, zL), zL); lt.rotation.y = Math.atan2(-xL, -zL); mundo.escena.add(lt);
+  [-1.1, 1.1].forEach(px => tubo(lt, matDe("#5A3E2B"), 0.07, 2.4, px, 0, 0));
+  bloque(lt, luz(tex, 0.2), 2.5, 0.73, 0.05, 0, 1.95, 0.03);
+  const techito = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.12, 0.6), material({ color: "#ffffff", map: palmaSeca(2, 1), roughness: 0.95 })); techito.position.set(0, 2.5, 0.05); techito.rotation.x = -0.18; lt.add(techito);
+  // los tres puestos, en arco, mirando hacia la plaza
+  const zs = [-1.2, 5, 11.2];
+  ENCARGOS.forEach((E, i) => crearPuesto(i, MERCADO.x + (i === 1 ? 1.0 : 0), zs[i]));
+  // banderines entre los puestos y faroles al borde
+  for (let i = 0; i < 2; i++) banderines(mundo.escena, new THREE.Vector3(MERCADO.x - 1.6, MERCADO_Y + 2.9, zs[i] + 1.4), new THREE.Vector3(MERCADO.x - 1.6, MERCADO_Y + 2.9, zs[i + 1] - 1.4));
+  [MERCADO.z - D / 2 + 0.6, MERCADO.z + D / 2 - 0.6].forEach(z => farol(mundo.escena, MERCADO.x - W / 2 + 0.5, MERCADO_Y, z));
+  banca(mundo.escena, MERCADO.x - W / 2 + 0.7, MERCADO_Y, 2.0, Math.PI / 2); banca(mundo.escena, MERCADO.x - W / 2 + 0.7, MERCADO_Y, 8.1, Math.PI / 2);
+}
+function crearPuesto(i, x, z) {
+  const E = ENCARGOS[i], g = new THREE.Group(); g.position.set(x, MERCADO_Y, z); g.rotation.y = -Math.PI / 2; mundo.escena.add(g);   // el frente (+z local) mira hacia la plaza (-x)
+  const horcon = matDe("#6E4C30", { roughness: 0.85 }), ANCHO = 3.0, FONDO = 2.4, ALTO = 2.5;
+  // cuatro horcones de madera rústica
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => tubo(g, horcon, 0.08, ALTO, sx * ANCHO / 2, 0, sz * FONDO / 2));
+  [[-1], [1]].forEach(([sz]) => vara(g, horcon, 0.06, new THREE.Vector3(-ANCHO / 2 - 0.15, ALTO, sz * FONDO / 2), new THREE.Vector3(ANCHO / 2 + 0.15, ALTO, sz * FONDO / 2)));
+  // el techo de palma a cuatro aguas, con flecos que cuelgan
+  const techo = new THREE.Mesh(new THREE.ConeGeometry(2.55, 1.35, 4, 1, true), propio(new THREE.MeshStandardMaterial({ color: "#ffffff", map: palmaSeca(3, 2), roughness: 0.95, side: THREE.DoubleSide })));
+  techo.rotation.y = Math.PI / 4; techo.scale.set(1.08, 1, 0.9); techo.position.y = ALTO + 0.6; techo.castShadow = true; g.add(techo);
+  const remate = new THREE.Mesh(compartida("remate", () => new THREE.ConeGeometry(0.16, 0.4, 8)), matDe("#8C6A38")); remate.position.y = ALTO + 1.4; g.add(remate);
+  const fleco = propio(new THREE.MeshStandardMaterial({ color: "#ffffff", map: palmaSeca(4, 0.4), roughness: 0.95, side: THREE.DoubleSide, transparent: true, alphaTest: 0.2 }));
+  [[0, FONDO / 2 + 0.35, 0, ANCHO + 0.9], [0, -FONDO / 2 - 0.35, Math.PI, ANCHO + 0.9], [ANCHO / 2 + 0.4, 0, Math.PI / 2, FONDO + 0.9], [-ANCHO / 2 - 0.4, 0, -Math.PI / 2, FONDO + 0.9]].forEach(([px, pz, ry, w]) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.32), fleco); f.position.set(px, ALTO + 0.02, pz); f.rotation.y = ry; f.rotation.x = 0.35; g.add(f); });
+  // el tabique de caña al fondo y el mostrador de tablas
+  bloque(g, material({ color: "#ffffff", map: cana(3, 2), roughness: 0.9 }), ANCHO, ALTO - 0.1, 0.06, 0, (ALTO - 0.1) / 2, -FONDO / 2 + 0.05);
+  const mostrador = new THREE.Group(); mostrador.position.set(0, 0, FONDO / 2 - 0.25); g.add(mostrador);
+  bloque(mostrador, material({ color: "#ffffff", map: tablas(3, 1), roughness: 0.8 }), ANCHO - 0.3, 0.86, 0.5, 0, 0.43, 0);
+  bloque(mostrador, matDe("#8A5A32", { roughness: 0.7 }), ANCHO - 0.15, 0.06, 0.62, 0, 0.89, 0);
+  // la muestra: un bastidor redondo colgado del tabique con el rosetón del encargo
+  const tex = new THREE.CanvasTexture(lienzosMuestra[i]); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; texMuestra[i] = tex;
+  const muestra = new THREE.Mesh(compartida("muestra", () => new THREE.CircleGeometry(0.72, 64)), propio(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, emissive: "#ffffff", emissiveMap: tex, emissiveIntensity: 0.15 })));
+  muestra.position.set(0, 1.6, -FONDO / 2 + 0.1); g.add(muestra);
+  const aroM = new THREE.Mesh(compartida("aroMuestra", () => new THREE.TorusGeometry(0.73, 0.035, 8, 64)), matDe("#7A5230")); aroM.position.copy(muestra.position); aroM.position.z += 0.01; g.add(aroM);
+  // el sello verde que aparece cuando el encargo cierra exacto
+  const texSello = texturaLetrero(256, 256, (x, w) => { x.fillStyle = "rgba(251,246,234,.95)"; x.beginPath(); x.arc(w / 2, w / 2, w / 2 - 8, 0, TAU); x.fill(); x.strokeStyle = "#2E6B1A"; x.lineWidth = 12; x.stroke(); x.fillStyle = "#2E6B1A"; x.font = "800 44px 'Segoe UI', Arial"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("CIERRA", w / 2, w / 2 - 22); x.fillText("EXACTO", w / 2, w / 2 + 28); });
+  const sello = new THREE.Mesh(compartida("sello", () => new THREE.CircleGeometry(0.28, 32)), propio(new THREE.MeshBasicMaterial({ map: texSello, transparent: true }))); sello.position.set(0.62, 2.1, -FONDO / 2 + 0.14); sello.rotation.z = -0.25; g.add(sello);
+  // la prenda de verdad, sobre el mostrador o colgada
+  if (E.id === "mochila") {
+    const texM = texturaLetrero(256, 128, (x, w, h) => { const cs = ["#33312E", "#E9DEC4", "#B5532A", "#E9DEC4", "#1F6B5A", "#E9DEC4"]; for (let k = 0; k < 6; k++) { x.fillStyle = cs[k]; x.fillRect(0, k * h / 6, w, h / 6); } x.fillStyle = "#C99A2E"; for (let k = 0; k < 16; k++) { x.beginPath(); x.moveTo(k * 16, h / 2); x.lineTo(k * 16 + 8, h / 2 - 9); x.lineTo(k * 16 + 16, h / 2); x.lineTo(k * 16 + 8, h / 2 + 9); x.fill(); } });
+    texM.wrapS = THREE.RepeatWrapping; texM.repeat.set(3, 1);
+    const moch = new THREE.Group(); moch.position.set(-0.75, 1.35, 0.15); g.add(moch);
+    pieza(moch, new THREE.CylinderGeometry(0.3, 0.27, 0.55, 28, 1, true), material({ map: texM, roughness: 0.9, side: THREE.DoubleSide }), 1, 1, 1, 0, 0, 0);
+    const base = new THREE.Mesh(new THREE.CircleGeometry(0.27, 40), propio(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }))); base.rotation.x = Math.PI / 2; base.position.y = -0.275; moch.add(base);
+    const correa = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.025, 6, 32, Math.PI), matDe("#B5532A")); correa.position.y = 0.27; moch.add(correa);
+    moch.rotation.x = -0.6;   // inclinada, para que se vea la base con su rosetón
+  } else if (E.id === "sombrero") {
+    [-0.85, -0.55].forEach((px, k) => { const s = sombreroPequeno(); s.scale.setScalar(1.6); s.position.set(px, 0.93 + k * 0.02, 0.1); mostrador.add(s); });
+    const s3 = sombreroPequeno(); s3.scale.setScalar(1.6); s3.position.set(-0.7, 0.96, 0.1); mostrador.add(s3);
+    const tope = new THREE.Mesh(new THREE.CircleGeometry(0.19, 40), propio(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }))); tope.rotation.x = -Math.PI / 2; tope.position.set(0.75, 1.17, 0); mostrador.add(tope);
+    const copa = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.2, 0.22, 32, 1, true), matDe("#EDE2C6", { map: TEX_VUELTIAO, roughness: 0.9 })); copa.position.set(0.75, 1.06, 0); mostrador.add(copa);
+    const alaS = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.015, 40), matDe("#EDE2C6", { map: TEX_VUELTIAO, roughness: 0.9 })); alaS.position.set(0.75, 0.95, 0); mostrador.add(alaS);
+  } else {
+    const texT = texturaLetrero(256, 192, (x, w, h) => {
+      x.fillStyle = "#E9DEC4"; x.fillRect(0, 0, w, h);
+      [["#33312E", 0], ["#B5532A", 12], ["#C99A2E", 20]].forEach(([c, d]) => { x.fillStyle = c; x.fillRect(d, 0, 6, h); x.fillRect(w - d - 6, 0, 6, h); });
+      x.strokeStyle = "rgba(120,100,70,.2)"; for (let y = 0; y < h; y += 6) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); }
+      x.fillStyle = "#33312E"; x.beginPath(); x.arc(w / 2, h / 2, 62, 0, TAU); x.fill();
+    });
+    const manta = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.1, 10, 1), material({ map: texT, roughness: 0.9, side: THREE.DoubleSide }));
+    { const p = manta.geometry.attributes.position; for (let k = 0; k < p.count; k++) p.setZ(k, Math.sin(p.getX(k) * 5) * 0.03); manta.geometry.computeVertexNormals(); }
+    manta.position.set(-0.55, 1.75, 0.6); g.add(manta);
+    const medallon = new THREE.Mesh(new THREE.CircleGeometry(0.21, 40), propio(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }))); medallon.position.set(-0.55, 1.75, 0.64); g.add(medallon);
+    vara(g, horcon, 0.025, new THREE.Vector3(-1.4, 2.35, 0.6), new THREE.Vector3(0.3, 2.35, 0.6));
+    [-1.2, 0.1].forEach(px => vara(g, matDe("#3A2A1C"), 0.008, new THREE.Vector3(px, 2.35, 0.6), new THREE.Vector3(px, 2.3, 0.6)));
+    for (let k = 0; k < 14; k++) vara(g, matDe("#C9B48A"), 0.006, new THREE.Vector3(-1.28 + k * 0.105, 1.2, 0.61), new THREE.Vector3(-1.28 + k * 0.105, 1.1, 0.61));
+  }
+  const rot = rotulo([E.nombre, `n = ${E.n} · θ = ?`], { color: MORADO, ancho: 2.3, alto: 0.72 }); rot.position.set(0, ALTO + 1.75, 0.6); g.add(rot);
+  g.updateMatrixWorld(true); const centro = new THREE.Vector3(0, 1.5, 0).applyMatrix4(g.matrixWorld);
+  const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(g.quaternion);
+  PUESTOS[i] = { grupo: g, centro, normal, sello, rotulo: rot };
+  obstaculos.push({ x, z, ancho: FONDO, fondo: ANCHO });
+  pintarMuestra(i);
+}
+
+/* ---------- arranque del mundo 3D ---------- */
+function construirEstacion() {
+  pisoDeParada(mundo, { radio: 6, color: MORADO_CLARO, tinta: MORADO_HONDO, huecos: [[330, 30], [160, 200]] });
+  // los caminos de adoquín hacia el telar, el mercado y el portal del juego
+  camino([[-4.0, 4.4], [-8.5, 7.6], [-12.9, 10.4]], 2.2); camino([[5.2, 2.6], [9.5, 3.0], [14.0, 3.2]], 2.6); camino([[-5.0, 1.5], [-6.9, 1.6]], 2.2);
+  crearSombrero(); crearTelar(); crearMercado();
+  portal = crearPortal(mundo, { x: PORTAL.x, z: PORTAL.z, giro: Math.atan2(-PORTAL.x, -PORTAL.z), color: MORADO_CLARO });
+  totemDeParada(mundo, { x: -2.9, z: 7.2, giro: 0.35, grado: "10°", parada: 2, nombre: ["El Rosetón", "del Giro"], lema: ["Del botón al borde,", "una vuelta exacta"],
+    frase: ["θ = 360° ÷ n"], acento: MORADO_CLARO, hondo: MORADO_HONDO });
+  rincon = crearRincon(mundo, OPCIONES_RINCON);
+  LUGARES.push(...rincon.lugares);
+  guias = personajes(mundo);
+  R_ARTE = guias.crearPersonaje("arte"); R_ARTE.raiz.visible = false;
+  mundo.alAnimar.push((tiempo, dt) => { if (!recorrido || !recorrido.activo) guias.animarPersonaje(R_ARTE, tiempo, dt, 0); });
+}
+
+/* ---------- el rincón del juego y el atril: 3d/rincon.js ---------- */
+function figuraDelAtril(x, cx, cy) {
+  // un rosetón de 6 cuñas con la primera en morado
+  for (let k = 0; k < 6; k++) { x.fillStyle = k ? (k % 2 ? "#F0E7D2" : "#C99A2E") : "#6B3FA0"; x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, 120, -Math.PI / 2 + k * TAU / 6, -Math.PI / 2 + (k + 1) * TAU / 6); x.closePath(); x.fill(); x.strokeStyle = "#1B3A6B"; x.lineWidth = 3; x.stroke(); }
+  x.fillStyle = "#1B3A6B"; x.font = "italic 700 40px Georgia, serif"; x.textAlign = "center"; x.fillText("θ = 60°", cx, cy + 170);
+}
+const OPCIONES_RINCON = {
+  juego: { ...JUEGO, titulo: "El giro exacto", destino: DESTINO_JUEGO, tarjeta: "tu tarjeta del taller" },
+  guia: { ...ATRIL, destino: DESTINO_GUIA, grado: "10°", nombre: "El Rosetón del Giro", acento: MORADO, hondo: MORADO_HONDO, dibujo: figuraDelAtril },
+  vistas: {
+    mostrar: v => mostrarPanel(v), recorrer: inicio => irARecorrido(inicio), avisar: texto => avisar(texto),
+    ocultarGlobo: () => { $("globo").hidden = true; }, cruzar: (destino, opciones) => cruzarPortal(destino, opciones)
+  }
+};
+
+/* ---------- las vistas de la estación ---------- */
+let vista = "llegada";
+function mostrarPanel(nueva) {
+  vista = nueva;
+  if (recorrido && nueva !== "recorrido") recorrido.desactivar();
+  if (R_ARTE && nueva !== "recorrido") R_ARTE.raiz.visible = false;
+  $("panelSombrero").hidden = nueva !== "sombrero";
+  $("panelTelar").hidden = nueva !== "telar";
+  $("panelMercado").hidden = nueva !== "mercado";
+  $("panelRecorrido").hidden = nueva !== "recorrido";
+  if (rincon) rincon.mostrar(nueva);
+  latir();
+}
+function encuadrar(panelId, centro, tam, direccion, ms = 900) {
+  const panel = $(panelId).getBoundingClientRect(), arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 6;
+  const libre = panelAlLado() ? { x0: 0, x1: Math.max(innerWidth * 0.3, panel.left - 12), y0: arriba, y1: innerHeight }
+                              : { x0: 0, x1: innerWidth, y0: arriba, y1: Math.max(arriba + innerHeight * 0.22, panel.top - 8) };
+  const tanMedio = Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)), aspecto = innerWidth / innerHeight;
+  const fraccionAncho = (libre.x1 - libre.x0) / innerWidth, fraccionAlto = (libre.y1 - libre.y0) / innerHeight;
+  const [tamAncho, tamAlto] = tam;
+  const distancia = Math.max(1.2, tamAlto / (fraccionAlto * 2 * tanMedio), tamAncho / (fraccionAncho * 2 * tanMedio * aspecto));
+  const nx = ((libre.x0 + libre.x1) / innerWidth) - 1, ny = 1 - ((libre.y0 + libre.y1) / innerHeight);
+  const mitadAlto = distancia * tanMedio, mitadAncho = mitadAlto * aspecto, d = direccion.clone().normalize();
+  const arribaPantalla = Math.abs(d.y) > 0.99 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
+  const derecha = new THREE.Vector3().crossVectors(arribaPantalla, d).normalize(), sube = new THREE.Vector3().crossVectors(d, derecha).normalize();
+  const mira = centro.clone().add(derecha.multiplyScalar(-nx * mitadAncho)).add(sube.multiplyScalar(-ny * mitadAlto));
+  return mundo.viajar(mira.clone().addScaledVector(d, distancia), mira, ms);
+}
+// el sombrero desde arriba y de frente: se ven el rosetón de la copa, la pinta y el ala
+const encuadrarSombrero = ms => {
+  const Y = PISO + ALTO_PEDESTAL + 0.12, copa = R_PARED * ESC * 2;
+  if (manera === "tradicional" && pasoTrad !== "pintas") return encuadrar("panelSombrero", new THREE.Vector3(0, Y + ALTO_PARED * ESC, 0), [copa + 0.5, copa + 0.5], new THREE.Vector3(0.08, 1.6, 0.6), ms);   // de cerca y desde arriba: se trabaja en la plantilla
+  if (manera === "tradicional") return encuadrar("panelSombrero", new THREE.Vector3(0, Y + ALTO_PARED * ESC * 0.5, 0), [copa + 1.5, ALTO_PARED * ESC + 1.0], new THREE.Vector3(panelAlLado() ? -0.32 : 0, 0.42, 1), ms);
+  return encuadrarTodo(ms);
+};
+const encuadrarTodo = ms => encuadrar("panelSombrero", new THREE.Vector3(0, PISO + ALTO_PEDESTAL + 0.7, 0.4), [R_BORDE * ESC * 2 + 0.6, R_BORDE * ESC * 1.5], new THREE.Vector3(0.15, 1.35, 1), ms);
+const encuadrarTelar = ms => {
+  const R = radio * ESCALA_TELAR, giro = TELAR_G.rotation.y, frente = new THREE.Vector3(Math.sin(giro), 0.12, Math.cos(giro));
+  return encuadrar("panelTelar", new THREE.Vector3(TELAR.x, TELAR_Y + R + 0.55, TELAR.z), [2 * R + 2.0, 2 * R + 1.6], frente, ms);
+};
+const encuadrarMercado = ms => { const P = PUESTOS[encargo]; return encuadrar("panelMercado", P.centro.clone().setY(MERCADO_Y + 1.5), [4.8, 3.3], P.normal.clone().setY(0.1), ms); };
+const ENCUADRES = { sombrero: encuadrarSombrero, telar: encuadrarTelar, mercado: encuadrarMercado };
+let reencuadreTimer = 0;
+addEventListener("resize", () => { if (usarLigera) { ajustarLigera(); return; } pintarEncargos(); if (mundo && ENCUADRES[vista]) ENCUADRES[vista](0); });
+
+async function irA(cual) {
+  mostrarPanel(cual); $("globo").hidden = true;
+  if (cual === "sombrero") { elegirManera(manera); decirManera(); }
+  if (cual === "telar") { elegirEtapa(etapaTelar); if (etapaTelar === "angulo") mensaje("telarMsg", "Una vuelta completa mide 360°. Calcula cuánto mide cada cuña con 4, 6 u 8 radios, y di cuál queda más grande.", true, 9); }
+  if (cual === "mercado") { elegirEncargo(encargo); }
+  if (usarLigera) { dibujarLigera(); $("ligera").replaceChildren(lienzoLigera); $("ligera").hidden = false; ajustarLigera(); return; }
+  mundo.soltarEncuadre(); await ENCUADRES[cual]();
+}
+document.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => irA(b.dataset.ir));
+
+/* ---------- la vista ligera: el rosetón, el telar o el encargo dibujados ---------- */
+const lienzoLigera = document.createElement("canvas"); lienzoLigera.width = 640; lienzoLigera.height = 480;
+function dibujarLigera() {
+  const g = lienzoLigera.getContext("2d"), W = 640, H = 480;
+  g.fillStyle = "#FBFAF6"; g.fillRect(0, 0, W, H);
+  if (vista === "mercado") { dibujarEncargo2D(g, W, H, encargo); return; }
+  if (vista === "telar") {
+    const nT = nDelTelar(), ang = TAU / nT, cx = W / 2, cy = H / 2 + 14, R = Math.min(W, H) * 0.38 * (0.55 + radio / 44), a0 = -Math.PI / 2 - ang / 2, a1 = a0 + ang;
+    g.fillStyle = "#FBF6EA"; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fill();
+    g.strokeStyle = "rgba(27,58,107,.28)"; g.lineWidth = 2; for (let k = 0; k < nT; k++) { const a = a0 + k * ang; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.stroke(); }
+    g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.stroke();
+    g.fillStyle = "rgba(107,63,160,.14)"; trazoCuna(g, cx, cy, a0, a1, 0, R); g.fill();
+    g.strokeStyle = NAVY; g.lineWidth = 4; [a0, a1].forEach(a => { g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.stroke(); });
+    g.strokeStyle = MORADO; g.lineWidth = 5; g.beginPath(); g.arc(cx, cy, R * 0.22, a0, a1); g.stroke();
+    g.strokeStyle = NARANJA; g.lineWidth = 9; g.lineCap = "round"; g.beginPath(); g.arc(cx, cy, R, a0, a1); g.stroke(); g.lineCap = "butt";
+    g.fillStyle = NAVY; g.font = "700 20px 'Segoe UI', Arial"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(`r = ${fmt(radio, 1)} cm`, cx - R * 0.6, cy - R * 0.35); g.fillStyle = MORADO; g.fillText(etapaTelar === "arco" ? `θ = ${fmtAng(360 / nT)}°` : `n = ${nT}`, cx, cy - R * 0.36); g.fillStyle = NARANJA; g.fillText("s = ?", cx, cy - R - 22);
+    return;
+  }
+  g.fillStyle = "#FBF3DD"; g.fillRect(0, 0, W, H); if (manera === "tradicional") trenzaEn(g, W / 2, H / 2 - 10, 200, vueltasDibujadas); else rosetonEn(g, W / 2, H / 2 - 10, 200, n, { contorno: true });
+  g.fillStyle = NAVY; g.font = "700 20px Georgia, serif"; g.textAlign = "center"; g.fillText(manera === "tradicional" ? `8 quiebres de ${quiebre}°` : `n = ${n} · θ = ${fmtAng(360 / n)}°`, W / 2, H - 22);
+}
+function ajustarLigera() {
+  const panel = [$("panelSombrero"), $("panelTelar"), $("panelMercado")].find(p => !p.hidden); if ($("ligera").hidden || !panel) return;
+  const arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 10, r = panel.getBoundingClientRect();
+  const fondo = panelAlLado() ? innerHeight - 12 : r.top - 10, ancho = panelAlLado() ? r.left - 24 : innerWidth - 24;
+  const lado = Math.max(110, Math.min(ancho, (fondo - arriba) * 640 / 480, 640));
+  lienzoLigera.style.width = lado + "px";
+  $("ligera").style.paddingTop = arriba + "px"; if (panelAlLado()) $("ligera").style.paddingRight = (innerWidth - r.left + 12) + "px";
+}
+
+/* ---------- mundo libre: el estudiante camina como Arte ---------- */
+const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
+const PASO_EXTRA_TERCERA = 1.8;
+const PISTA_CAMINAR = (ES_TACTIL
+  ? "Eres Arte. Mueve la palanca para caminar y arrastra la pantalla para mirar."
+  : "Eres Arte. Camina con W, A, S, D o las flechas y mueve el ratón para mirar; con E usas lo que tienes cerca.")
+  + " En el centro está el sombrero vueltiao gigante: puedes tejerlo como en Tuchín o hacer tu propia versión. Atrás a la izquierda, el telar circular; abajo a la derecha, el mercado artesanal con sus encargos.";
+let cerca = null;
+const LUGARES = [
+  { id: "sombrero", x: -2.4, z: 4.0, radio: 2.2, texto: "Tejer el sombrero", accion: () => irA("sombrero") },
+  { id: "telar", x: TELAR.x + 3.2 * Math.sin(Math.atan2(-TELAR.x, -TELAR.z)), z: TELAR.z + 3.2 * Math.cos(Math.atan2(-TELAR.x, -TELAR.z)), radio: 2.6, texto: "Usar el telar circular", accion: () => irA("telar") },
+  ...ENCARGOS.map((E, i) => ({ id: "puesto" + i, x: MERCADO.x - 3.1, z: [-1.2, 5, 11.2][i], radio: 2.3, texto: `Ver el encargo: ${E.corto.toLowerCase()}`, accion: () => { encargo = i; irA("mercado"); } })),
+  { id: "portal", x: PORTAL.x, z: PORTAL.z, radio: 1.6, texto: "Volver a la ronda", accion: () => cruzarPortal("index.html#g10") }
+];
+function actualizarCerca(x, z, forzar = false) {
+  let nuevo = null;
+  for (const l of LUGARES) if (Math.hypot(x - l.x, z - l.z) < l.radio) { nuevo = l; break; }
+  if (nuevo === cerca && !forzar) return;
+  cerca = nuevo;
+  $("btnAccion").textContent = cerca ? cerca.texto + (ES_TACTIL ? "" : " (E)") : "Tejer el sombrero";
+}
+$("btnAccion").onclick = () => { $("globo").hidden = true; if (cerca) cerca.accion(); else irA("sombrero"); };
+addEventListener("keydown", e => {
+  if (e.code !== "KeyE" || !recorrido || !recorrido.activo || !cerca || e.target.closest("input, textarea, select")) return;
+  e.preventDefault(); $("globo").hidden = true; cerca.accion();
+});
+let ultimaPos = { x: 0, z: 0 };
+function moverArte({ x, y, z, rumbo, vel, tercera, dt }) {
+  ultimaPos = { x, z }; actualizarCerca(x, z);
+  R_ARTE.raiz.visible = tercera; R_ARTE.raiz.position.set(x, y, z);
+  let giro = rumbo - R_ARTE.raiz.rotation.y; giro = Math.atan2(Math.sin(giro), Math.cos(giro));
+  R_ARTE.raiz.rotation.y += giro * Math.min(1, dt * 9);
+  guias.animarPersonaje(R_ARTE, mundo.reloj.t, dt, vel);
+}
+$("btnVista").onclick = () => {
+  const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras);
+  $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con mis ojos" : "Ver a Arte";
+  $("btnVista").blur();
+};
+$("btnSalto").hidden = !ES_TACTIL;
+$("btnSalto").onclick = () => recorrido.saltar();
+async function irARecorrido(inicio) {
+  if (!recorrido) return;
+  mostrarPanel("recorrido");
+  cerca = undefined; actualizarCerca(inicio ? inicio.x : ultimaPos.x, inicio ? inicio.z : ultimaPos.z, true);
+  await recorrido.activar(inicio);
+}
+document.querySelectorAll("[data-recorrer]").forEach(b => b.onclick = () => {
+  $("globo").hidden = true;
+  if (vista === "telar") { const l = LUGARES[1]; irARecorrido({ x: l.x, z: l.z, yaw: rumboHacia(TELAR.x - l.x, TELAR.z - l.z), ms: 700 }); return; }
+  if (vista === "mercado") { const l = LUGARES[2 + encargo]; irARecorrido({ x: l.x, z: l.z, yaw: rumboHacia(1, 0), ms: 700 }); return; }
+  irARecorrido({ x: -4.4, z: 3.3, yaw: rumboHacia(4.4, -3.3), ms: 700 });   // de este lado el tótem no tapa el sombrero
+});
+
+/* ---------- el portal del juego, el atril y el cruce de portales (3d/rincon.js) ---------- */
+const cruzarPortal = (destino, opciones = {}) => cruce.cruzar(destino, { puerta: portal, ...opciones });
+document.querySelector(".hud .volver").addEventListener("click", e => { e.preventDefault(); cruzarPortal(e.currentTarget.getAttribute("href")); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && mundo && ENCUADRES[vista]) ENCUADRES[vista](0); });
+
+/* ---------- arranque ---------- */
+const habiaAvance = recuperar();
+elegirParte("cuna"); pintarN(); pintarArco(); pintarEncargos();
+// el telar se reencuadra cuando el radio cambia el tamaño del bastidor
+["rMenos", "rMas"].forEach(id => $(id).addEventListener("click", () => { clearTimeout(reencuadreTimer); reencuadreTimer = setTimeout(() => { if (vista === "telar" && mundo) encuadrarTelar(500); }, 350); }));
+const antesDeCruzar = () => { $("globo").hidden = true; mostrarPanel("cruce"); if (recorrido) recorrido.desactivar(); };
+if (usarLigera) {
+  rincon = crearRincon(null, OPCIONES_RINCON);
+  cruce = crearCruce({ mundo: null, antes: antesDeCruzar });
+  $("mundo").hidden = true;
+  document.querySelectorAll("[data-recorrer]").forEach(b => { b.hidden = true; });
+  $("velo").classList.remove("on");
+  if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D: estás en la vista ligera, con el mismo taller.");
+  irA("sombrero");
+  decirArte(habiaAvance ? "Aquí está tu cuña, tal como la dejaste." : "Pinta una sola cuña y mírala repetirse alrededor del centro. Cambia n con − y +.", { segundos: 9 });
+} else {
+  mundo = crearMundo($("mundo"), { slot: 1 });
+  const zonaLibre = (x, z) => (x > -4 && x < 8 && z > 4 && z < 18) || Math.hypot(x, z + 0.5) < 11
+    || Math.hypot(x - TELAR.x, z - TELAR.z) < 6.5
+    || (x > MERCADO.x - 7 && x < MERCADO.x + 6 && z > MERCADO.z - 12 && z < MERCADO.z + 12)
+    || Math.hypot(x - JUEGO.x, z - JUEGO.z) < 4;
+  ({ troncos } = construirRonda(mundo, { zonaLibre }));
+  construirEstacion();
+  cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => { rincon.apagar(); irARecorrido(); } });
+  recorrido = crearRecorrido(mundo, {
+    limites: { xMin: -60, xMax: 60, zMin: -40, zMax: 60 },
+    permitido: (x, z) => z > mundo.rioLocal(x) + 7.5,
+    piso: (x, z) => {
+      if (Math.hypot(x, z) < 5.4) return ALTO_PISO_PARADA;
+      if (Math.hypot(x - TELAR.x, z - TELAR.z) < 3.7) return TELAR_Y;
+      if (Math.abs(x - MERCADO.x) < 3.75 && Math.abs(z - MERCADO.z) < 9) return MERCADO_Y;
+      const enLaLosa = rincon.piso(x, z); if (enLaLosa !== null) return enLaLosa;
+      return mundo.alturaLocal(x, z);
+    },
+    alMoverse: moverArte,
+    obstaculos,
+    circulos: (circulos.push(...troncos, [PORTAL.x, PORTAL.z, 0.8], ...rincon.circulos), circulos)
+  });
+  const desde = new URLSearchParams(location.search).get("desde");
+  const { puerta, paso } = rincon.puertaDeLlegada(desde, portal);
+  mundo.colocar(puerta.centro.clone().addScaledVector(puerta.normal, -0.6), puerta.centro.clone().addScaledVector(puerta.normal, 4));
+  const salida = puerta.centro.clone().addScaledVector(puerta.normal, paso + PASO_EXTRA_TERCERA);
+  requestAnimationFrame(() => requestAnimationFrame(async () => {
+    $("velo").classList.remove("on");
+    // el sombrero gigante no deja espacio frente al portal: al llegar del mapa, Arte aparece al lado, con el sombrero completo a la vista
+    const llegada = desde ? { x: salida.x, z: salida.z, yaw: Math.atan2(-puerta.normal.x, -puerta.normal.z) } : { x: -3.0, z: 5.0, yaw: rumboHacia(3.0, -5.0) };
+    await irARecorrido({ ...llegada, ms: 1500 });
+    if (!desde) decirArte(habiaAvance ? "Tu cuña sigue como la dejaste. " + PISTA_CAMINAR : "En 8° tu patrón caminó en línea recta hasta cerrar la manilla. Hoy gira. " + PISTA_CAMINAR, { segundos: 15 });
+  }));
+}
+/* ---------- la misión: 3d/mision.js ---------- */
+let bordeRevisado = false; $("revisarArco").addEventListener("click", () => { bordeRevisado = $("telarMsg").classList.contains("ok"); });
+let tablaRevisada = false; $("revisarAngulos").addEventListener("click", () => { tablaRevisada = $("telarMsg").classList.contains("ok"); });
+let botonHecho = false, plantillaHecha = false, creo = false;
+$("quiebre").addEventListener("change", () => { botonHecho = botonHecho || botonCierra(); }); if (botonCierra()) botonHecho = true;
+$("vMas").addEventListener("click", () => { plantillaHecha = plantillaHecha || vueltas === VUELTAS; });
+lienzoEd.addEventListener("pointerdown", () => { if (manera === "propia") creo = true; });
+pedirPrediccion({ panel: "tradVueltas", antesDe: "#vueltasCuenta", caso: () => "vuelta", activa: () => vista === "sombrero" && manera === "tradicional" && pasoTrad === "vueltas" && botonCierra() && vueltas === 3,
+  pregunta: () => `la vuelta 2 pidió ${fmt(largoVuelta(2))} cm y la 3, ${fmt(largoVuelta(3))}. ¿Cuántos pide la 4?`, unidad: "cm", real: () => largoVuelta(4), acierta: (d, v) => Math.abs(d - v) <= 0.7,
+  comenta: (dijo, v, ok) => `${ok ? "¡Exacto!" : `Dijiste ${fmt(dijo)} y son <b>${fmt(v)}</b>.`} Cada vuelta pide ${fmt(TAU * ANCHO_TRENZA)} cm más que la anterior.` });
+crearMision({ clave: "livima_roseton3d", insignia: "Geómetra del Rosetón", pasos: [
+  { texto: "Cierra el botón tradicional", ayuda: "Ocho quiebres iguales. ¿De cuántos grados?", hecho: () => botonHecho, ir: () => { pasoTrad = "boton"; manera = "tradicional"; irA("sombrero"); }, boton: "Al botón" },
+  { texto: "Cose las seis vueltas", ayuda: "Descubre cuánta trenza más pide cada una.", hecho: () => plantillaHecha, ir: () => { pasoTrad = "vueltas"; manera = "tradicional"; irA("sombrero"); }, boton: "Coser" },
+  { texto: "Crea tu propio rosetón", ayuda: "Tus colores, tu cuña y tu número de repeticiones.", hecho: () => creo, ir: () => { manera = "propia"; irA("sombrero"); }, boton: "Crear" },
+  { texto: "Descubre cuánto gira cada cuña", ayuda: "Reparte la vuelta completa entre 4, 6 y 8.", hecho: () => tablaRevisada, ir: () => { irA("telar"); elegirEtapa("angulo"); }, boton: "Al telar" },
+  { texto: "Mide el hilo del borde", ayuda: "El arco: radio por ángulo, en radianes.", hecho: () => bordeRevisado, ir: () => { irA("telar"); elegirEtapa("arco"); }, boton: "Medir" },
+  { texto: "Cumple los tres encargos", ayuda: "Mochila, botón de sombrero y manta: que cierren exactos.", hecho: () => cumplido.every(Boolean), ir: () => irA("mercado"), boton: "Al mercado" }
+] });
+window.__estacion = { get mundo() { return mundo; }, get recorrido() { return recorrido; },
+  get estado() { return { n, nArco, radio, cumplido: [...cumplido], insignia, motif, tipos }; },
+  manera: elegirManera, paso: elegirPasoTrad, irA, encargo: elegirEncargo, cambiarN, parte: elegirParte, etapa: elegirEtapa };   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

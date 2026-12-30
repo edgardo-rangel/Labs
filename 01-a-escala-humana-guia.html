@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guía de A Escala Humana, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/libro.css">
+<style>
+  /* el texto que presenta el recuadro del boceto no se separa de él al imprimir */
+  @media print{ .todas .pagina:has(.boceto){break-inside:avoid} }
+  /* color del grado: el libro y sus estilos están en 3d/libro.css */
+  :root{ --acento:#1F8A8A; --acento-hondo:#16696A; --acento-suave:#E2F1F0; --acento-campo:rgba(31,138,138,.05); --acento-foco:rgba(31,138,138,.12); }
+  .caja.yine{border:1.5px solid var(--acento);background:var(--acento-suave);color:#174a4a}
+  .caja.yine b{color:var(--acento-hondo)}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Atril de la guía junto a la plaza de las proporciones"></canvas>
+<a class="volver" id="volver" href="01-a-escala-humana-3d.html?desde=guia">Volver a la plaza</a>
+
+<div id="libro" aria-label="Guía de la expedición A Escala Humana">
+  <div class="cara izq" id="caraIzq"></div>
+  <div class="cara der" id="caraDer"></div>
+  <div class="todas" id="todas"></div>
+</div>
+
+<nav class="mandos" aria-label="Pasar páginas">
+  <button class="btn" id="atras">Página anterior</button>
+  <span class="folio" id="folio" aria-live="polite"></span>
+  <button class="btn" id="adelante">Página siguiente</button>
+  <button class="btn principal" id="pdf">Guardar en PDF</button>
+</nav>
+
+<!-- las páginas de la guía: el mismo contenido del taller, una idea por página -->
+<template id="paginas">
+  <article class="pagina"><div class="portada">
+    <span class="grado">8° - Parada 1 de la expedición</span>
+    <div><h1>A Escala Humana</h1><div class="lema">Guía de la expedición: mide tu cuerpo y descubre sus proporciones</div></div>
+    <img src="3d/yine.webp" alt="Yine, la que mide">
+    <div class="pie">LIVIMA - Laboratorios Vivos de Matemática y Arte<br>Institución Educativa Juan XXIII, Montería</div>
+  </div></article>
+
+  <article class="pagina">
+    <h2>Ficha de la pareja exploradora</h2>
+    <div class="campo"><label>Explorador 1: <input type="text"></label><label>Grado y grupo: <input type="text"></label></div>
+    <div class="campo"><label>Explorador 2: <input type="text"></label><label>Fecha: <input type="text"></label></div>
+    <p>Esta vez no sales del salón: el territorio que vas a explorar eres tú. Durante siglos, sastres, artistas y científicos forenses han usado relaciones escondidas del cuerpo para coser sin medir, dibujar sin modelo y estimar la estatura de una persona a partir de un solo hueso. Hoy vas a comprobar si esas relaciones se cumplen en ti.</p>
+    <div class="caja yine"><b>Pregunta orientadora:</b> ¿las proporciones del cuerpo son una ley exacta o una tendencia?</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">1</span>Observo, mi cuerpo en centímetros</h2>
+    <p>En parejas, midan y registren. Para los contornos usen una cuerda y luego midan la cuerda con la regla. Para el paso: camina 10 pasos normales, mide la distancia y divide entre 10.</p>
+    <table>
+      <tr><th>Medida (cm)</th><th>Cómo se toma</th><th>Yo</th><th>Mi pareja</th></tr>
+      <tr><td>Estatura</td><td>De pie, sin zapatos, contra la pared</td><td><input type="text" aria-label="Mi estatura"></td><td><input type="text" aria-label="Estatura de mi pareja"></td></tr>
+      <tr><td>Brazada</td><td>Brazos extendidos, de punta a punta</td><td><input type="text" aria-label="Mi brazada"></td><td><input type="text" aria-label="Brazada de mi pareja"></td></tr>
+      <tr><td>Fémur</td><td>De la cadera a la rodilla, por fuera</td><td><input type="text" aria-label="Mi fémur"></td><td><input type="text" aria-label="Fémur de mi pareja"></td></tr>
+      <tr><td>Pie</td><td>Descalzo, del talón al dedo más largo</td><td><input type="text" aria-label="Mi pie"></td><td><input type="text" aria-label="Pie de mi pareja"></td></tr>
+      <tr><td>Antebrazo</td><td>Del codo a la muñeca</td><td><input type="text" aria-label="Mi antebrazo"></td><td><input type="text" aria-label="Antebrazo de mi pareja"></td></tr>
+      <tr><td>Muñeca</td><td>Cuerda alrededor de la muñeca</td><td><input type="text" aria-label="Mi muñeca"></td><td><input type="text" aria-label="Muñeca de mi pareja"></td></tr>
+      <tr><td>Cuello</td><td>Cuerda alrededor del cuello (voluntario)</td><td><input type="text" aria-label="Mi cuello"></td><td><input type="text" aria-label="Cuello de mi pareja"></td></tr>
+      <tr><td>Mi paso</td><td>Distancia de 10 pasos ÷ 10</td><td><input type="text" aria-label="Mi paso"></td><td><input type="text" aria-label="Paso de mi pareja"></td></tr>
+    </table>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">2</span>Investigo, las afirmaciones increíbles</h2>
+    <p>Cada afirmación parece increíble: tu trabajo es ponerla a prueba con tus medidas.</p>
+    <table>
+      <tr><th>Predicción</th><th>¿Qué me dio? (muy cerca / cerca / distinto)</th></tr>
+      <tr><td>Fémur × 4 ≈ estatura</td><td><input type="text" aria-label="Fémur por 4"></td></tr>
+      <tr><td>Estatura ≈ 6,5 a 7 pies</td><td><input type="text" aria-label="Pies"></td></tr>
+      <tr><td>Pie ≈ antebrazo</td><td><input type="text" aria-label="Pie y antebrazo"></td></tr>
+      <tr><td>Brazada ≈ estatura</td><td><input type="text" aria-label="Brazada"></td></tr>
+      <tr><td>2 muñecas ≈ 1 cuello</td><td><input type="text" aria-label="Muñecas y cuello"></td></tr>
+      <tr><td>Paso ≈ 0,4 × estatura</td><td><input type="text" aria-label="Paso"></td></tr>
+    </table>
+    <div class="caja yine"><b>En la plaza 3D:</b> escribe tus medidas en la consola y aparece tu estatua, de tu mismo tamaño, junto a la regla gigante. Las cintas de colores muestran cada razón y te dicen qué tan cerca estás del promedio de tu curso.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">3</span>Descubro la matemática, las razones del cuerpo</h2>
+    <p>Calcula tus razones y luego construyan entre todos el promedio del curso:</p>
+    <table>
+      <tr><th>Razón</th><th>Referencia</th><th>Mi valor</th><th>Promedio del curso</th></tr>
+      <tr><td>Estatura ÷ fémur</td><td>≈ 4</td><td><input type="text" aria-label="Mi estatura entre fémur"></td><td><input type="text" aria-label="Promedio, estatura entre fémur"></td></tr>
+      <tr><td>Estatura ÷ pie</td><td>≈ 6,6</td><td><input type="text" aria-label="Mi estatura entre pie"></td><td><input type="text" aria-label="Promedio, estatura entre pie"></td></tr>
+      <tr><td>Pie ÷ antebrazo</td><td>≈ 1</td><td><input type="text" aria-label="Mi pie entre antebrazo"></td><td><input type="text" aria-label="Promedio, pie entre antebrazo"></td></tr>
+      <tr><td>Cuello ÷ muñeca</td><td>≈ 2</td><td><input type="text" aria-label="Mi cuello entre muñeca"></td><td><input type="text" aria-label="Promedio, cuello entre muñeca"></td></tr>
+      <tr><td>Paso ÷ estatura</td><td>≈ 0,4</td><td><input type="text" aria-label="Mi paso entre estatura"></td><td><input type="text" aria-label="Promedio, paso entre estatura"></td></tr>
+    </table>
+    <div class="campo"><label>Mi conclusión: ¿ley o tendencia? <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2>Ley o tendencia</h2>
+    <p>Una <b>ley</b> se cumple siempre, con el mismo número. Una <b>tendencia</b> se cumple casi siempre, con números cercanos. Si juntas los datos del curso, cada persona da un valor distinto y todos se agrupan alrededor del promedio. Quedar lejos no es un error ni un defecto: los cuerpos varían, y más mientras se crece.</p>
+    <div class="caja yine"><b>En la plaza 3D:</b> toca «Sumar mis datos al curso» y tu silueta se para en la fila del curso, con su altura real. Junto a las demás se ve la tendencia: todas distintas, pero parecidas. Los datos quedan en el equipo donde se escriben: para reunir los del curso, usen uno solo por turnos.</div>
+    <p><b>Para practicar:</b> en el portal de Detective de proporciones arreglas maniquíes como un sastre y calculas estaturas a partir de un hueso o una huella, como en un laboratorio forense.</p>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">4</span>Creo, mi autorretrato a escala</h2>
+    <p><b>Paso 1, mi factor de escala.</b> Tu retrato no es de tamaño real: es tu cuerpo a escala. Si mides 156 cm y tu figura en la hoja medirá 26 cm, la escala es 156 ÷ 26 = 6, es decir 1:6: cada medida real se divide entre 6 para pasarla al papel.</p>
+    <div class="campo"><label>Mi estatura: <input type="text"></label><label>Mi figura en la hoja: <input type="text"></label><label>Mi escala 1 : <input type="text"></label></div>
+    <p><b>Paso 2, mi canon.</b> Elige cómo proporcionar tu figura: el canon clásico (7,5 a 8 cabezas de alto), el heroico del cómic (8,5 cabezas, piernas largas) o el manga (cerca de 6 cabezas, cabeza grande). Marca en tu hoja las divisiones de cabeza y construye la figura sobre ellas.</p>
+    <div class="caja yine"><b>En el taller de cánones de la plaza 3D:</b> ves tres figuras de tu estatura, una por canon, con sus cabezas marcadas, y tu figura reducida a la escala que elijas sobre la mesa.</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Boceto de mi autorretrato</h2>
+    <p class="etiqueta">Marca las líneas de cabeza y los ejes del rostro.</p>
+    <div class="boceto">Dibuja aquí en la hoja impresa</div>
+    <div class="cartela">
+      <label>Título de mi obra: <input type="text"></label>
+      <label>Canon elegido y por qué: <input type="text"></label>
+      <label>Mi factor de escala: <input type="text"></label>
+      <label>La relación que más me sorprendió: <input type="text"></label>
+    </div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">5</span>Socializo, la galería de autorretratos</h2>
+    <p>Los autorretratos del curso se exponen juntos en la ExpoLIVIMA, cada uno con su ficha técnica: la obra y sus números, lado a lado.</p>
+    <div class="caja mati"><b>Fibo, el que no se detiene:</b> un cuerpo medido no es el final, es el permiso para seguir. Mide en tu familia: ¿el pie de tu abuela cabe en su antebrazo? ¿La brazada de tu hermano es su estatura?</div>
+    <p><b>Reto del explorador curioso:</b> mide la estatura y la altura del ombligo al piso de tres personas de tu casa, y divide. Guarda esos datos en tu Pasaporte: te esperan en la expedición El Número de Oro.</p>
+    <table>
+      <tr><th>Persona</th><th>Estatura</th><th>Ombligo al piso</th><th>Estatura ÷ ombligo</th></tr>
+      <tr><td><input type="text" aria-label="Persona 1"></td><td><input type="text" aria-label="Estatura 1"></td><td><input type="text" aria-label="Ombligo 1"></td><td><input type="text" aria-label="Razón 1"></td></tr>
+      <tr><td><input type="text" aria-label="Persona 2"></td><td><input type="text" aria-label="Estatura 2"></td><td><input type="text" aria-label="Ombligo 2"></td><td><input type="text" aria-label="Razón 2"></td></tr>
+      <tr><td><input type="text" aria-label="Persona 3"></td><td><input type="text" aria-label="Estatura 3"></td><td><input type="text" aria-label="Ombligo 3"></td><td><input type="text" aria-label="Razón 3"></td></tr>
+    </table>
+  </article>
+
+  <article class="pagina">
+    <h2>Cómo reviso mi trabajo</h2>
+    <table>
+      <tr><th>Criterio</th><th>Aún no</th><th>En proceso</th><th>Logrado</th></tr>
+      <tr><td><b>Mido con precisión</b></td><td>Mis medidas son inconsistentes</td><td>Mido con ayuda</td><td>Mido bien longitudes y contornos</td></tr>
+      <tr><td><b>Calculo razones</b></td><td>Resto en vez de dividir</td><td>Calculo con ayuda</td><td>Calculo y comparo razones solo</td></tr>
+      <tr><td><b>Ley o tendencia</b></td><td>Creo que debe dar exacto</td><td>Noto la variación sin explicarla</td><td>Explico la variación con los datos del curso</td></tr>
+      <tr><td><b>Escala y canon</b></td><td>Dibujo sin medidas</td><td>Uso cuadrícula sin calcular</td><td>Calculo mi escala y construyo con canon</td></tr>
+      <tr><td><b>Socializo</b></td><td>No explico mi obra</td><td>Explico solo el arte</td><td>Explico el arte y la proporción que la sostiene</td></tr>
+    </table>
+  </article>
+</template>
+
+<script type="module">
+import { abrirLibro } from "./3d/libro.js";
+window.__guia = abrirLibro({ clave: "livima_escala_guia", slot: 0, piso: { color: "#5FD0CC", tinta: "#16696A" } });   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

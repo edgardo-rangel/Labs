@@ -12,6 +12,7 @@
 </script>
 <script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
 <link rel="stylesheet" href="3d/estacion.css">
+<link rel="stylesheet" href="3d/paneles.css">
 <style>
   /* color del grado y estilos de la actividad: lo común está en 3d/estacion.css */
   :root{ --acento:#4A9B2E; --acento-hondo:#2f6f1c; }
@@ -24,16 +25,16 @@
   .muestras button{min-height:52px;text-align:left;border:1.5px solid var(--linea);background:#fff;border-radius:10px;padding:6px 10px;cursor:pointer;color:var(--tinta)}
   .muestras button small{display:block;color:var(--gris);font-size:13px}
   .muestras button[aria-pressed="true"]{border-color:var(--acento);box-shadow:inset 0 0 0 1.5px var(--acento)}
-  .enlaces{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-  .enlaces a{font-size:14px}
-
-  .precision{position:fixed;inset:0;background:#e9eef3;z-index:8;display:flex;flex-direction:column;align-items:center;gap:10px;
-    padding:calc(56px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
-  .precision canvas{width:min(96vw,(100vh - 240px)*4/3);max-width:100%;height:auto;border:8px solid #6b4a2e;border-radius:4px;background:var(--papel);touch-action:none;cursor:crosshair}
-  .precision p{margin:0;max-width:640px;text-align:center;font-weight:600;color:var(--marino)}
-  .ligera{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#e9eef3;
-    padding:calc(110px + env(safe-area-inset-top,0px)) 12px calc(130px + env(safe-area-inset-bottom,0px))}
-  .ligera canvas{max-width:100%;max-height:100%;width:auto;height:auto;border:8px solid #6b4a2e;border-radius:4px;touch-action:none;cursor:crosshair}
+  .ligera{position:fixed;inset:0;background:linear-gradient(#F6C99B,#FBEBD6 44%,#8FB866 44%,#7DA957)}
+  .ligera canvas{position:absolute;border:7px solid #6b4a2e;border-radius:4px;touch-action:none;box-shadow:0 8px 20px #0003}
+  #panelRecorrido.dibujo{left:12px!important;right:12px!important;width:auto!important;transform:none!important;pointer-events:auto!important}
+  #panelRecorrido.dibujo .fila{display:flex;height:auto!important;width:auto!important} #panelRecorrido.dibujo .btn{position:static;flex:1 1 40%;box-shadow:none}
+  .explica{margin:0;font-size:15px;line-height:1.45;color:var(--marino);background:#fff;border:1.5px solid var(--linea);border-left:4px solid var(--acento);border-radius:10px;padding:8px 11px}
+  .barra .btn:disabled{opacity:.5}
+  @media (max-width:350px){ #panelTrabajo .btn{font-size:14px;padding-inline:6px} #panelTrabajo .distancia{font-size:13px} }
+  .campo{display:grid;gap:6px;font-size:15px;color:var(--marino);font-weight:600} .campo input{width:100%;min-height:44px;font-size:16px}
+  .distancia{margin:0;text-align:center;font-size:14px;color:var(--marino);background:#ffffffe6;border-radius:9px;padding:4px 10px}
+  .distancia b{font-size:16px}
 </style>
 </head>
 <body>
@@ -57,7 +58,7 @@
 <div class="ligera" id="ligera" hidden></div>
 
 <header class="hud">
-  <a class="volver" href="index.html">Volver a la ronda</a>
+  <a class="volver" href="index.html#g6" aria-label="Volver a la ronda">Volver<span class="largo">&nbsp;a la ronda</span></a>
 </header>
 
 <div class="globo" id="globo" role="status" hidden>
@@ -68,17 +69,17 @@
 
 <!-- 2. trabajo -->
 <div class="barra" id="panelTrabajo" hidden>
+  <p class="distancia" id="distancia">Dibuja y mira a qué distancia del eje queda el reflejo</p>
   <div class="fila">
     <div class="seg" role="group" aria-label="Ejes de simetría">
       <button data-ejes="1" aria-pressed="true">1 eje</button><button data-ejes="2" aria-pressed="false">2 ejes</button><button data-ejes="4" aria-pressed="false">4 ejes</button>
     </div>
-    <button class="btn" id="btnColor" aria-expanded="false"><span class="punto-color" id="puntoColor"></span>Color</button>
+    <button class="btn" id="btnColor"><span class="punto-color" id="puntoColor"></span>Color</button>
     <button class="btn" id="btnDeshacer">Deshacer</button>
-    <button class="btn" id="btnMas" aria-expanded="false">Muestras</button>
+    <button class="btn" id="btnMas">Muestras y nombre</button>
   </div>
   <div class="fila">
-    <button class="btn" data-recorrer>Seguir caminando</button>
-    <button class="btn" id="btnPrecision">Vista de precisión</button>
+    <button class="btn" id="btnPrecision">Medir y retarte</button>
     <button class="btn principal" id="btnTermine">Terminé mi obra</button>
   </div>
 </div>
@@ -90,39 +91,35 @@
     <button class="btn" id="btnSalto" hidden>Saltar</button>
     <button class="btn principal" id="btnAccion">Ir al bastidor</button>
   </div>
+  <div class="fila" id="lugaresDibujo" hidden>
+    <button class="btn principal" id="dibujoPintar">Pintar en el bastidor</button>
+    <button class="btn" id="dibujoMedir">Medir y retarte</button>
+    <a class="btn" href="02-espejos-vivos-juego.html">Ir al juego</a>
+    <a class="btn" href="02-espejos-vivos-guia.html">Abrir la guía</a>
+  </div>
 </div>
 
-<section class="hoja" id="hojaColor" hidden aria-label="Color y grosor">
-  <h2>Color y grosor del trazo</h2>
+<section class="barra" id="hojaColor" hidden aria-label="Color y grosor">
   <div class="colores" id="colores"></div>
-  <label for="grosor">Grosor: <span id="grosorValor"></span></label>
-  <input type="range" id="grosor" min="2" max="24" step="1">
+  <label class="campo" for="grosor"><span>Grosor: <span id="grosorValor"></span></span><input type="range" id="grosor" min="2" max="24" step="1"></label>
 </section>
 
-<section class="hoja" id="hojaMas" hidden aria-label="Muestras y obra">
-  <h2>Criaturas del Sinú</h2>
+<section class="barra" id="hojaMas" hidden aria-label="Muestras y obra">
   <div class="muestras" id="muestras"></div>
-  <label for="nombreObra">Nombre de tu obra</label>
-  <input type="text" id="nombreObra" maxlength="30" placeholder="Ej: La babilla del caño">
-  <div class="enlaces">
-    <button class="btn" id="btnBorrar">Borrar todo</button>
-    <a class="btn" href="02-espejos-vivos-guia.html">Abrir la guía</a>
-    <a class="btn" id="enlaceLigera" href="?ligera=1">Usar la vista ligera</a>
-  </div>
+  <label class="campo" for="nombreObra">Nombre de tu obra<input type="text" id="nombreObra" maxlength="30" placeholder="Ej: La babilla del caño"></label>
+  <button class="btn" id="btnBorrar">Borrar todo</button>
 </section>
 
-<!-- vista de precisión -->
-<section class="precision" id="precision" hidden aria-label="Vista de precisión">
-  <canvas id="lienzoPrecision" width="1024" height="768" aria-label="Cuadrícula para medir distancias al eje"></canvas>
-  <p id="explica"></p>
-  <div class="fila"><button class="btn principal" id="btnVolverTaller">Volver al taller</button></div>
+<!-- medir: la cuadrícula se ve en el mismo bastidor -->
+<section class="barra" id="panelMedir" hidden aria-label="Medir y retarte">
+  <p class="explica" id="explica" role="status"></p>
+  <div class="fila"><button class="btn" id="btnReto">Reto: completa la mitad</button><button class="btn principal" id="btnComprobarReto" hidden>Comprobar</button></div>
 </section>
 
 <!-- 3. obra terminada -->
 <div class="barra" id="panelObra" hidden>
   <div class="fila">
     <button class="btn" id="btnSeguir">Seguir dibujando</button>
-    <button class="btn" data-recorrer>Seguir caminando</button>
     <button class="btn" id="btnIrJuego">Ir al portal del juego</button>
     <button class="btn principal" id="btnDescargar">Descargar mi obra</button>
   </div>
@@ -135,6 +132,14 @@
 import { THREE, hayWebGL, almacen, crearMundo, construirRonda, pisoDeParada, ALTO_PISO_PARADA, crearPortal, personajes, crearRecorrido } from "./3d/livima3d.js";
 import { texturaLetrero, conLuz, puntal as puntalComun, totemDeParada } from "./3d/piezas.js";
 import { crearRincon, crearCruce } from "./3d/rincon.js";
+import { latir, crearMision } from "./3d/mision.js";
+import { HORAS, crearImagen } from "./3d/atmosfera.js";
+import { crearCalidad } from "./3d/calidad.js";
+import { segunColor, materia } from "./3d/materiales.js";
+import { azarFijo, variar, repetir, sembrarPalmas, ponerPiedras, ponerTaburetes } from "./3d/repetidos.js";
+import { botonConDosDedos, avisar, cabeza, crearPaneles, despejarVista, crearAjustes, ofrecerDibujada, recuerdaDibujada, abrirVersion } from "./3d/paneles.js";
+import { crearFisica } from "./3d/fisica.js";
+import { CON_DEDOS } from "./3d/dedos.js";
 
 const ESTACION = { id: "espejos", acento: "#4A9B2E", clave: "livima_espejos3d_obra" };
 const COLORES = ["#1B3A6B", "#1F8A8A", "#4A9B2E", "#D9701A", "#6B3FA0", "#C0392B", "#E8B800", "#111111"];
@@ -203,21 +208,23 @@ const estado = { vista: "llegada", ejes: 1, color: COLORES[2], grosor: 8, muestr
 const nuevoCanvas = () => { const c = document.createElement("canvas"); c.width = PX_ANCHO; c.height = PX_ALTO; return c; };
 const lienzoTrabajo = nuevoCanvas();   // con el calco de la muestra
 const lienzoObra = nuevoCanvas();      // la obra limpia, para la galería y la descarga
+const lienzoPrecision = nuevoCanvas(); // la cuadrícula para medir y para el reto
 const ESCALA = PX_ALTO / ALTO_U;
 const aPx = (x, y) => [PX_ANCHO / 2 + x * ESCALA, PX_ALTO / 2 + y * ESCALA];
 
 function pintarFondo(ctx, conCuadricula) {
   ctx.fillStyle = "#FBFAF6"; ctx.fillRect(0, 0, PX_ANCHO, PX_ALTO);
   if (!conCuadricula) return;
-  ctx.strokeStyle = "#1B3A6B22"; ctx.lineWidth = 1.5;
+  ctx.strokeStyle = "#1B3A6B66"; ctx.lineWidth = 2;
   const paso = CUADRO * ESCALA;
   for (let x = (PX_ANCHO / 2) % paso; x < PX_ANCHO; x += paso) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, PX_ALTO); ctx.stroke(); }
   for (let y = (PX_ALTO / 2) % paso; y < PX_ALTO; y += paso) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(PX_ANCHO, y); ctx.stroke(); }
 }
+let ejesEncendidos = false;   // al cambiar de ejes, las líneas se resaltan un momento para que el cambio se vea
 function pintarEjes(ctx, ejes) {
   const cx = PX_ANCHO / 2, cy = PX_ALTO / 2, mitad = PX_ALTO / 2;
   const linea = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
-  ctx.save(); ctx.setLineDash([12, 10]); ctx.strokeStyle = "#9aa3ad"; ctx.lineWidth = 3;
+  ctx.save(); ctx.setLineDash([12, 10]); ctx.strokeStyle = ejesEncendidos ? "#D9701A" : "#7d8894"; ctx.lineWidth = ejesEncendidos ? 8 : 4;
   linea(cx, 0, cx, PX_ALTO);
   if (ejes >= 2) linea(0, cy, PX_ANCHO, cy);
   if (ejes === 4) { linea(cx - mitad, 0, cx + mitad, PX_ALTO); linea(cx + mitad, 0, cx - mitad, PX_ALTO); }
@@ -248,24 +255,29 @@ function redibujarTrabajo() {
   const ctx = lienzoTrabajo.getContext("2d");
   pintarFondo(ctx, false); pintarEjes(ctx, estado.ejes); pintarCalco(ctx, MUESTRAS[estado.muestra]);
   estado.trazos.forEach(t => pintarTrazo(ctx, t));
+  if (!estado.trazos.length && estado.muestra === "blanco") pintarInvitacion(ctx);
   avisarCambioLienzo();
+}
+// el bastidor vacío no se queda mudo: una criatura tenue y un aviso, que se van con el primer trazo
+function pintarInvitacion(ctx) {
+  ctx.save(); ctx.globalAlpha = 0.13; pintarMuestraCompleta(ctx, Object.values(MUESTRAS)[0]); ctx.restore();
+  ctx.save(); ctx.fillStyle = "#1B3A6B"; ctx.font = "700 40px Georgia, serif"; ctx.textAlign = "center"; ctx.fillText("Dibuja de este lado", PX_ANCHO * 0.25, 66);
+  ctx.fillStyle = "#6a7683"; ctx.fillText("el espejo hace este", PX_ANCHO * 0.75, 66); ctx.restore();
+}
+// mientras se dibuja, la distancia del dedo al eje y la de su reflejo, siempre iguales
+function decirDistancia([x, y]) {
+  const c = (Math.abs(x) / CUADRO).toFixed(1).replace(".", ","), d = (Math.hypot(x, y) / CUADRO).toFixed(1).replace(".", ",");
+  $("distancia").innerHTML = estado.ejes === 4 ? `Tu dedo y sus reflejos están a <b>${d}</b> cuadros del centro` : `Tu dedo: <b>${c}</b> cuadros del eje. El reflejo: <b>${c}</b>`;
 }
 
 /* ---------- mensajes de Mati y avisos ---------- */
 let globoTimer = 0;
-// el globo y los avisos van justo debajo de la barra de arriba, que en un celular puede ocupar dos líneas
-const bajoLaBarra = () => `${document.querySelector(".hud").getBoundingClientRect().bottom + 8}px`;
 function decirMati(html, { segundos = 0 } = {}) {
-  $("globoTexto").innerHTML = html; $("globo").style.top = bajoLaBarra(); $("globo").hidden = false;
+  $("globoTexto").innerHTML = html; $("globo").hidden = false;
   clearTimeout(globoTimer);
   if (segundos) globoTimer = setTimeout(() => { $("globo").hidden = true; }, segundos * 1000);
 }
 $("globoCerrar").onclick = () => { $("globo").hidden = true; };
-let avisoTimer = 0;
-function avisar(texto) {
-  $("aviso").textContent = texto; $("aviso").style.top = bajoLaBarra(); $("aviso").hidden = false;
-  clearTimeout(avisoTimer); avisoTimer = setTimeout(() => { $("aviso").hidden = true; }, 4500);
-}
 
 /* ---------- guardar y recuperar la obra ---------- */
 let yaAvisoGuardado = false;
@@ -281,7 +293,7 @@ function recuperarObra() {
 }
 
 /* ---------- el mundo 3D o la vista ligera ---------- */
-const usarLigera = new URLSearchParams(location.search).has("ligera") || !hayWebGL();
+const pidenLigera = new URLSearchParams(location.search).has("ligera"), usarLigera = pidenLigera || !hayWebGL() || recuerdaDibujada();
 let mundo = null, tela = null, recorrido = null, portal = null, R_MATI = null, guias = null, cuadrosGaleria = [], texTrabajo = null, texObra = null, troncos = [];
 const BASTIDOR = { x: 0, z: -1.0, escala: 0.38 };   // el caballete del mapa, a la medida de un estudiante
 const GALERIA = { x: -4.3, zs: [-2.0, 0, 2.0], escala: 0.17 };
@@ -292,15 +304,12 @@ const PORTAL = { x: 1.8, z: 5.7 };   // al frente del stand: al salir del portal
 const JUEGO = { x: 8.6, z: 0.2, semi: 1.25, losa: 1.9 };   // semi: del centro del rombo a cada vértice
 const ATRIL = { x: 7.0, z: 3.7 };
 const DESTINO_JUEGO = "02-espejos-vivos-juego.html", DESTINO_GUIA = "02-espejos-vivos-guia.html";
-let rincon = null, cruce = null;
-const ENCUADRES = {
-  trabajo: { mira: [0, 1.76, BASTIDOR.z + 0.09], desde: [0.03, 0.05, 1], ancho: 2.6, alto: 2.0, margen: 1.25 },
-  obra:    { mira: [GALERIA.x, 0.95, 0], desde: [1, 0.2, 0.08], ancho: 5.6, alto: 1.5, margen: 1.08, distanciaMax: 7 }
-};
-const avisarCambioLienzo = () => { if (texTrabajo) texTrabajo.needsUpdate = true; };
+let rincon = null, cruce = null, paneles = null, despeje = null, texMedida = null;
+let fisica = null;   // por dónde se camina y qué estorba: 3d/fisica.js
+const avisarCambioLienzo = () => { if (texTrabajo) texTrabajo.needsUpdate = true; if (texMedida) texMedida.needsUpdate = true; };
 
 // el papel brilla un poco por sí mismo, para que la obra se lea bien a cualquier hora
-const materialLamina = mapa => new THREE.MeshStandardMaterial({ map: mapa, roughness: 0.9, emissive: "#ffffff", emissiveMap: mapa, emissiveIntensity: 0.3 });
+const materialLamina = mapa => new THREE.MeshStandardMaterial({ map: mapa, color: "#a2a2a2", roughness: 1, emissive: "#ffffff", emissiveMap: mapa, emissiveIntensity: 0.34 });
 
 // El caballete del stand de Espejos Vivos en el mapa: patas, repisa, travesaño y bastidor.
 function caballete(escala, x, z, giro) {
@@ -332,15 +341,76 @@ function bancoDelPintor(x, z, giro) {
   });
 }
 
+// el piso de la parada es un hexágono: la distancia a cada lado se mide sobre su normal
+const APOTEMA = 6 * Math.cos(Math.PI / 6), enElPiso = (x, z) => [0, 1, 2, 3, 4, 5].every(k => x * Math.sin(k * Math.PI / 3) + z * Math.cos(k * Math.PI / 3) <= APOTEMA);
+const ALTO_AGUA = ALTO_PISO_PARADA + 0.07;
+function construirSuelos(plaza) {
+  fisica = crearFisica({ limites: { xMin: -60, xMax: 60, zMin: -40, zMax: 60 }, permitido: (x, z) => z > mundo.rioLocal(x) + 7.5, terreno: (x, z) => mundo.alturaLocal(x, z) });   // se puede llegar a la playa, pero no meterse al río
+  plaza.userData.matas.forEach(m => fisica.circulo(...m)); troncos.forEach(t => fisica.circulo(...t));
+  fisica.superficie(enElPiso, ALTO_PISO_PARADA);
+  fisica.superficie((x, z) => Math.hypot(x - ESTANQUE.x, z - ESTANQUE.z) < ESTANQUE.r, ALTO_AGUA);   // el espejo de agua es bajito: se puede pisar y hace ondas
+  // el techo: por debajo se camina y la cámara no lo atraviesa
+  fisica.superficie((x, z) => Math.abs(x) < TECHO.ala && Math.abs(z) < TECHO.fondo / 2, ALTO_PISO_PARADA + 5.2, { bajo: ALTO_PISO_PARADA + TECHO.altoEje - 0.3 });
+  // el bastidor llega hasta los 2,8 m; los caballetes de la galería, hasta el pecho
+  fisica.caja(BASTIDOR.x, BASTIDOR.z - 0.12, 2.7, 0.75, 0);
+  GALERIA.zs.forEach(z => fisica.caja(GALERIA.x - 0.08, z, 0.5, 1.3, 0, [-1, ALTO_PISO_PARADA + 1.4]));
+  for (const x of [-4.6, 4.6]) for (const z of [-4.1, 4.1]) fisica.circulo(x, z, 0.36);
+  fisica.circulo(3.1, -2.1, 0.52, [-1, ALTO_PISO_PARADA + 1.3]); fisica.circulo(PORTAL.x, PORTAL.z, 0.8); fisica.caja(-2.9, 7.2, 1.15, 0.45, 0.35);
+}
+// una baranda en los dos lados de la losa del juego que dan a la ladera
+function barandaDelMirador() {
+  const hierro = materia("metal", "#2E3036", { metros: true, roughness: 0.42, metalness: 0.85 }), D = JUEGO.losa * Math.SQRT2 - 0.1, y = 0.14, postes = [];
+  for (const s of [-1, 1]) {
+    const a = [JUEGO.x, JUEGO.z + s * D], b = [JUEGO.x + D, JUEGO.z], L = Math.hypot(b[0] - a[0], b[1] - a[1]), giro = Math.atan2(b[0] - a[0], b[1] - a[1]), cx = (a[0] + b[0]) / 2, cz = (a[1] + b[1]) / 2;
+    for (let k = 0; k <= 5; k++) postes.push({ x: a[0] + (b[0] - a[0]) * k / 5, y: y + 0.45, z: a[1] + (b[1] - a[1]) * k / 5, giro });
+    for (const [h, g] of [[0.9, 0.06], [0.5, 0.03]]) mundo.malla(new THREE.BoxGeometry(g, g, L), hierro, cx, y + h, cz).rotation.y = giro;
+    fisica.caja(cx, cz, 0.08, L, giro, [y - 0.6, y + 2], { pasaVista: true });
+  }
+  repetir(mundo.escena, new THREE.BoxGeometry(0.045, 0.9, 0.045), hierro, postes);
+}
+// en el estanque: piedras en la orilla, tarulla con su flor morada y ondas al pisar el agua
+const ondas = []; let ondaDesde = 0;
+function vestirEstanque() {
+  const azar = azarFijo(23), piedras = [], hojas = [], flores = [], { x, z, r } = ESTANQUE;
+  for (let k = 0; k < 26; k++) { const a = k / 26 * Math.PI * 2 + azar() * 0.12, e = 0.1 + azar() * 0.09; piedras.push({ x: x + Math.cos(a) * (r + 0.06), y: ALTO_PISO_PARADA + 0.05, z: z + Math.sin(a) * (r + 0.06), giro: azar() * 6, s: [e * 1.25, e * 0.8, e], tono: variar("#A8A296", azar, 0.16) }); }
+  ponerPiedras(mundo.escena, piedras);
+  for (const [a, d, n] of [[0.6, 0.86, 9], [2.7, 0.9, 7], [4.3, 0.82, 8]]) {
+    const cx = x + Math.cos(a) * d, cz = z + Math.sin(a) * d;
+    for (let k = 0; k < n; k++) { const b = k / n * 6.28 + azar(), q = 0.05 + azar() * 0.17; hojas.push({ x: cx + Math.cos(b) * q, y: ALTO_AGUA + 0.03 + azar() * 0.05, z: cz + Math.sin(b) * q, giro: b, ladea: 0.3 + azar() * 0.4, s: 0.7 + azar() * 0.6, tono: variar("#5E9A3E", azar, 0.16, 0.04) }); }
+    for (let k = 0; k < 5; k++) flores.push({ x: cx + (azar() - 0.5) * 0.09, y: ALTO_AGUA + 0.13 + k * 0.035, z: cz + (azar() - 0.5) * 0.09, s: 1.1 - k * 0.13, tono: variar("#A98BD8", azar, 0.12) });
+  }
+  const hoja = new THREE.SphereGeometry(0.1, 10, 6); hoja.scale(1, 0.18, 0.85); repetir(mundo.escena, hoja, new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.4 }), hojas); repetir(mundo.escena, new THREE.IcosahedronGeometry(0.035, 1), new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.6 }), flores, { sombra: false });
+  for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40), new THREE.MeshBasicMaterial({ color: "#EAF6F4", transparent: true, opacity: 0, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; m.userData.edad = 9; mundo.escena.add(m); ondas.push(m); }
+  mundo.alAnimar.push((t, dt) => ondas.forEach(m => { const u = m.userData; if (u.edad > 1) { m.visible = false; return; } u.edad += dt / 1.1; m.visible = true; m.scale.setScalar(Math.min(0.1 + u.edad * 0.75, u.tope)); m.material.opacity = 0.5 * Math.max(0, 1 - u.edad); }));
+}
+function chapotear(x, z, vel) {
+  const d = Math.hypot(x - ESTANQUE.x, z - ESTANQUE.z), t = performance.now(); if (d > ESTANQUE.r - 0.05 || vel < 0.3 || t - ondaDesde < 320) return;
+  ondaDesde = t; const m = ondas.reduce((a, b) => a.userData.edad > b.userData.edad ? a : b); m.userData.edad = 0; m.userData.tope = Math.max(0.12, ESTANQUE.r - d); m.position.set(x, ALTO_AGUA + 0.012, z);
+}
+// mariposas: cada una es media ala y su reflejo. Aletean, dan vueltas entre las matas y descansan con las alas abiertas
+function soltarMariposas(plaza) {
+  const forma = new THREE.Shape(); forma.moveTo(0, -0.02); forma.bezierCurveTo(0.03, -0.1, 0.12, -0.12, 0.12, -0.04); forma.bezierCurveTo(0.12, 0.0, 0.07, 0.01, 0.05, 0.015); forma.bezierCurveTo(0.12, 0.03, 0.17, 0.1, 0.13, 0.13); forma.bezierCurveTo(0.08, 0.15, 0.01, 0.08, 0, 0.02);
+  const ala = new THREE.ShapeGeometry(forma, 8), N = 9, azar = azarFijo(41), tonos = ["#F08A24", "#3E9BD6", "#F4C542", "#8E5BB5", "#4FB08A"], aux = new THREE.Object3D(), eje = new THREE.Object3D(), color = new THREE.Color(); eje.add(aux); ala.rotateX(-Math.PI / 2);
+  const m = new THREE.InstancedMesh(ala, new THREE.MeshStandardMaterial({ color: "#ffffff", side: THREE.DoubleSide, roughness: 0.6 }), N * 2); m.castShadow = true; m.frustumCulled = false; mundo.escena.add(m);
+  const matas = plaza.userData.matas, vuelo = [...Array(N)].map((_, k) => { const c = matas[Math.floor((k + 0.5) / N * matas.length)]; m.setColorAt(k * 2, color.set(variar(tonos[k % 5], azar, 0.1))); m.setColorAt(k * 2 + 1, color); return { x: c[0] * 0.93, z: c[1] * 0.93, y: 0.8 + azar() * 0.8, r: 0.35 + azar() * 0.6, v: 0.4 + azar() * 0.4, f: azar() * 6.28, s: 0.9 + azar() * 0.6 }; });
+  const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const poner = t => { vuelo.forEach((b, k) => { const a = b.f + t * b.v, descansa = Math.sin(t * 0.23 + b.f * 3) > 0.72, abre = descansa ? 0.25 : 0.2 + 1.05 * (0.5 + 0.5 * Math.sin(t * 17 + b.f * 9));
+    eje.position.set(b.x + Math.cos(a) * b.r, b.y + Math.sin(a * 2.3) * 0.18, b.z + Math.sin(a) * b.r); eje.rotation.set(0, -a + Math.PI, 0); eje.scale.setScalar(b.s);
+    for (const l of [1, -1]) { aux.rotation.set(0, 0, l * abre); aux.scale.set(l, 1, 1); eje.updateMatrixWorld(true); m.setMatrixAt(k * 2 + (l < 0 ? 1 : 0), aux.matrixWorld); } }); m.instanceMatrix.needsUpdate = true; };
+  poner(0); if (!quieto) mundo.alAnimar.push(poner);
+}
+
 function construirEstacion() {
   const { M, malla } = mundo;
-  pisoDeParada(mundo, { radio: 6, color: "#8BD46A", tinta: "#2F6E1C", huecos: [[335, 25]] });   // el jardín se abre hacia el rincón del juego
+  const plaza = pisoDeParada(mundo, { radio: 6, color: "#8BD46A", tinta: "#2F6E1C", huecos: [[335, 25]] });   // el jardín se abre hacia el rincón del juego
+  construirSuelos(plaza);
   texTrabajo = new THREE.CanvasTexture(lienzoTrabajo); texTrabajo.colorSpace = THREE.SRGBColorSpace; texTrabajo.anisotropy = 8;
   tela = caballete(BASTIDOR.escala, BASTIDOR.x, BASTIDOR.z, 0);
   tela.material = materialLamina(texTrabajo);
+  texMedida = new THREE.CanvasTexture(lienzoPrecision); texMedida.colorSpace = THREE.SRGBColorSpace; texMedida.anisotropy = 8;
   bancoDelPintor(3.1, -2.1, -0.6);
   // el espejo de agua del stand, con su borde de piedra: refleja el cielo como el río copia la ceiba
-  malla(new THREE.CylinderGeometry(ESTANQUE.r, ESTANQUE.r, 0.08, 40), M("#5C9DA3", { roughness: 0.06, metalness: 0.6 }), ESTANQUE.x, ALTO_PISO_PARADA + 0.03, ESTANQUE.z);
+  malla(new THREE.CylinderGeometry(ESTANQUE.r, ESTANQUE.r, 0.08, 40), new THREE.MeshStandardMaterial({ color: "#3F7F88", roughness: 0.05, metalness: 0.55 }), ESTANQUE.x, ALTO_PISO_PARADA + 0.03, ESTANQUE.z);
   malla(new THREE.TorusGeometry(ESTANQUE.r + 0.04, 0.09, 8, 40), new THREE.MeshStandardMaterial({ color: "#A8A296", roughness: 0.95 }), ESTANQUE.x, ALTO_PISO_PARADA + 0.07, ESTANQUE.z).rotation.x = Math.PI / 2;
   // galería: tres caballetes pequeños a un lado del stand
   texObra = new THREE.CanvasTexture(lienzoObra); texObra.colorSpace = THREE.SRGBColorSpace;
@@ -351,8 +421,12 @@ function construirEstacion() {
   portal = crearPortal(mundo, { x: PORTAL.x, z: PORTAL.z, giro: Math.atan2(-PORTAL.x, -PORTAL.z), color: "#8BD46A" });
   techoMariposa();
   letreros();
+  vestirEstanque(); soltarMariposas(plaza); barandaDelMirador();
+  // tres taburetes frente a la galería, para sentarse a mirar
+  const sillas = [[-3.3, -3.35, 0.9], [-3.3, 3.35, 2.2], [2.1, -3.3, -0.5]].map(([x, z, giro], k) => ({ x, y: ALTO_PISO_PARADA, z, giro: giro + Math.PI, s: 0.95 + k * 0.05, tono: ["#8A5B34", "#9A6A3E", "#7A4E2C"][k], cuero: ["#B9814E", "#A87042", "#C08D5C"][k] }));
+  ponerTaburetes(mundo.escena, sillas); sillas.forEach(q => fisica.circulo(q.x, q.z, 0.25, [-1, ALTO_PISO_PARADA + 0.95]));
   rincon = crearRincon(mundo, OPCIONES_RINCON);
-  LUGARES.push(...rincon.lugares);
+  LUGARES.push(...rincon.lugares); rincon.circulos.forEach(c => fisica.circulo(...c)); fisica.superficie((x, z) => rincon.piso(x, z) !== null, (x, z) => rincon.piso(x, z));
   // Mati, el mismo del mapa en 3D: es el estudiante. Se ve cuando se mira desde atrás y en la galería
   guias = personajes(mundo);
   R_MATI = guias.crearPersonaje("mati"); R_MATI.raiz.visible = false;
@@ -444,12 +518,14 @@ function colgarMuestrasEnGaleria() {
 }
 
 /* ---------- dibujar con el dedo o el ratón ---------- */
-const superficie = usarLigera ? lienzoTrabajo : $("mundo");
+const superficie = usarLigera ? $("ligera") : $("mundo");
+const SE_PINTA = new Set(["trabajo", "color", "muestras"]);   // con el color o las muestras abiertas también se puede seguir pintando
+const laminaEnPantalla = () => estado.vista === "medir" ? lienzoPrecision : estado.vista === "obra" ? lienzoObra : lienzoTrabajo;
 function puntoDelLienzo(evento) {
   let u, v;
   if (usarLigera) {
-    const r = lienzoTrabajo.getBoundingClientRect();
-    u = (evento.clientX - r.left) / r.width; v = 1 - (evento.clientY - r.top) / r.height;
+    const c = laminaEnPantalla(), r = c.getBoundingClientRect(), b = c.clientLeft;
+    u = (evento.clientX - r.left - b) / c.clientWidth; v = 1 - (evento.clientY - r.top - b) / c.clientHeight;
     if (u < 0 || u > 1 || v < 0 || v > 1) return null;
   } else {
     const uv = mundo.uvBajoPuntero(evento, tela);
@@ -459,33 +535,48 @@ function puntoDelLienzo(evento) {
   return [(u - 0.5) * ANCHO_U, (0.5 - v) * ALTO_U];
 }
 let trazoActual = null;
-superficie.addEventListener("pointerdown", e => {
-  if (estado.vista !== "trabajo") return;
-  const p = puntoDelLienzo(e); if (!p) return;
-  superficie.setPointerCapture(e.pointerId);
-  cerrarHojas(); $("globo").hidden = true;
+function empezarTrazo(e) {
+  const p = puntoDelLienzo(e); if (!p) return false;
+  if (estado.vista === "medir") { tocarMedida(...p); return true; }
+  if (!SE_PINTA.has(estado.vista)) return false;
+  $("globo").hidden = true;
   trazoActual = { color: estado.color, grosor: estado.grosor, ejes: estado.ejes, puntos: [p] };
-  estado.trazos.push(trazoActual);
+  estado.trazos.push(trazoActual); decirDistancia(p);
+  if (estado.trazos.length === 1) redibujarTrabajo();   // se va la invitación
   pintarTrazo(lienzoTrabajo.getContext("2d"), trazoActual); avisarCambioLienzo();
-});
-superficie.addEventListener("pointermove", e => {
+  return true;
+}
+function seguirTrazo(e) {
   if (!trazoActual) return;
   const p = puntoDelLienzo(e); if (!p) return;
   const ultimo = trazoActual.puntos[trazoActual.puntos.length - 1];
   if (Math.hypot(p[0] - ultimo[0], p[1] - ultimo[1]) < DISTANCIA_MIN_PUNTOS) return;
-  trazoActual.puntos.push(p);
+  trazoActual.puntos.push(p); decirDistancia(p);
   pintarTrazo(lienzoTrabajo.getContext("2d"), { ...trazoActual, puntos: [ultimo, p] }); avisarCambioLienzo();
-});
+}
 const terminarTrazo = () => { if (!trazoActual) return; trazoActual = null; guardarObra(); };
-superficie.addEventListener("pointerup", terminarTrazo);
-superficie.addEventListener("pointercancel", terminarTrazo);
+// el ratón y el lápiz pintan con eventos de puntero; el dedo, con los de toque: el iPhone corta los punteros a mitad de un trazo (ver 3d/dedos.js)
+const conToque = e => CON_DEDOS && e.pointerType === "touch";
+superficie.addEventListener("pointerdown", e => { if (!conToque(e) && empezarTrazo(e)) superficie.setPointerCapture(e.pointerId); });
+superficie.addEventListener("pointermove", e => { if (!conToque(e)) seguirTrazo(e); });
+for (const n of ["pointerup", "pointercancel"]) superficie.addEventListener(n, e => { if (!conToque(e)) terminarTrazo(); });
+let dedoQuePinta = null; const elDedo = e => [...e.changedTouches].find(q => q.identifier === dedoQuePinta);
+superficie.addEventListener("touchstart", e => {
+  if (estado.vista === "recorrido" || estado.vista === "cruce") return;
+  if (e.cancelable && puntoDelLienzo(e.changedTouches[0])) e.preventDefault();
+  if (dedoQuePinta === null && empezarTrazo(e.changedTouches[0])) dedoQuePinta = e.changedTouches[0].identifier;
+}, { passive: false });
+superficie.addEventListener("touchmove", e => { const q = elDedo(e); if (!q) return; if (e.cancelable) e.preventDefault(); seguirTrazo(q); }, { passive: false });
+for (const n of ["touchend", "touchcancel"]) addEventListener(n, e => { if (dedoQuePinta !== null && (elDedo(e) || !e.touches.length)) { dedoQuePinta = null; terminarTrazo(); } }, { passive: true });
 
 /* ---------- herramientas ---------- */
+let apagarEjes = 0;
 function marcarEjes() {
   document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.ejes) === estado.ejes)));
 }
 document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
-  estado.ejes = Number(b.dataset.ejes); marcarEjes(); redibujarTrabajo(); guardarObra();
+  estado.ejes = Number(b.dataset.ejes); marcarEjes(); guardarObra();
+  ejesEncendidos = true; redibujarTrabajo(); clearTimeout(apagarEjes); apagarEjes = setTimeout(() => { ejesEncendidos = false; redibujarTrabajo(); if (estado.vista === "medir") pintarMedida(); }, 900);
   const deLaMuestra = MUESTRAS[estado.muestra].ejes;
   if (estado.muestra !== "blanco" && deLaMuestra !== estado.ejes)
     decirMati(`Esta muestra se arma con ${deLaMuestra} ${deLaMuestra > 1 ? "ejes" : "eje"}. Prueba con ${estado.ejes} y mira qué criatura aparece.`, { segundos: 6 });
@@ -506,21 +597,13 @@ $("muestras").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   estado.muestra = b.dataset.muestra;
   if (estado.muestra !== "blanco") estado.ejes = MUESTRAS[estado.muestra].ejes;
-  marcarMuestra(); marcarEjes(); redibujarTrabajo(); guardarObra(); cerrarHojas();
+  marcarMuestra(); marcarEjes(); redibujarTrabajo(); guardarObra(); irATrabajo();
   decirMati(MUESTRAS[estado.muestra].pista, { segundos: 8 });
 };
 $("nombreObra").oninput = () => { estado.nombre = $("nombreObra").value.trim(); guardarObra(); };
 
-function alternarHoja(hoja, boton) {
-  const abrir = $(hoja).hidden; cerrarHojas();
-  $(hoja).hidden = !abrir; $(boton).setAttribute("aria-expanded", String(abrir));
-}
-function cerrarHojas() {
-  ["hojaColor", "hojaMas"].forEach(h => { $(h).hidden = true; });
-  ["btnColor", "btnMas"].forEach(b => $(b).setAttribute("aria-expanded", "false"));
-}
-$("btnColor").onclick = () => alternarHoja("hojaColor", "btnColor");
-$("btnMas").onclick = () => alternarHoja("hojaMas", "btnMas");
+$("btnColor").onclick = () => mostrarPanel("color");
+$("btnMas").onclick = () => mostrarPanel("muestras");
 $("btnDeshacer").onclick = () => {
   if (!estado.trazos.length) { avisar("No hay trazos para deshacer."); return; }
   estado.trazos.pop(); redibujarTrabajo(); guardarObra();
@@ -530,13 +613,47 @@ let borrarArmado = false;
 $("btnBorrar").onclick = () => {
   if (!borrarArmado) { borrarArmado = true; $("btnBorrar").textContent = "Toca otra vez para borrar"; setTimeout(() => { borrarArmado = false; $("btnBorrar").textContent = "Borrar todo"; }, 3000); return; }
   borrarArmado = false; $("btnBorrar").textContent = "Borrar todo";
-  estado.trazos = []; redibujarTrabajo(); guardarObra(); cerrarHojas();
+  estado.trazos = []; redibujarTrabajo(); guardarObra(); irATrabajo();
 };
 
-/* ---------- vista de precisión: tocar un punto y ver sus reflejos ---------- */
-const lienzoPrecision = $("lienzoPrecision");
+/* ---------- medir: tocar un punto en la cuadrícula del bastidor y ver sus reflejos ---------- */
 let puntoP = [-120, -120];
 const cuadros = n => `${n} ${n === 1 ? "cuadro" : "cuadros"}`;
+/* el reto sin espejo: la figura trae una mitad y el estudiante pone los vértices de la otra */
+const RETOS = [   // vértices de la mitad izquierda, en cuadros desde el eje y desde el centro
+  { nombre: "el techo de la casa", v: [[0, -3], [-3, 0], [-2, 0], [-2, 3], [0, 3]] },
+  { nombre: "la hoja de guarumo", v: [[0, -3], [-2, -2], [-1, -1], [-4, 0], [-1, 1], [0, 3]] },
+  { nombre: "la mariposa", v: [[0, -1], [-3, -3], [-4, -1], [-1, 0], [-3, 2], [-1, 3], [0, 1]] }
+];
+let reto = null, retosCumplidos = 0;   // { k, puestos: [[x, y]], revisado }
+const fuera = r => RETOS[r.k].v.filter(([x]) => x !== 0);
+function pintarReto() {
+  const ctx = lienzoPrecision.getContext("2d"), R = RETOS[reto.k], q = CUADRO; pintarFondo(ctx, true); pintarEjes(ctx, 1);
+  const camino = (pts, color) => { ctx.strokeStyle = color; ctx.lineWidth = 8; ctx.lineJoin = "round"; ctx.beginPath(); pts.forEach(([x, y], i) => { const [a, b] = aPx(x * q, y * q); i ? ctx.lineTo(a, b) : ctx.moveTo(a, b); }); ctx.stroke(); };
+  camino(R.v, "#1F8A8A"); R.v.forEach(([x, y]) => { const [a, b] = aPx(x * q, y * q); ctx.fillStyle = "#1B3A6B"; ctx.beginPath(); ctx.arc(a, b, 14, 0, 7); ctx.fill(); });
+  const bien = reto.revisado && reto.puestos.length === fuera(reto).length && reto.puestos.every(p => fuera(reto).some(([x, y]) => -x === p[0] && y === p[1]));
+  if (bien) camino(R.v.map(([x, y]) => [-x, y]), "#4A9B2E");
+  reto.puestos.forEach(p => { const [a, b] = aPx(p[0] * q, p[1] * q), ok = fuera(reto).some(([x, y]) => -x === p[0] && y === p[1]);
+    ctx.fillStyle = !reto.revisado ? "#D9701A" : ok ? "#4A9B2E" : "#C0392B"; ctx.beginPath(); ctx.arc(a, b, 20, 0, 7); ctx.fill();
+    if (reto.revisado && !ok) { ctx.fillStyle = "#fff"; ctx.font = "800 32px Segoe UI, sans-serif"; ctx.textAlign = "center"; ctx.fillText("×", a, b + 11); } });
+  $("explica").textContent = bien ? `Completaste ${R.nombre} sin espejo: cada punto quedó a la misma distancia del eje.`
+    : reto.revisado ? "Los rojos no van ahí. Cuenta los cuadros desde el eje: a la derecha tiene que haber los mismos que a la izquierda. Toca un punto para quitarlo."
+    : `Completa ${R.nombre} sin espejo: pon los ${fuera(reto).length} puntos que faltan a la derecha. Van ${reto.puestos.length}.`;
+  $("btnComprobarReto").hidden = bien; $("btnComprobarReto").disabled = reto.puestos.length < fuera(reto).length; $("btnReto").textContent = bien ? "Otro reto" : "Volver a medir";
+  if (bien && !reto.contado) { reto.contado = true; retosCumplidos++; }
+  avisarCambioLienzo(); if (paneles) paneles.medir();
+}
+function tocarReto(x, y) {
+  const p = [Math.round(x / CUADRO), Math.round(y / CUADRO)]; if (p[0] <= 0) return;
+  const i = reto.puestos.findIndex(q => q[0] === p[0] && q[1] === p[1]); reto.revisado = false;
+  if (i >= 0) reto.puestos.splice(i, 1); else if (reto.puestos.length < fuera(reto).length) reto.puestos.push(p);
+  pintarReto();
+}
+$("btnReto").onclick = () => {
+  if (reto && !reto.contado) { reto = null; $("btnReto").textContent = "Reto: completa la mitad"; $("btnComprobarReto").hidden = true; pintarPrecision(); return; }
+  reto = { k: reto ? (reto.k + 1) % RETOS.length : 0, puestos: [], revisado: false }; pintarReto();
+};
+$("btnComprobarReto").onclick = () => { reto.revisado = true; pintarReto(); };
 function pintarPrecision() {
   const ctx = lienzoPrecision.getContext("2d");
   pintarFondo(ctx, true); pintarEjes(ctx, estado.ejes);
@@ -552,12 +669,12 @@ function pintarPrecision() {
     if (estado.ejes === 2) imagenes.forEach(q => { const [a, b] = aPx(x, y), [c, d] = aPx(...q); if (q[0] === x && q[1] !== y) { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); } });
   }
   ctx.restore();
-  ctx.font = "700 26px Segoe UI, sans-serif"; ctx.textAlign = "center";
-  const etiqueta = (t, px, py) => { const w = ctx.measureText(t).width; ctx.fillStyle = "#FBFAF6"; ctx.fillRect(px - w / 2 - 6, py - 22, w + 12, 30); ctx.fillStyle = "#1B3A6B"; ctx.fillText(t, px, py); };
+  ctx.font = "700 38px Segoe UI, sans-serif"; ctx.textAlign = "center";
+  const etiqueta = (t, px, py) => { const w = ctx.measureText(t).width; ctx.fillStyle = "#FBFAF6"; ctx.fillRect(px - w / 2 - 6, py - 32, w + 12, 42); ctx.fillStyle = "#1B3A6B"; ctx.fillText(t, px, py); };
   imagenes.forEach((q, i) => {
     const [px, py] = aPx(...q);
-    ctx.fillStyle = i ? "#D9701A" : "#1B3A6B"; ctx.beginPath(); ctx.arc(px, py, 11, 0, 2 * Math.PI); ctx.fill();
-    etiqueta(i ? (imagenes.length === 2 ? "P'" : `P${i}`) : "P", px + (q[0] >= 0 ? 30 : -30), py - 14);
+    ctx.fillStyle = i ? "#D9701A" : "#1B3A6B"; ctx.beginPath(); ctx.arc(px, py, 16, 0, 2 * Math.PI); ctx.fill();
+    etiqueta(i ? (imagenes.length === 2 ? "P'" : `P${i}`) : "P", px + (q[0] >= 0 ? 44 : -44), py - 18);
   });
   let texto;
   if (imagenes.length === 1) texto = estado.ejes === 1 ? "Este punto está sobre el eje: su reflejo es él mismo." : "Este punto es el centro: está en todos los ejes y no se mueve.";
@@ -565,48 +682,84 @@ function pintarPrecision() {
   else if (estado.ejes === 2) texto = `P está a ${cuadros(dv)} del eje vertical y a ${cuadros(dh)} del horizontal. Sus reflejos guardan esas mismas distancias.`;
   else texto = `P tiene ${imagenes.length - 1} reflejos y todos quedan a la misma distancia del centro: por eso caen sobre el mismo círculo.`;
   $("explica").textContent = texto + " Toca otro punto de la cuadrícula para medir.";
+  avisarCambioLienzo(); if (paneles) paneles.medir();
 }
-lienzoPrecision.addEventListener("pointerdown", e => {
-  const r = lienzoPrecision.getBoundingClientRect();
-  const x = ((e.clientX - r.left) / r.width - 0.5) * ANCHO_U, y = ((e.clientY - r.top) / r.height - 0.5) * ALTO_U;
+const pintarMedida = () => { if (reto) pintarReto(); else pintarPrecision(); };
+function tocarMedida(x, y) {
+  if (reto) { tocarReto(x, y); return; }
   // se ajusta al cruce más cercano de la cuadrícula para poder contar cuadros enteros
   puntoP = [Math.round(x / CUADRO) * CUADRO, Math.round(y / CUADRO) * CUADRO];
   pintarPrecision();
-});
-$("btnPrecision").onclick = () => { cerrarHojas(); $("globo").hidden = true; $("precision").hidden = false; pintarPrecision(); };
-$("btnVolverTaller").onclick = () => { $("precision").hidden = true; marcarEjes(); };
+}
+let vioMedida = false;
+async function irAMedir({ conReto = false } = {}) {
+  $("globo").hidden = true; vioMedida = true; reto = conReto ? { k: 0, puestos: [], revisado: false } : null;
+  $("btnReto").textContent = "Reto: completa la mitad"; $("btnComprobarReto").hidden = true;
+  mostrarPanel("medir"); pintarMedida(); if (mundo) await encuadrarBastidor(500);
+}
+$("btnPrecision").onclick = () => irAMedir();
 
 /* ---------- las vistas de la estación ---------- */
+const PANEL_DE = { trabajo: "panelTrabajo", color: "hojaColor", muestras: "hojaMas", medir: "panelMedir", obra: "panelObra", registro: "registro", guia: "panelGuia" };
 function mostrarPanel(vista) {
   estado.vista = vista;
   if (recorrido && vista !== "recorrido") recorrido.desactivar();
   if (R_MATI) {
     // en la galería, Mati (el estudiante) se queda junto a su obra
-    R_MATI.raiz.visible = vista === "obra";
-    if (vista === "obra") { R_MATI.raiz.position.set(-3.3, ALTO_PISO_PARADA, 3.1); R_MATI.raiz.rotation.y = Math.PI / 2 - 0.3; }
+    R_MATI.raiz.visible = vista === "obra" || vista === "recorrido";
+    if (vista === "obra") { R_MATI.raiz.position.set(-3.5, ALTO_PISO_PARADA, 1.0); R_MATI.raiz.rotation.y = Math.PI / 2 - 0.3; }
   }
-  $("panelTrabajo").hidden = vista !== "trabajo";
-  $("panelObra").hidden = vista !== "obra";
+  // el bastidor muestra la cuadrícula al medir y la obra en lo demás
+  if (tela) { const mapa = vista === "medir" ? texMedida : texTrabajo; tela.material.map = tela.material.emissiveMap = mapa; }
+  for (const v of ["trabajo", "color", "muestras", "medir", "obra"]) $(PANEL_DE[v]).hidden = vista !== v;
   $("panelRecorrido").hidden = vista !== "recorrido";
   if (rincon) rincon.mostrar(vista);
-  cerrarHojas();
+  latir();
+  if (paneles) paneles.mostrar(PANEL_DE[vista]);
+  if (usarLigera) { $("ligera").replaceChildren(laminaEnPantalla()); requestAnimationFrame(ponerLaminaEnPantalla); }
 }
-async function irATrabajo({ instantaneo = false } = {}) {
-  mostrarPanel("trabajo"); marcarEjes();
-  $("ligera").hidden = !usarLigera;
-  if (mundo) await mundo.irA(ENCUADRES.trabajo, { instantaneo });
+// encuadra algo de tamaño [ancho, alto] visto desde "direccion". El lienzo ya mide solo el espacio libre: 3d/paneles.js
+function encuadrar(centro, [ancho, alto], direccion, ms = 900, cabe = null) {
+  const tanMedio = Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)), d = direccion.clone().normalize();
+  let distancia = Math.max(1.2, alto / (2 * tanMedio), ancho / (2 * tanMedio * mundo.camara.aspect)); if (cabe) distancia = cabe(centro, d, distancia);
+  return mundo.viajar(centro.clone().addScaledVector(d, distancia), centro, ms);
+}
+const FRENTE = new THREE.Vector3(0, 0.03, 1), LADO_GALERIA = new THREE.Vector3(1, 0.24, 0.1);
+const encuadrarBastidor = ms => encuadrar(new THREE.Vector3(BASTIDOR.x, ALTO_PISO_PARADA + 4.6 * BASTIDOR.escala, BASTIDOR.z + 0.09), [6.95 * BASTIDOR.escala, 5.4 * BASTIDOR.escala], FRENTE, ms);
+const encuadrarGaleria = ms => encuadrar(new THREE.Vector3(GALERIA.x, ALTO_PISO_PARADA + 0.8, 0), [5.3, 1.9], LADO_GALERIA, ms);
+const ENCUADRES = { trabajo: encuadrarBastidor, color: encuadrarBastidor, muestras: encuadrarBastidor, medir: encuadrarBastidor, obra: encuadrarGaleria };
+function reencuadrar(ms) {
+  if (usarLigera) { ponerLaminaEnPantalla(); return; }
+  if (!mundo || estado.vista === "recorrido") return;   // caminando, la cámara va detrás de Mati y se acomoda sola
+  if (ENCUADRES[estado.vista]) ENCUADRES[estado.vista](ms); else if (rincon) rincon.reencuadrar(estado.vista, ms);
+}
+// en la versión dibujada, la lámina llena el espacio que dejan la barra de arriba y el panel
+function ponerLaminaEnPantalla() {
+  const c = laminaEnPantalla(), arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 8, panel = $(PANEL_DE[estado.vista] || "panelRecorrido").getBoundingClientRect(), alLado = panel.width && panel.width < innerWidth - 40 && panel.left > 40;
+  const ancho = (alLado ? panel.left : innerWidth) - 24, alto = (alLado ? innerHeight : panel.top) - arriba - 12, w = Math.max(140, Math.min(ancho, alto * 4 / 3, 1000));
+  Object.assign(c.style, { width: w + "px", height: w * 0.75 + "px", left: 12 + (ancho - w) / 2 + "px", top: arriba + Math.max(0, (alto - w * 0.75) / 2) + "px", boxSizing: "border-box" }); c.hidden = estado.vista === "cruce";
+}
+async function irATrabajo() {
+  mostrarPanel("trabajo"); marcarEjes(); redibujarTrabajo();
+  if (mundo) { mundo.soltarEncuadre(); mundo.camara.clearViewOffset(); await encuadrarBastidor(700); }
 }
 async function irAObra() {
-  if (!estado.trazos.length) { decirMati("Aún no hay trazos en el bastidor. Dibuja de un lado y mira cómo el espejo completa tu obra.", { segundos: 6 }); return; }
+  if (!estado.trazos.length) { if (estado.vista === "recorrido") await irATrabajo(); decirMati("Aún no hay trazos en el bastidor. Dibuja de un lado y mira cómo el espejo completa tu obra.", { segundos: 6 }); return; }
   pintarObra(lienzoObra.getContext("2d"));
   mostrarPanel("obra");
   const titulo = estado.nombre ? `"${estado.nombre}"` : "Tu obra";
-  if (mundo) { texObra.needsUpdate = true; colgarMuestrasEnGaleria(); await mundo.irA(ENCUADRES.obra); }
-  else $("ligera").replaceChildren(lienzoObra);
   decirMati(`<b>Insignia Guardián de la Simetría.</b> ${titulo} ya está en la galería. Lo que hiciste de un lado, el espejo lo devolvió del otro.`, { segundos: 10 });
+  if (mundo) { texObra.needsUpdate = true; colgarMuestrasEnGaleria(); mundo.soltarEncuadre(); mundo.camara.clearViewOffset(); await encuadrarGaleria(900); }
+}
+// cerrar un tablero, por la X o tocando por fuera. El color y las muestras vuelven al bastidor; lo demás, a caminar
+function cerrarTablero() {
+  $("globo").hidden = true;
+  if (["color", "muestras", "medir"].includes(estado.vista)) { irATrabajo(); return; }
+  if (usarLigera) { mostrarPanel("recorrido"); return; }
+  irARecorrido(estado.vista === "obra" ? { x: GALERIA.x + 2.2, y: ALTO_PISO_PARADA, z: 0.1, yaw: Math.PI / 2, ms: 700 } : { x: BASTIDOR.x, y: ALTO_PISO_PARADA, z: BASTIDOR.z + 2.2, yaw: 0, ms: 700 });
 }
 $("btnTermine").onclick = irAObra;
-$("btnSeguir").onclick = () => { $("globo").hidden = true; if (usarLigera) $("ligera").replaceChildren(lienzoTrabajo); irATrabajo(); };
+$("btnSeguir").onclick = () => { $("globo").hidden = true; irATrabajo(); };
 
 $("btnDescargar").onclick = () => {
   const c = document.createElement("canvas"); c.width = PX_ANCHO; c.height = PX_ALTO + 70;
@@ -646,32 +799,34 @@ function actualizarCerca(x, z) {
   cerca = nuevo;
   $("btnAccion").textContent = cerca ? cerca.texto + (ES_TACTIL ? "" : " (E)") : "Ir al bastidor";
 }
-$("btnAccion").onclick = () => { $("globo").hidden = true; (cerca ? cerca.accion : LUGARES[0].accion)(); };
+botonConDosDedos($("btnAccion"), () => { $("globo").hidden = true; (cerca ? cerca.accion : LUGARES[0].accion)(); });
 addEventListener("keydown", e => {
   if (e.code !== "KeyE" || !recorrido || !recorrido.activo || !cerca || e.target.closest("input, textarea")) return;
   e.preventDefault(); $("globo").hidden = true; cerca.accion();
 });
+let ultimaPos = { x: PORTAL.x, y: ALTO_PISO_PARADA, z: PORTAL.z - 2.3 };
 function moverMati({ x, y, z, rumbo, vel, tercera, dt }) {
-  actualizarCerca(x, z);
+  ultimaPos = { x, y, z }; actualizarCerca(x, z); chapotear(x, z, vel);
   R_MATI.raiz.visible = tercera;
   R_MATI.raiz.position.set(x, y, z);
   let giro = rumbo - R_MATI.raiz.rotation.y; giro = Math.atan2(Math.sin(giro), Math.cos(giro));
   R_MATI.raiz.rotation.y += giro * Math.min(1, dt * 9);
   guias.animarPersonaje(R_MATI, mundo.reloj.t, dt, vel);
 }
-$("btnVista").onclick = () => {
+botonConDosDedos($("btnVista"), () => {
   const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras);
   $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con mis ojos" : "Ver a Mati";
   $("btnVista").blur();   // el foco vuelve a la escena: se sigue caminando sin tocar otra parte
-};
+});
 $("btnSalto").hidden = !ES_TACTIL;
-$("btnSalto").onclick = () => recorrido.saltar();
+botonConDosDedos($("btnSalto"), () => recorrido.saltar(), { alBajar: true });
 async function irARecorrido(inicio) {
+  if (!recorrido) return;
   mostrarPanel("recorrido");
-  cerca = undefined; actualizarCerca(Infinity, Infinity);
+  if (!inicio) inicio = { ...ultimaPos, yaw: recorrido.rumboVista, ms: 600 };
+  cerca = undefined; actualizarCerca(inicio.x, inicio.z);
   await recorrido.activar(inicio);
 }
-document.querySelectorAll("[data-recorrer]").forEach(b => b.onclick = () => { $("globo").hidden = true; irARecorrido(); });
 
 /* ---------- el portal del juego, el atril y el cruce de portales (3d/rincon.js) ---------- */
 $("btnIrJuego").onclick = () => rincon.irAlPortal();
@@ -683,43 +838,40 @@ document.querySelector(".hud .volver").addEventListener("click", e => { e.preven
 const hayObraPrevia = recuperarObra();
 $("nombreObra").value = estado.nombre;
 marcarColor(); marcarMuestra(); redibujarTrabajo();
-const antesDeCruzar = () => { $("globo").hidden = true; cerrarHojas(); mostrarPanel("cruce"); if (recorrido) recorrido.desactivar(); };
+function armarPaneles() {
+  const tablero = titulo => ({ titulo, cerrar: cerrarTablero });
+  paneles = crearPaneles({
+    tabla: { panelTrabajo: tablero("El lienzo del espejo"), hojaColor: tablero("Color y grosor"), hojaMas: tablero("Muestras y nombre"), panelMedir: tablero("Medir y retarte"), panelObra: tablero("Tu obra en la galería"),
+      registro: { titulo: "Portal del juego", cerrar: () => $("regSeguir").click() }, panelGuia: { titulo: "La guía", cerrar: () => $("guiaSeguir").click() } },
+    lienzo: $("mundo"), mundo: () => mundo, esTrabajo: e => (SE_PINTA.has(estado.vista) || estado.vista === "medir") && !!puntoDelLienzo(e), alMedir: reencuadrar,
+    abrir: id => { const cual = Object.keys(PANEL_DE).find(k => PANEL_DE[k] === id); if (cual === "registro") rincon.abrirRegistro(); else if (cual === "guia") rincon.abrirGuia(); else if (cual === "obra") irAObra(); else if (cual === "medir") irAMedir(); else irATrabajo(); }
+  });
+}
+const antesDeCruzar = () => { $("globo").hidden = true; mostrarPanel("cruce"); if (recorrido) recorrido.desactivar(); };
 if (usarLigera) {
   rincon = crearRincon(null, OPCIONES_RINCON);
   cruce = crearCruce({ mundo: null, antes: antesDeCruzar });
-  $("mundo").hidden = true; $("ligera").append(lienzoTrabajo); $("enlaceLigera").hidden = true;
-  document.querySelectorAll("[data-recorrer]").forEach(b => { b.hidden = true; });
+  $("mundo").hidden = true; $("ligera").hidden = false;
+  // en la versión dibujada no hay taller que caminar: se pinta y se mide en la misma lámina
+  document.querySelectorAll("#btnVista,#btnSalto,#btnAccion").forEach(b => { b.hidden = true; }); $("lugaresDibujo").hidden = false; $("panelRecorrido").classList.add("dibujo");
+  $("dibujoPintar").onclick = () => irATrabajo(); $("dibujoMedir").onclick = () => irAMedir();
   $("velo").classList.remove("on");
-  if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D: estás en la vista ligera, con las mismas herramientas.");
+  if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D. Estás en la versión dibujada, con las mismas herramientas.");
+  else if (!pidenLigera) avisar("Sigues en la versión dibujada. Para volver al 3D, abre Ajustes.");
+  armarPaneles();
   irATrabajo();
   decirMati(hayObraPrevia ? "Aquí está tu obra, tal como la dejaste." : MUESTRAS[estado.muestra].pista, { segundos: 8 });
 } else {
-  mundo = crearMundo($("mundo"), { slot: 1 });
+  // la hora de esta estación es el amanecer: el río está quieto y copia el cielo como un espejo
+  try { mundo = crearMundo($("mundo"), { slot: 1, atmosfera: { hora: HORAS.amanecer, crearImagen, crearCalidad, segunColor, sembrarPalmas,
+    alRendirse: () => ofrecerDibujada({ motivo: "Tu equipo dibuja el 3D muy despacio.", guardarTodo: guardarObra, alSeguir: () => { mundo.calidad.seguirEn3D(); avisar("Sigues en 3D. Puedes cambiar en Ajustes cuando quieras."); } }) } }); }
+  catch (error) { console.error("El 3D no arrancó:", error); abrirVersion(true); throw error; }
+  $("mundo").addEventListener("webglcontextlost", e => { e.preventDefault(); ofrecerDibujada({ motivo: "El equipo cerró el 3D para liberar memoria.", guardarTodo: guardarObra }); });
   const zonaLibre = (x, z) => x > -4 && x < 8 && z > 4 && z < 18;   // la salida del portal queda despejada
   ({ troncos } = construirRonda(mundo, { zonaLibre }));
-  construirEstacion();
-  cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => { rincon.apagar(); if (recorrido) irARecorrido(); } });
-  recorrido = crearRecorrido(mundo, {
-    limites: { xMin: -60, xMax: 60, zMin: -40, zMax: 60 },
-    permitido: (x, z) => z > mundo.rioLocal(x) + 7.5,   // se puede llegar a la playa, pero no meterse al río
-    piso: (x, z) => {
-      if (Math.hypot(x, z) < 5.4) return ALTO_PISO_PARADA;
-      // sobre la losa en rombo del portal del juego
-      const enLaLosa = rincon.piso(x, z); if (enLaLosa !== null) return enLaLosa;
-      return mundo.alturaLocal(x, z);
-    },
-    alMoverse: moverMati,
-    circulos: [
-      ...troncos,
-      ...[-4.6, 4.6].flatMap(x => [[x, -4.1, 0.4], [x, 4.1, 0.4]]),
-      [ESTANQUE.x, ESTANQUE.z, ESTANQUE.r + 0.1], [3.1, -2.1, 0.55], [PORTAL.x, PORTAL.z, 0.8],
-      ...rincon.circulos
-    ],
-    obstaculos: [
-      { x: BASTIDOR.x, z: BASTIDOR.z - 0.15, ancho: 2.7, fondo: 0.9 },
-      ...GALERIA.zs.map(z => ({ x: GALERIA.x - 0.05, z, ancho: 0.5, fondo: 1.3 }))
-    ]
-  });
+  construirEstacion(); armarPaneles();
+  cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => { rincon.apagar(); irARecorrido(); } });
+  recorrido = crearRecorrido(mundo, { fisica, alMoverse: moverMati, alRescatar: () => avisar("Mati quedó sin salida y volvió a un lugar despejado.", 5) });
   avisarCambioLienzo();
   // se sale del portal: la cámara empieza dentro del remolino, el destello se apaga y el estudiante ya camina como Mati
   // se sale por donde se entró: el portal del mapa, el del juego o el atril de la guía
@@ -734,7 +886,28 @@ if (usarLigera) {
     if (!desde) decirMati(hayObraPrevia ? "Tu obra te espera en el bastidor, tal como la dejaste. " + PISTA_CAMINAR : PISTA_CAMINAR, { segundos: 12 });
   }));
 }
-window.__estacion = { get mundo() { return mundo; }, get recorrido() { return recorrido; } };   // para las pruebas automáticas
+window.__reto = () => ({ reto, RETOS, CU: CUADRO });
+/* ---------- la misión: 3d/mision.js ---------- */
+let terminoObra = false; $("btnTermine").addEventListener("click", () => { terminoObra = estado.trazos.length > 0; });
+const alTaller = () => irATrabajo();
+crearMision({ clave: "livima_espejos3d", insignia: "Guardián de la Simetría", pasos: [
+  { texto: "Dibuja de un lado del eje", ayuda: "Mira cómo el espejo completa el otro lado.", hecho: () => estado.trazos.length >= 1, ir: alTaller, boton: "Al bastidor" },
+  { texto: "Mide la distancia al eje", ayuda: "Toca «Medir y retarte» y elige un punto.", hecho: () => vioMedida, ir: () => irAMedir(), boton: "Medir" },
+  { texto: "Completa una mitad sin espejo", ayuda: "Cuenta los cuadros desde el eje.", hecho: () => retosCumplidos >= 1, ir: () => irAMedir({ conReto: true }), boton: "Al reto" },
+  { texto: "Cuelga tu obra en la galería", ayuda: "Toca «Terminé mi obra».", hecho: () => terminoObra, ir: alTaller, boton: "Al bastidor" }
+] });
+// la lista de la misión también lleva su X y su Volver
+{ const lista = $("misionLista"), ficha = document.querySelector(".mision-ficha"), cerrar = () => { if (!lista.hidden) ficha.click(); }; const poner = () => { if (!lista.hidden && !lista.querySelector(".cabeza")) lista.prepend(cabeza("La misión", { volver: cerrar, cerrar })); }; new MutationObserver(poner).observe(lista, { childList: true, attributes: true }); addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); }); }
+crearAjustes({ mundo, recorrido, guardarTodo: guardarObra, dibujada: usarLigera });
+paneles.conMenus([$("misionLista"), document.querySelector(".ajustes")]);
+if (mundo) {
+  // Mati y Fibo se ven enteros mientras se camina: ni el mensaje ni los mandos les quedan encima
+  const cajaMati = new THREE.Box3(), cajaFibo = new THREE.Box3();
+  despeje = despejarVista({ THREE, mundo, activa: () => estado.vista === "recorrido" && recorrido.activo && recorrido.tercera, cuerpos: () => {
+    const p = R_MATI.raiz.position; cajaMati.min.set(p.x - 0.28, p.y, p.z - 0.28); cajaMati.max.set(p.x + 0.28, p.y + 1.62, p.z + 0.28); const f = recorrido.fibo, l = [cajaMati];
+    if (f && f.visible) { cajaFibo.setFromCenterAndSize(f.position, new THREE.Vector3(0.5, 0.8, 0.5)); l.push(cajaFibo); } return l; } });
+}
+window.__estacion = { get paneles() { return paneles; }, get despeje() { return despeje; }, get vista() { return estado.vista; }, get rincon() { return rincon; }, get fisica() { return fisica; }, get cerca() { return cerca && cerca.id; }, estado, LUGARES, cerrarTablero, irARecorrido, irATrabajo, irAObra, irAMedir, mostrarPanel, get mundo() { return mundo; }, get recorrido() { return recorrido; } };   // para las pruebas automáticas
 window.__listo = true;
 </script>
 </body>

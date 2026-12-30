@@ -12,17 +12,18 @@
 </script>
 <script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
 <link rel="stylesheet" href="3d/estacion.css">
+<link rel="stylesheet" href="3d/paneles.css">
 <style>
   /* color del grado y estilos del voto y del plano: lo común está en 3d/estacion.css */
   :root{ --acento:#4A9B2E; --acento-hondo:#2f6f1c; --azul-rey:#1D3FB0; }
-  .voto{gap:8px;max-height:calc(100vh - 90px);overflow:auto}
+  .voto{gap:8px}
+  @media (max-width:759px) and (orientation:portrait){ #panelPlano.con-cabeza{max-height:46dvh!important} }   /* aquí manda el plano: el panel le deja más alto */
   .voto .titulo{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid var(--azul-rey);border-radius:10px;padding:6px 12px;font-size:15px}
   .voto .titulo b{color:var(--azul-rey)}
   .voto fieldset{margin:0;border:1.5px solid var(--linea);border-radius:10px;background:#ffffffee;padding:6px 10px 8px;min-width:0}
   .voto legend{font-size:14px;font-weight:700;color:var(--marino);padding:0 4px}
-  .opciones{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-  .opciones.emos{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .opciones.zonas{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .opciones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .opciones.emos,.opciones.zonas{grid-template-columns:repeat(2,minmax(0,1fr))}
   .opciones button{min-height:44px;border:1.5px solid var(--linea);background:#fff;border-radius:9px;padding:4px 6px;cursor:pointer;color:var(--tinta);
     font-size:13.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;line-height:1.15;text-align:center}
   .opciones.figs button{flex-direction:column;gap:2px;font-size:12.5px;padding:4px 2px}
@@ -32,14 +33,12 @@
   .opciones button:focus-visible{outline:3px solid var(--accion);outline-offset:1px}
   .btn:disabled{opacity:.5;cursor:default}
   @media (max-width:560px){
-    .opciones.figs{grid-template-columns:repeat(3,minmax(0,1fr))}
-    .opciones.emos{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .opciones.zonas{grid-template-columns:repeat(2,minmax(0,1fr))}
     .opciones button{min-height:40px;font-size:13px}
     .opciones.figs button{flex-direction:row;gap:6px}
     .opciones button svg{width:24px;height:20px}
     .voto .titulo{font-size:14px;padding:5px 10px}
   }
+  @media (max-width:350px){ .opciones.figs button{flex-direction:column;gap:1px;font-size:12.5px} }
   /* la lupa del detective: zonas angulosas frente a zonas redondeadas */
   .lupa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .lupa .grupo{background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:6px 10px;min-width:0}
@@ -51,7 +50,9 @@
   .lupa small{display:block;color:var(--gris);font-size:12.5px;margin-top:2px}
   .lectura{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid var(--marino);border-radius:10px;padding:6px 12px;font-size:14px}
   @media (max-width:420px){ .lupa{gap:6px} .lupa .grupo{padding:5px 8px} .lupa .emo{font-size:13.5px} .lectura{font-size:13px;padding:5px 10px} }
-  #hojaRegistro{overflow:auto}
+  .ligera{position:fixed;inset:0;background:linear-gradient(#A9D3EC,#E8F3F0 44%,#8FB866 44%,#7DA957)}
+  #panelRecorrido.dibujo{left:12px!important;right:12px!important;width:auto!important;transform:none!important;pointer-events:auto!important}
+  #panelRecorrido.dibujo .fila{display:flex;height:auto!important;width:auto!important} #panelRecorrido.dibujo .btn{position:static;flex:1 1 40%;box-shadow:none}
   .tabla{width:100%;border-collapse:collapse;font-size:14px}
   .tabla th,.tabla td{text-align:left;padding:5px 4px;border-bottom:1px solid var(--linea)}
   .tabla th{font-size:12.5px;color:var(--gris);font-weight:600}
@@ -59,10 +60,12 @@
   .tabla button{min-width:40px;min-height:40px;border:1px solid var(--linea);background:#fff;border-radius:8px;color:#C0392B;font-weight:700;cursor:pointer}
   .confirmar{margin-top:10px;padding:8px 10px;border:1.5px solid #C0392B;border-radius:10px;background:#FDF0EE;font-size:14px}
   .confirmar .fila{justify-content:flex-start;margin-top:6px}
-  .ligera{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;background:#e9eef3;
-    padding:calc(64px + env(safe-area-inset-top,0px)) 12px 0}
-  /* el plano también en la pantalla: en el celular y en la vista ligera se lee mejor así que en la cartelera 3D */
-  #planoPantalla{position:fixed;left:50%;transform:translateX(-50%);z-index:4;height:auto;border-radius:12px;border:5px solid var(--azul-rey);background:#FBF6EA;box-shadow:0 6px 18px #1b3a6b40}
+  /* en la versión dibujada, el plano ocupa el espacio que deja el panel */
+  #planoPantalla{position:fixed;left:50%;transform:translateX(-50%);z-index:4;height:auto;border-radius:12px;border:4px solid var(--azul-rey);background:#FBF6EA;box-shadow:0 6px 18px #1b3a6b40}
+  .lados{display:flex;gap:6px;flex-wrap:wrap}
+  .lados button{flex:1 1 44px;min-height:44px;font-weight:700}
+  #ladosDato{margin:5px 0 0;font-size:14px}
+  #planoPantalla{cursor:pointer}
 </style>
 </head>
 <body>
@@ -87,7 +90,7 @@
 <canvas id="planoPantalla" width="1024" height="660" aria-label="Mapa de color del colegio" hidden></canvas>
 
 <header class="hud">
-  <a class="volver" href="index.html">Volver a la ronda</a>
+  <a class="volver" href="index.html#g6" aria-label="Volver a la ronda">Volver<span class="largo">&nbsp;a la ronda</span></a>
 </header>
 
 <div class="globo" id="globo" role="status" hidden>
@@ -100,10 +103,10 @@
 <div class="barra voto" id="panelVoto" hidden>
   <p class="titulo" id="votoTitulo"></p>
   <fieldset id="campoZona" hidden><legend>¿Qué zona del colegio?</legend><div class="opciones zonas" id="opZonas"></div></fieldset>
-  <fieldset><legend>¿Qué figura predomina aquí?</legend><div class="opciones figs" id="opFiguras"></div></fieldset>
-  <fieldset><legend>¿Cómo se siente tu equipo aquí?</legend><div class="opciones emos" id="opEmos"></div></fieldset>
+  <fieldset id="campoFigura"><legend>¿Qué figura predomina aquí?</legend><div class="opciones figs" id="opFiguras"></div></fieldset>
+  <fieldset id="campoLados" hidden><legend id="ladosPregunta"></legend><div class="opciones lados" id="opLados"></div><p id="ladosDato" aria-live="polite"></p></fieldset>
+  <fieldset id="campoEmo"><legend>¿Cómo se siente tu equipo aquí?</legend><div class="opciones emos" id="opEmos"></div></fieldset>
   <div class="fila">
-    <button class="btn" id="btnCancelarVoto">Seguir caminando</button>
     <button class="btn principal" id="btnRegistrar" disabled>Registrar el voto</button>
   </div>
 </div>
@@ -118,9 +121,8 @@
   </div>
   <p class="lectura" id="veredicto" aria-live="polite"></p>
   <div class="fila">
-    <button class="btn" id="btnRegistro" aria-expanded="false">Registro de votos</button>
-    <button class="btn" id="btnVotarLigera" hidden>Registrar un voto</button>
-    <button class="btn principal" data-recorrer>Seguir caminando</button>
+    <button class="btn" id="btnRegistro">Registro de votos</button>
+    <button class="btn principal" id="btnVotarLigera" hidden>Registrar un voto</button>
   </div>
 </div>
 
@@ -131,10 +133,15 @@
     <button class="btn" id="btnSalto" hidden>Saltar</button>
     <button class="btn principal" id="btnAccion">Ir al plano</button>
   </div>
+  <div class="fila" id="lugaresDibujo" hidden>
+    <button class="btn principal" id="dibujoVotar">Registrar un voto</button>
+    <button class="btn" id="dibujoLupa">Ver la lupa</button>
+    <a class="btn" href="01-colegio-oculto-juego.html">Ir al juego</a>
+    <a class="btn" href="01-colegio-oculto-guia.html">Abrir la guía</a>
+  </div>
 </div>
 
-<section class="hoja" id="hojaRegistro" hidden aria-label="Registro de votos">
-  <h2>Registro de votos</h2>
+<section class="barra" id="hojaRegistro" hidden aria-label="Registro de votos">
   <p style="margin:0 0 8px;font-size:14px;color:var(--gris)">Cada fila es el voto de un equipo. Si alguien se equivocó, borra solo ese voto.</p>
   <table class="tabla" id="tablaVotos"></table>
   <div class="fila" style="justify-content:space-between;margin-top:10px">
@@ -150,10 +157,18 @@
 <noscript><p style="padding:80px 16px">Esta estación necesita JavaScript. Abre la versión clásica: 01-mapa-de-color-colegio-oculto.html</p></noscript>
 
 <script type="module">
-import { THREE, hayWebGL, crearMundo, construirRonda, crearPortal, personajes, crearRecorrido } from "./3d/livima3d.js";
+import { THREE, hayWebGL, crearMundo, construirRonda, plantarArbol, crearPortal, personajes, crearRecorrido } from "./3d/livima3d.js";
 import { mergeGeometries } from "./3d/three.addons.min.js";
 import { texturaLetrero, conLuz, puntal as puntalComun, totemDeParada } from "./3d/piezas.js";
 import { crearRincon, crearCruce, rumboHacia } from "./3d/rincon.js";
+import { latir, crearMision, pedirPrediccion, cadaLatido, porEtapas } from "./3d/mision.js";
+import { HORAS, crearImagen } from "./3d/atmosfera.js";
+import { crearCalidad } from "./3d/calidad.js";
+import { materia, relieveDe, segunColor } from "./3d/materiales.js";
+import { azarFijo, variar, repetir, sembrarPalmas, ponerPiedras, colgarBanderines } from "./3d/repetidos.js";
+import { botonConDosDedos, avisar, cabeza, crearPaneles, despejarVista, crearAjustes, ofrecerDibujada, recuerdaDibujada, abrirVersion } from "./3d/paneles.js";
+import { crearFisica } from "./3d/fisica.js";
+import { crearAcceso, pieEnTerreno } from "./3d/accesos.js";
 
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
@@ -235,30 +250,68 @@ function botonesDeOpcion(caja, lista, html, alElegir) {
     caja.append(b);
   });
 }
-botonesDeOpcion($("opZonas"), ORDEN_CLASICO.map(zonaDe), z => z.n, z => { eleccion.zona = z; $("votoTitulo").innerHTML = `Voto de tu equipo en <b>${z.art}</b>.`; });
-botonesDeOpcion($("opFiguras"), FIGURAS, f => iconoFigura(f) + `<span>${f.n}</span>`, f => { eleccion.figura = f; });
+botonesDeOpcion($("opZonas"), ORDEN_CLASICO.map(zonaDe), z => z.n, z => { eleccion.zona = z; titularVoto(); });
+botonesDeOpcion($("opFiguras"), FIGURAS, f => iconoFigura(f) + `<span>${f.n}</span>`, f => { eleccion.figura = f; preguntarLados(f); });
 botonesDeOpcion($("opEmos"), EMOS, e => `<span class="sw" style="background:${e.c}"></span><span>${e.n}</span>`, e => { eleccion.emo = e; });
-function revisarVoto() { $("btnRegistrar").disabled = !(eleccion.zona && eleccion.figura && eleccion.emo); }
+// antes de votar, el equipo cuenta los lados: de ahí sale si la zona es angulosa o redondeada
+const LADOS_POSIBLES = [0, 3, 4, 5, 6];
+const ladosDe = f => f.lados === "rect" ? 4 : f.lados;
+let ladosBien = false;
+const titularVoto = () => { $("votoTitulo").innerHTML = eleccion.zona ? `Voto de tu equipo en <b>${eleccion.zona.art}</b>. Mira bien la zona antes de elegir.` : "Elige la zona, la figura que predomina y cómo se siente tu equipo ahí."; };
+function preguntarLados(f) {
+  ladosBien = false; $("campoLados").hidden = false; $("ladosDato").textContent = "";
+  $("ladosPregunta").textContent = f.lados === 0 ? "¿Cuántos lados rectos tiene esa figura?" : `¿Cuántos lados tiene el ${f.n.toLowerCase()}?`;
+  $("opLados").replaceChildren(...LADOS_POSIBLES.map(n => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.setAttribute("aria-pressed", "false");
+    b.onclick = () => {
+      $("opLados").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); ladosBien = n === ladosDe(f);
+      $("ladosDato").innerHTML = !ladosBien ? "Cuéntalos otra vez en el dibujo de la figura."
+        : n === 0 ? "Ninguno: es una línea curva. Esta zona va con las <b>redondeadas</b>."
+        : `${n} lados y ${n} esquinas${f.lados === "rect" ? ", iguales de dos en dos" : f.lados === 4 ? ", todos iguales" : ""}. Esta zona va con las <b>angulosas</b>.`;
+      revisarVoto();
+    }; return b;
+  }));
+}
+// en el celular el voto va en dos partes: primero la figura y después la emoción. El mismo botón lleva de una a la otra
+let etapasVoto = null;
+const enLaPrimera = () => !!etapasVoto && etapasVoto.actual === 0 && !$("panelVoto").querySelector(".etapas").hidden;
+function revisarVoto() {
+  const primera = enLaPrimera(), listaFigura = eleccion.zona && eleccion.figura && ladosBien;
+  $("btnRegistrar").textContent = primera ? "Seguir: ¿cómo se sienten?" : "Registrar el voto";
+  $("btnRegistrar").disabled = !(listaFigura && (primera || eleccion.emo));
+}
+addEventListener("resize", () => setTimeout(revisarVoto, 0));   // después de que las partes del voto se acomoden al ancho nuevo
 function limpiarVoto() {
-  eleccion.figura = eleccion.emo = null;
+  eleccion.figura = eleccion.emo = null; ladosBien = false; $("campoLados").hidden = true;
   if (usarLigera) eleccion.zona = null;
+  if (etapasVoto) etapasVoto.ir(0);
   ["opZonas", "opFiguras", "opEmos"].forEach(id => $(id).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", "false")));
   revisarVoto();
 }
-function abrirVoto(zona) {
+let desdePlano = false;   // el voto se abrió tocando el plano: al terminar se vuelve allá
+// qué zona hay bajo un punto del plano, en píxeles de su lienzo
+function zonaEnPlano(px, py) {
+  const escala = Math.min((PLANO.ancho - 40) / (PLANO.x1 - PLANO.x0), (PLANO.alto - PLANO.arriba - PLANO.abajo) / (PLANO.z1 - PLANO.z0)), ox = (PLANO.ancho - (PLANO.x1 - PLANO.x0) * escala) / 2;
+  const x = PLANO.x0 + (px - ox) / escala, z = PLANO.z0 + (py - PLANO.arriba) / escala;
+  return ZONAS.find(q => q.rects.some(([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d)) || null;
+}
+$("planoPantalla").onclick = e => {
+  const r = $("planoPantalla").getBoundingClientRect(), borde = $("planoPantalla").clientLeft;
+  const zona = zonaEnPlano((e.clientX - r.left - borde) / (r.width - 2 * borde) * PLANO.ancho, (e.clientY - r.top - borde) / (r.height - 2 * borde) * PLANO.alto);
+  if (zona) abrirVoto(zona, true);
+};
+function abrirVoto(zona, delPlano = false) {
+  desdePlano = delPlano;
   limpiarVoto(); eleccion.zona = zona; $("globo").hidden = true;
   $("campoZona").hidden = !usarLigera;
-  $("votoTitulo").innerHTML = zona ? `Voto de tu equipo en <b>${zona.art}</b>. Mira bien la zona antes de elegir.` : "Elige la zona, la figura que predomina y cómo se siente tu equipo ahí.";
-  mostrarPanel("voto");
-  // la mirada baja al piso que se va a pintar
-  if (mundo && zona) {
-    const ojo = mundo.camara.position.clone(), d = new THREE.Vector3(); mundo.camara.getWorldDirection(d); d.y = 0; d.normalize();
-    mundo.soltarEncuadre(); mundo.viajar(ojo, ojo.clone().addScaledVector(d, 2.6).add(new THREE.Vector3(0, -2.4, 0)), 500);
-  }
+  if (zona) $("opZonas").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.textContent === zona.n)));
+  titularVoto(); revisarVoto(); mostrarPanel("voto");
+  if (mundo) { mundo.soltarEncuadre(); mundo.camara.clearViewOffset(); reencuadrar(600); }
 }
 $("btnRegistrar").onclick = () => {
+  if (enLaPrimera()) { etapasVoto.ir(1); revisarVoto(); return; }
   const { zona, figura, emo } = eleccion;
-  if (!(zona && figura && emo)) return;
+  if (!(zona && figura && emo && ladosBien)) return;
   const antes = ganadora(zona.n), completasAntes = zonasCompletas();
   votos.push({ id: Date.now() + "_" + Math.random().toString(36).slice(2, 7), zona: zona.n, figura: figura.n, grupo: figura.g, emo: emo.n });
   guardarVotos(); pintarTodo(); destellar(zona.n);
@@ -270,11 +323,9 @@ $("btnRegistrar").onclick = () => {
   if (completasAntes < ZONAS_PARA_INSIGNIA && zonasCompletas() >= ZONAS_PARA_INSIGNIA)
     texto += " <b>Insignia Cartógrafo del Colegio Oculto:</b> el curso ya pintó seis zonas. Ve al plano del patio y mira qué dice la lupa.";
   else texto += " Pasa al siguiente equipo, o camina a otra zona.";
-  decirMati(texto, { segundos: 10 });
-  if (usarLigera) { limpiarVoto(); irAPlano(); return; }
-  irARecorrido();
+  setTimeout(() => decirMati(texto, { segundos: 10 }), 0);   // después de cambiar de vista
+  limpiarVoto(); if (usarLigera || desdePlano) irAPlano(); else irARecorrido();
 };
-$("btnCancelarVoto").onclick = () => { if (usarLigera) irAPlano(); else irARecorrido(); };
 
 /* ---------- la lupa del detective y el registro ---------- */
 function pintarLupa() {
@@ -289,7 +340,7 @@ function pintarLupa() {
   };
   const ang = grupo("ang", "ang"), red = grupo("red", "red");
   let frase;
-  if (votos.length < VOTOS_PARA_TENDENCIA) frase = `Aún no hay votos suficientes: van ${votos.length}. Registren al menos ${VOTOS_PARA_TENDENCIA} para empezar a ver una tendencia.`;
+  if (votos.length < VOTOS_PARA_TENDENCIA) frase = `Aún no hay votos suficientes: van ${votos.length}. Con dos o tres votos, una sola opinión cambia todo el resultado. Desde ${VOTOS_PARA_TENDENCIA} ya pesa más el grupo que una persona.`;
   else if (!ang.n || !red.n) frase = `Ya hay votos, pero falta un grupo. Voten también zonas ${ang.n ? "redondeadas" : "angulosas"} para poder comparar.`;
   else {
     const diferencia = red.idx - ang.idx;
@@ -320,17 +371,11 @@ $("btnTodos").onclick = () => { verTodos = !verTodos; pintarRegistro(); };
 $("btnBorrarTodo").onclick = () => { $("confirmarBorrar").hidden = false; };
 $("btnBorrarNo").onclick = () => { $("confirmarBorrar").hidden = true; };
 $("btnBorrarSi").onclick = () => { votos = []; guardarVotos(); pintarTodo(); $("confirmarBorrar").hidden = true; decirMati("Se borraron todos los votos. El colegio vuelve a estar sin color: a recorrerlo otra vez.", { segundos: 7 }); };
-$("btnRegistro").onclick = () => {
-  const abrir = $("hojaRegistro").hidden; cerrarHojas(); if (!abrir) return;
-  const alto = $("panelPlano").getBoundingClientRect().height + 20;
-  $("hojaRegistro").style.bottom = `calc(${alto}px + env(safe-area-inset-bottom, 0px))`;
-  $("hojaRegistro").style.maxHeight = `calc(100vh - ${alto + 70}px)`;
-  pintarRegistro(); $("hojaRegistro").hidden = false; $("btnRegistro").setAttribute("aria-expanded", "true");
-};
-function cerrarHojas() { $("hojaRegistro").hidden = true; $("confirmarBorrar").hidden = true; $("btnRegistro").setAttribute("aria-expanded", "false"); }
+$("btnRegistro").onclick = () => irARegistro();
+function irARegistro() { pintarRegistro(); $("confirmarBorrar").hidden = true; mostrarPanel("votos"); if (mundo) reencuadrar(400); }
 
 /* ---------- el plano del colegio: se pinta con la emoción que más votó el curso en cada zona ---------- */
-const PLANO = { ancho: 1024, alto: 660, x0: -20.6, x1: 24.6, z0: -11.8, z1: 9.4, arriba: 96, abajo: 92 };
+const PLANO = { ancho: 1024, alto: 660, x0: -20.6, x1: 24.6, z0: -11.8, z1: 9.4, arriba: 112, abajo: 92 };
 const lienzoPlano = document.createElement("canvas"); lienzoPlano.width = PLANO.ancho; lienzoPlano.height = PLANO.alto;
 function pintarPlano() {
   const g = lienzoPlano.getContext("2d"), W = PLANO.ancho, H = PLANO.alto;
@@ -340,14 +385,14 @@ function pintarPlano() {
   g.fillStyle = "#FBF6EA"; g.fillRect(0, 0, W, H);
   g.fillStyle = AZUL_REY; g.fillRect(0, 0, W, 78);
   g.fillStyle = "#FFFFFF"; g.textAlign = "left"; g.textBaseline = "middle"; g.font = "700 40px Georgia, serif"; g.fillText("Mapa de color del colegio", 24, 30);
-  g.font = "600 22px 'Segoe UI', Arial, sans-serif"; g.fillStyle = "#D8E2FF"; g.fillText("I. E. Juan XXIII · se pinta con los votos de todo el curso", 26, 60);
+  g.font = "600 22px 'Segoe UI', Arial, sans-serif"; g.fillStyle = "#D8E2FF"; g.fillText("I. E. Juan XXIII · se pinta con los votos guardados en este equipo", 26, 60);
   g.textAlign = "right"; g.font = "800 26px 'Segoe UI', Arial, sans-serif"; g.fillStyle = "#FFFFFF";
   g.fillText(`${votos.length} ${votos.length === 1 ? "voto" : "votos"}`, W - 24, 40);
   // el lote, la reja y el río detrás
   g.fillStyle = "#E4DED2"; g.fillRect(px(-20.4), pz(-11.6), (44.8) * escala, (20.9) * escala);
   g.strokeStyle = "#7d8aa3"; g.lineWidth = 3; g.strokeRect(px(-20.4), pz(-11.6), 44.8 * escala, 20.9 * escala);
-  g.fillStyle = "#9CC3D8"; g.fillRect(px(-20.4), pz(-11.8) - 14, 44.8 * escala, 10);
-  g.fillStyle = "#4b6a86"; g.font = "italic 600 16px Georgia, serif"; g.textAlign = "left"; g.fillText("hacia el río Sinú", px(-20.2), pz(-11.8) - 26);
+  g.fillStyle = "#9CC3D8"; g.fillRect(px(-20.4), pz(-11.8) - 28, 44.8 * escala, 24);
+  g.fillStyle = "#1B3A6B"; g.font = "italic 600 19px Georgia, serif"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText("hacia el río Sinú", px(-20.0), pz(-11.8) - 16);
   ORDEN_CLASICO.forEach(nombre => {
     const z = zonaDe(nombre), e = ganadora(nombre), n = votosDe(nombre).length;
     z.rects.forEach(([a, b, c, d]) => {
@@ -361,13 +406,13 @@ function pintarPlano() {
     const cx = px(z.etiqueta ? z.etiqueta[0] : (a + b) / 2), cy = pz(z.etiqueta ? z.etiqueta[1] : (c + d) / 2);
     const claro = !e || e.n === "Neutral";
     g.fillStyle = claro ? "#1B3A6B" : "#FFFFFF"; g.textAlign = "center"; g.textBaseline = "middle";
-    let tam = 21; g.font = `700 ${tam}px 'Segoe UI', Arial, sans-serif`;
+    let tam = 30; g.font = `700 ${tam}px 'Segoe UI', Arial, sans-serif`;
     const ancho = (b - a) * escala - 10;
     const palabras = nombre.split(" "), renglones = ancho < g.measureText(nombre).width && palabras.length > 1 ? [palabras.slice(0, Math.ceil(palabras.length / 2)).join(" "), palabras.slice(Math.ceil(palabras.length / 2)).join(" ")] : [nombre];
-    while (renglones.some(r => g.measureText(r).width > ancho) && tam > 13) { tam -= 1; g.font = `700 ${tam}px 'Segoe UI', Arial, sans-serif`; }
-    renglones.forEach((r, k) => g.fillText(r, cx, cy - (renglones.length - 1) * (tam / 2 + 1) + k * (tam + 2) - 8));
-    g.font = "600 15px 'Segoe UI', Arial, sans-serif";
-    g.fillText(n ? `${n} ${n === 1 ? "voto" : "votos"}` : "sin votos", cx, cy + (renglones.length - 1) * (tam / 2) + 14);
+    while ((renglones.some(r => g.measureText(r).width > ancho) || renglones.length * (tam + 2) > (d - c) * escala - 8) && tam > 17) { tam -= 1; g.font = `700 ${tam}px 'Segoe UI', Arial, sans-serif`; }
+    renglones.forEach((r, k) => g.fillText(r, cx, cy - (renglones.length - 1) * (tam / 2 + 1) + k * (tam + 2) - (n ? 8 : 0)));
+    // sin votos, el rayado ya lo dice; con votos, el número va grande para que se lea en el celular
+    if (n) { g.font = "800 27px 'Segoe UI', Arial, sans-serif"; g.fillText(`${n} ${b - a > 5 ? (n === 1 ? "voto" : "votos") : ""}`.trim(), cx, cy + (renglones.length - 1) * (tam / 2) + 20); }
   });
   // la ceiba del patio, en su jardinera redonda
   g.fillStyle = "#5A8F40"; g.beginPath(); g.arc(px(PATIO_CEIBA.x), pz(PATIO_CEIBA.z), 1.8 * escala, 0, TAU); g.fill();
@@ -378,38 +423,34 @@ function pintarPlano() {
   g.fillStyle = "#D9701A"; g.beginPath(); g.arc(px(PLANO_3D.x), pz(PLANO_3D.z), 8, 0, TAU); g.fill();
   g.fillStyle = "#1B3A6B"; g.font = "700 15px 'Segoe UI', Arial, sans-serif"; g.textAlign = "center"; g.fillText("Estás aquí", px(PLANO_3D.x), pz(PLANO_3D.z) + 22);
   // leyenda
-  const y = H - PLANO.abajo + 36; g.textAlign = "left"; g.font = "600 17px 'Segoe UI', Arial, sans-serif";
+  const y = H - PLANO.abajo + 36; g.textAlign = "left"; g.font = "600 23px 'Segoe UI', Arial, sans-serif";
   const anchoItem = (W - 40) / 3;
   EMOS.forEach((e, k) => {
-    const x = 24 + (k % 3) * anchoItem, yy = y + Math.floor(k / 3) * 28;
+    const x = 24 + (k % 3) * anchoItem, yy = y + Math.floor(k / 3) * 32;
     g.fillStyle = e.c; g.beginPath(); g.arc(x + 9, yy, 9, 0, TAU); g.fill();
     g.fillStyle = "#1d2733"; g.fillText(e.n, x + 26, yy + 1);
   });
   if (zonasCompletas() >= ZONAS_PARA_INSIGNIA) {
-    g.fillStyle = "#D9701A"; g.textAlign = "right"; g.font = "800 18px 'Segoe UI', Arial, sans-serif"; g.fillText("Insignia Cartógrafo del Colegio Oculto", W - 24, 96 - 6);
+    g.fillStyle = "#D9701A"; g.textAlign = "right"; g.font = "800 18px 'Segoe UI', Arial, sans-serif"; g.fillText("Insignia Cartógrafo del Colegio Oculto", W - 24, 98);
   }
   if (texPlano) texPlano.needsUpdate = true;
   const copia = $("planoPantalla"); copia.getContext("2d").drawImage(lienzoPlano, 0, 0);
 }
 
 /* ---------- mensajes de Mati y avisos ---------- */
-let globoTimer = 0, avisoTimer = 0;
-const bajoLaBarra = () => `${document.querySelector(".hud").getBoundingClientRect().bottom + 8}px`;
+let globoTimer = 0;
 function decirMati(html, { segundos = 0 } = {}) {
-  $("globoTexto").innerHTML = html; $("globo").style.top = bajoLaBarra(); $("globo").hidden = false;
+  $("globoTexto").innerHTML = html; $("globo").hidden = false;
   clearTimeout(globoTimer);
   if (segundos) globoTimer = setTimeout(() => { $("globo").hidden = true; }, segundos * 1000);
 }
 $("globoCerrar").onclick = () => { $("globo").hidden = true; };
-function avisar(texto) {
-  $("aviso").textContent = texto; $("aviso").style.top = bajoLaBarra(); $("aviso").hidden = false;
-  clearTimeout(avisoTimer); avisoTimer = setTimeout(() => { $("aviso").hidden = true; }, 4500);
-}
 
 /* ---------- el colegio en 3D ---------- */
-const usarLigera = new URLSearchParams(location.search).has("ligera") || !hayWebGL();
+const pidenLigera = new URLSearchParams(location.search).has("ligera"), usarLigera = pidenLigera || !hayWebGL() || recuerdaDibujada();
 let mundo = null, recorrido = null, portal = null, R_MATI = null, guias = null, troncos = [];
-let rincon = null, cruce = null, texPlano = null;
+let rincon = null, cruce = null, texPlano = null, caraPlano = null, paneles = null, despeje = null;
+let fisica = null;   // por dónde se camina y qué estorba: 3d/fisica.js
 // el terreno sube hasta 0,6 m junto a la cancha: el patio queda un poco más alto, con un andén al frente
 const Y0 = 0.7, ANDEN = { z0: 9.4, z1: 10.2, alto: 0.35 };
 const LOTE = { x0: -20.6, x1: 24.6, z0: -11.8, z1: 9.4 };
@@ -417,35 +458,46 @@ const BLOQUE = { x0: -15, x1: 10, atras: -11.2, fachada: -5.5, columnas: -3.3, p
 const CANCHA = { x0: 11.6, x1: 23.2, z0: -2.6, z1: 8.0, alero: 4.5, cumbre: 5.7 };
 const PATIO_CEIBA = { x: -1.5, z: 1.4 };
 const PLANO_3D = { x: -6.6, z: 3.4, giro: 0.35, ancho: 2.9, alto: 1.87, centro: 1.95 };
-const PORTAL = { x: 0, z: 15.6 };
+const PORTAL = { x: 0, z: 16.8 };
 const JUEGO = { x: 9.4, z: 13.8 };
 const ATRIL = { x: -7.4, z: 14.4 };
 const DESTINO_JUEGO = "01-colegio-oculto-juego.html", DESTINO_GUIA = "01-colegio-oculto-guia.html";
 const enRect = (x, z, [a, b, c, d]) => x >= a && x <= b && z >= c && z <= d;
 const enLote = (x, z) => x > LOTE.x0 && x < LOTE.x1 && z > LOTE.z0 && z < LOTE.z1;
 const zonaEn = (x, z) => ZONAS.find(zn => zn.rects.some(r => enRect(x, z, r))) || null;
-const obstaculos = [], circulos = [];
 // El segundo piso se pisa solo si los pies ya van arriba: debajo están el salón, la biblioteca y los baños.
 // Se sube por una escalera detrás de la cancha, que llega a un descanso en la punta del pasillo de arriba.
 const PARED_INFORMATICA = { pintura: "#C7D3DA", zocalo: "#5F7A8C" }, PARED_AULA = { pintura: "#E0CFAE", zocalo: "#9A7550" }, ALTO_ZOCALO = 0.95;
-const LUZ_ARRIBA = 0.6;   // arriba hay cielo raso bajo: con la luz de abajo las paredes se queman
+const LUZ_ARRIBA = 0.42;   // arriba hay cielo raso bajo: con la luz de abajo las paredes se queman
 const ALTO_PISO2 = 3.2;                                           // piso + losa del bloque
 const ESCALERA = { x0: 11.2, x1: 16.0, z0: -7.6, z1: -5.6 };      // abajo en x1, arriba en x0
 const DESCANSO = { x0: 10.0, x1: 11.2, z0: -7.6, z1: -3.05 };
 let alturaPies = 0, avisoSegundoPiso = false;
 const arriba = () => alturaPies > Y0 + 1.6, abajo = () => !arriba();
-const enSegundoPiso = (x, z) => (x >= -15 && x <= 10 && z >= -11.2 && z <= -3.2) || enRect(x, z, [DESCANSO.x0, DESCANSO.x1, DESCANSO.z0, DESCANSO.z1]);
+const enSegundoPiso = (x, z) => enRect(x, z, [BLOQUE.x0, BLOQUE.x1, -11.2, -3.2]) || enRect(x, z, [DESCANSO.x0, DESCANSO.x1, DESCANSO.z0, DESCANSO.z1]);
 function alturaEscalera(x, z) {
   if (x < ESCALERA.x0 || x > ESCALERA.x1 || z < ESCALERA.z0 || z > ESCALERA.z1) return null;
   return Y0 + ALTO_PISO2 * (ESCALERA.x1 - x) / (ESCALERA.x1 - ESCALERA.x0);
 }
 // lo que se construye dentro de enCapa() solo estorba en ese piso
-function enCapa(activo, construir) {
-  const o = obstaculos.length, c = circulos.length; construir();
-  for (let k = o; k < obstaculos.length; k++) obstaculos[k].activo = activo;
-  for (let k = c; k < circulos.length; k++) circulos[k][3] = activo;
+const TODO = [-Infinity, Infinity], ABAJO = [Y0 - 2, Y0 + BLOQUE.piso], ARRIBA_CAPA = [Y0 + BLOQUE.piso, Y0 + 2 * BLOQUE.piso + BLOQUE.losa];
+let capa = TODO;
+function enCapa(rango, construir) { const antes = capa; capa = rango; construir(); capa = antes; }
+// alto: hasta dónde llega el cuerpo, medido desde el piso del colegio
+const muro = (x0, x1, z0, z1, o = {}) => fisica.caja((x0 + x1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0), Math.abs(z1 - z0), 0, capa, o);
+const mueble = (x0, x1, z0, z1, alto) => fisica.caja((x0 + x1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0), Math.abs(z1 - z0), 0, [Y0 - 1 + (capa === ARRIBA_CAPA ? ALTO_PISO2 + 0.6 : 0), Y0 + alto + (capa === ARRIBA_CAPA ? ALTO_PISO2 : 0)]);
+const redondo = (...lista) => lista.forEach(([x, z, r, alto]) => fisica.circulo(x, z, r, alto ? [Y0 - 1, Y0 + alto] : capa));   // sin alto, llega hasta el techo
+// una banca o una grada: estorba al caminar, pero de un salto se sube uno encima
+const grada = (x0, x1, z0, z1, alto) => fisica.superficie((x, z) => enRect(x, z, [x0, x1, z0, z1]), Y0 + alto);
+
+// los materiales del colegio: muros pañetados, tubo y reja de metal, y lo demás según su color
+const PINTADOS = new Set(["#F7F7F2", "#E9E8E1", "#F4F3EE", "#CFC9BD", "#B9B2A4", "#1D3FB0", "#16318C", "#2449C2"]), MATS = {};
+function M(color, o = {}) {
+  const k = color + JSON.stringify(o); if (MATS[k]) return MATS[k];
+  if ((o.metalness || 0) >= 0.4) return MATS[k] = materia("metal", color, { metros: true, roughness: o.roughness || 0.4, metalness: 0.8 });
+  if (PINTADOS.has(color) && !o.side) return MATS[k] = materia("piedra", color, { metros: true, tinte: false, fuerza: 0.16, roughness: o.roughness || 0.85 });
+  return MATS[k] = mundo.M(color, o);
 }
-const muroDeChoque = (x0, x1, z0, z1) => obstaculos.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, ancho: Math.abs(x1 - x0), fondo: Math.abs(z1 - z0) });
 
 // Las piezas quietas se juntan por material en una sola malla: el colegio tiene cientos y el celular lo agradece
 const lotes = new Map();
@@ -509,7 +561,7 @@ function pisoDeZona(zona) {
     let tex;
     if (tipo === "cancha") tex = texturaCancha();
     else { const cn = lienzo(256); PISOS[tipo].pintar(cn.getContext("2d"), 256); tex = texturaDe(cn, [(b - a) / PISOS[tipo].metros, (d - c) / PISOS[tipo].metros]); }
-    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: tipo === "banos" ? 0.35 : 0.85, emissive: "#000000" });
+    const mat = new THREE.MeshStandardMaterial({ map: tex, ...(tipo === "cancha" ? { roughness: 0.8 } : relieveDe(tex, { fuerza: 1.1, liso: tipo === "banos" ? 0.2 : 0.6 })), emissive: "#000000" });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(b - a, d - c), mat);
     m.rotation.x = -Math.PI / 2; m.position.set((a + b) / 2, Y0 + 0.012, (c + d) / 2); m.receiveShadow = true; mundo.escena.add(m);
     lista.push(mat);
@@ -535,8 +587,8 @@ const placas = new Map();
 function placaDeZona(nombre, x, y, z, giro, { poste = false } = {}) {
   const c = lienzo(512, 176), tex = texturaDe(c);
   // en el piso abierto la placa va en un poste; bajo techo, colgada o sobre la puerta
-  if (poste) { cilindro(0.04, 0.05, y - 0.26, 8, mundo.M("#6d737b", { metalness: 0.5, roughness: 0.5 }), x, Y0 + (y - 0.26) / 2, z); circulos.push([x, z, 0.15]); }
-  const m = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.52, 0.05), [mundo.M(NAVY), mundo.M(NAVY), mundo.M(NAVY), mundo.M(NAVY), conLuz(tex, 0.4), mundo.M(NAVY)]);
+  if (poste) { cilindro(0.04, 0.05, y - 0.26, 8, M("#6d737b", { metalness: 0.5, roughness: 0.5 }), x, Y0 + (y - 0.26) / 2, z); redondo([x, z, 0.15]); fisica.caja(x, z, 1.5, 0.08, giro, [Y0 + y - 0.26, Y0 + y + 0.26]); }
+  const m = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.52, 0.05), [M(NAVY), M(NAVY), M(NAVY), M(NAVY), conLuz(tex, 0.4), M(NAVY)]);
   m.position.set(x, Y0 + y, z); m.rotation.y = giro; m.castShadow = false; mundo.escena.add(m);
   placas.set(nombre, { c, tex });
 }
@@ -558,11 +610,11 @@ function pintarTodo() { pintarPlano(); pintarLupa(); pintarRegistro(); if (mundo
 
 /* el lote: una terraza de concreto sobre la orilla, con su reja */
 function construirLote() {
-  const { M, escena } = mundo;
-  const concreto = M("#CFC9BD"), muro = M("#B9B2A4");
-  const losa = new THREE.Mesh(new THREE.BoxGeometry(LOTE.x1 - LOTE.x0, 7, LOTE.z1 - LOTE.z0), [muro, muro, concreto, muro, muro, muro]);
+  const { escena } = mundo;
+  const concreto = M("#CFC9BD"), contorno = M("#B9B2A4");
+  const losa = new THREE.Mesh(new THREE.BoxGeometry(LOTE.x1 - LOTE.x0, 7, LOTE.z1 - LOTE.z0), [contorno, contorno, concreto, contorno, contorno, contorno]);
   losa.position.set((LOTE.x0 + LOTE.x1) / 2, Y0 - 3.5, (LOTE.z0 + LOTE.z1) / 2); losa.receiveShadow = true; escena.add(losa);
-  const anden = new THREE.Mesh(new THREE.BoxGeometry(LOTE.x1 - LOTE.x0, 3, ANDEN.z1 - ANDEN.z0), [muro, muro, concreto, muro, muro, muro]);
+  const anden = new THREE.Mesh(new THREE.BoxGeometry(LOTE.x1 - LOTE.x0, 3, ANDEN.z1 - ANDEN.z0), [contorno, contorno, concreto, contorno, contorno, contorno]);
   anden.position.set((LOTE.x0 + LOTE.x1) / 2, ANDEN.alto - 1.5, (ANDEN.z0 + ANDEN.z1) / 2); anden.receiveShadow = true; escena.add(anden);
   ZONAS.forEach(pisoDeZona);
   // la reja: muro bajo blanco con zócalo azul rey y barrotes, como la del colegio
@@ -578,7 +630,7 @@ function construirLote() {
     caja(enX ? largo : 0.06, 0.06, enX ? 0.06 : largo, barrote, cx, Y0 + 2.1, cz);
     for (let d = 0; d <= largo; d += 2.6) caja(0.3, 2.3, 0.3, blanco, x0 + (x1 - x0) * d / largo, Y0 + 1.15, z0 + (z1 - z0) * d / largo);
     for (let d = 0.15; d < largo; d += 0.16) posBarrotes.push([x0 + (x1 - x0) * d / largo, z0 + (z1 - z0) * d / largo]);
-    muroDeChoque(Math.min(x0, x1) - 0.15, Math.max(x0, x1) + 0.15, Math.min(z0, z1) - 0.15, Math.max(z0, z1) + 0.15);
+    muro(Math.min(x0, x1) - 0.15, Math.max(x0, x1) + 0.15, Math.min(z0, z1) - 0.15, Math.max(z0, z1) + 0.15);
   });
   const barras = new THREE.InstancedMesh(new THREE.BoxGeometry(0.035, 1.55, 0.035), barrote, posBarrotes.length), o = new THREE.Object3D();
   posBarrotes.forEach(([x, z], i) => { o.position.set(x, Y0 + 1.33, z); o.updateMatrix(); barras.setMatrixAt(i, o.matrix); });
@@ -587,8 +639,8 @@ function construirLote() {
 
 /* la portada: dos pilares azul rey y un frontón con forma de pentágono, la figura de la entrada */
 function construirPortada() {
-  const { M, malla, escena } = mundo, azul = M(AZUL_REY, { roughness: 0.65 }), blanco = M("#F4F3EE");
-  [-1, 1].forEach(s => { caja(0.6, 3.3, 0.6, azul, s * 2.2, Y0 + 1.65, 9.0); circulos.push([s * 2.2, 9.0, 0.45]); caja(0.72, 0.14, 0.72, blanco, s * 2.2, Y0 + 3.36, 9.0); });
+  const { malla, escena } = mundo, azul = M(AZUL_REY, { roughness: 0.65 }), blanco = M("#F4F3EE");
+  [-1, 1].forEach(s => { caja(0.6, 3.3, 0.6, azul, s * 2.2, Y0 + 1.65, 9.0); redondo([s * 2.2, 9.0, 0.45]); caja(0.72, 0.14, 0.72, blanco, s * 2.2, Y0 + 3.36, 9.0); });
   // el frontón: un rectángulo con su techo de dos aguas, cinco lados
   const forma = new THREE.Shape(); forma.moveTo(-2.5, 0); forma.lineTo(2.5, 0); forma.lineTo(2.5, 0.9); forma.lineTo(0, 1.9); forma.lineTo(-2.5, 0.9); forma.closePath();
   const hueco = new THREE.Path(); hueco.moveTo(-2.2, 0.18); hueco.lineTo(2.2, 0.18); hueco.lineTo(2.2, 0.78); hueco.lineTo(0, 1.6); hueco.lineTo(-2.2, 0.78); hueco.closePath(); forma.holes.push(hueco);
@@ -607,14 +659,16 @@ function construirPortada() {
   const barrote = M("#2a2f3a", { metalness: 0.5, roughness: 0.5 });
   [-1, 1].forEach(s => {
     for (let k = 0; k <= 12; k++) caja(0.035, 2.0, 0.035, barrote, s * (2.1 + k * 0.17), Y0 + 1.15, 8.6);
+    muro(s > 0 ? 2.1 : -4.2, s > 0 ? 4.2 : -2.1, 8.55, 8.65);
     caja(2.1, 0.06, 0.05, barrote, s * 3.1, Y0 + 2.12, 8.6); caja(2.1, 0.06, 0.05, barrote, s * 3.1, Y0 + 0.2, 8.6);
   });
   // la bandera de Colombia en su asta
-  cilindro(0.06, 0.08, 7, 8, M("#c4c4c4", { metalness: 0.6, roughness: 0.4 }), 5.6, Y0 + 3.5, 7.4); circulos.push([5.6, 7.4, 0.3]);
+  cilindro(0.06, 0.08, 7, 8, M("#c4c4c4", { metalness: 0.6, roughness: 0.4 }), 5.6, Y0 + 3.5, 7.4); redondo([5.6, 7.4, 0.3]);
   cilindro(0.5, 0.6, 0.3, 12, M("#B9B2A4"), 5.6, Y0 + 0.15, 7.4);
-  const bandera = new THREE.Group(); bandera.position.set(5.66, Y0 + 6.3, 7.4); escena.add(bandera);
-  [["#FCD116", 0.8, 0.4], ["#003893", 0.4, -0.2], ["#CE1126", 0.4, -0.6]].forEach(([col, h, y]) => { const p = malla(new THREE.PlaneGeometry(2.2, h), M(col, { side: THREE.DoubleSide }), 1.1, y, 0, bandera); p.castShadow = false; });
-  mundo.alAnimar.push(t => { bandera.rotation.y = Math.sin(t * 1.8) * 0.25; });
+  const paños = [], bandera = new THREE.Group(); bandera.position.set(5.66, Y0 + 6.3, 7.4); escena.add(bandera);
+  [["#FCD116", 0.8, 0.4], ["#003893", 0.4, -0.2], ["#CE1126", 0.4, -0.6]].forEach(([col, h, y]) => { const p = malla(new THREE.PlaneGeometry(2.2, h, 10, 1), materia("tela", col, { side: THREE.DoubleSide }), 1.1, y, 0, bandera); paños.push(p); p.castShadow = false; });
+  // la tela ondea más en la punta que junto al asta
+  mundo.alAnimar.push(t => { bandera.rotation.y = Math.sin(t * 0.7) * 0.25; for (const p of paños) { const q = p.geometry.attributes.position; for (let i = 0; i < q.count; i++) { const u = (q.getX(i) + 1.1) / 2.2; q.setZ(i, Math.sin(u * 6 - t * 5) * 0.16 * u); } q.needsUpdate = true; } });
 }
 
 /* el bloque de aulas: dos pisos, blanco con antepechos azul rey; abajo el salón, la biblioteca y los baños */
@@ -630,29 +684,30 @@ function paredConHuecos(z, grosor, x0, x1, alto, huecos, mat, yBase = 0) {
   }
 }
 function construirBloque() {
-  const { M, escena } = mundo, B = BLOQUE, H = B.piso;
+  const { escena } = mundo, B = BLOQUE, H = B.piso;
   const blanco = M("#F7F7F2"), blancoHumo = M("#E9E8E1"), azul = M(AZUL_REY, { roughness: 0.7 }), azulHondo = M("#16318C", { roughness: 0.6 });
   const tubo = M("#FBFBF8", { roughness: 0.5, metalness: 0.2 }), reja = M("#E9ECEF", { roughness: 0.6 }), vidrio = new THREE.MeshStandardMaterial({ color: "#3a4a66", roughness: 0.15, metalness: 0.3 });
   // pared de atrás, testeros y divisiones entre aulas
   bloque(B.x0, B.x1, 0, 2 * H + B.losa, B.atras - 0.2, B.atras, blanco);
   [B.x0, B.x1].forEach(x => bloque(x - 0.1, x + 0.1, 0, 2 * H + B.losa, B.atras, B.fachada, blanco));
   [-6, 3, 6.5].forEach(x => bloque(x - 0.08, x + 0.08, 0, H, B.atras, B.fachada - 0.1, blancoHumo));
-  muroDeChoque(B.x0 - 0.1, B.x1 + 0.1, B.atras - 0.25, B.atras + 0.05);
-  [B.x0, B.x1].forEach(x => muroDeChoque(x - 0.12, x + 0.12, B.atras, B.fachada));
-  enCapa(abajo, () => [-6, 3, 6.5].forEach(x => muroDeChoque(x - 0.1, x + 0.1, B.atras, B.fachada)));
+  muro(B.x0 - 0.1, B.x1 + 0.1, B.atras - 0.25, B.atras + 0.05);
+  [B.x0, B.x1].forEach(x => muro(x - 0.12, x + 0.12, B.atras, B.fachada));
+  enCapa(ABAJO, () => [-6, 3, 6.5].forEach(x => muro(x - 0.1, x + 0.1, B.atras, B.fachada)));
   // fachada del primer piso: puertas abiertas y ventanas con reja
   const PUERTAS = [[-8.6, -7.4], [-2.3, -0.7], [4.2, 5.2], [7.9, 8.9]];
   const VENTANAS = [[-13.9, -9.4], [-5.4, -2.9], [0.0, 2.5], [3.35, 3.95], [9.15, 9.75]];
   const huecosAbajo = [...PUERTAS.map(([a, b]) => [a, b, 0, 2.2]), ...VENTANAS.map(([a, b]) => [a, b, 0.95, 2.1])];
   paredConHuecos(B.fachada, 0.2, B.x0, B.x1, H, huecosAbajo, blanco);
   bloque(B.x0, B.x1, 0, 0.12, B.fachada - 0.12, B.fachada + 0.12, azul);   // zócalo azul rey
-  enCapa(abajo, () => { let desde = B.x0; PUERTAS.forEach(([a, b]) => { muroDeChoque(desde, a, B.fachada - 0.12, B.fachada + 0.12); desde = b; }); muroDeChoque(desde, B.x1, B.fachada - 0.12, B.fachada + 0.12); });
+  enCapa(ABAJO, () => { let desde = B.x0; PUERTAS.forEach(([a, b]) => { muro(desde, a, B.fachada - 0.12, B.fachada + 0.12); desde = b; }); muro(desde, B.x1, B.fachada - 0.12, B.fachada + 0.12); });
   VENTANAS.forEach(([a, b]) => {
     for (let x = a + 0.17; x < b; x += 0.3) bloque(x - 0.018, x + 0.018, 0.95, 2.1, B.fachada + 0.05, B.fachada + 0.09, reja);
     bloque(a, b, 1.5, 1.54, B.fachada + 0.05, B.fachada + 0.09, reja);
     bloque(a - 0.05, b + 0.05, 0.9, 0.96, B.fachada, B.fachada + 0.2, blanco);
   });
   // las hojas de las puertas, azul rey, abiertas hacia adentro
+  enCapa(ABAJO, () => PUERTAS.forEach(([a, b]) => muro(a, a + 0.07, B.fachada - (b - a) - 0.1, B.fachada - 0.1)));
   PUERTAS.forEach(([a, b]) => { const ancho = b - a; caja(0.05, 2.1, ancho, azul, a + 0.04, Y0 + 1.05, B.fachada - ancho / 2 - 0.1); });
   // losa del segundo piso, que también cubre el pasillo
   bloque(B.x0 - 0.1, B.x1 + 0.1, H, H + B.losa, B.atras - 0.2, B.columnas + 0.25, blancoHumo);
@@ -660,7 +715,7 @@ function construirBloque() {
   for (let x = B.x0; x <= B.x1 + 0.01; x += 3.125) {
     cilindro(0.13, 0.13, 2 * H + B.losa, 12, tubo, x, Y0 + H + 0.1, B.columnas);
     bloque(x - 0.2, x + 0.2, 0, 0.35, B.columnas - 0.2, B.columnas + 0.2, azulHondo);
-    circulos.push([x, B.columnas, 0.24]);
+    redondo([x, B.columnas, 0.24]);
   }
   // segundo piso: la sala de informática y el aula múltiple, con sus puertas abiertas al pasillo de arriba
   const ARRIBA = H + B.losa, PUERTAS2 = [[-8.6, -7.4], [2.9, 4.5]], VENTANAS2 = [[-14.0, -9.4], [-6.6, -2.6], [-1.4, 2.4], [5.4, 9.4]];
@@ -670,6 +725,7 @@ function construirBloque() {
     bloque(a, b, ARRIBA + 1.5, ARRIBA + 1.54, B.fachada + 0.05, B.fachada + 0.09, reja);
     bloque(a - 0.05, b + 0.05, ARRIBA + 0.9, ARRIBA + 0.96, B.fachada, B.fachada + 0.2, blanco);
   });
+  enCapa(ARRIBA_CAPA, () => PUERTAS2.forEach(([a, b]) => muro(a, a + 0.07, B.fachada - (b - a) - 0.1, B.fachada - 0.1)));
   PUERTAS2.forEach(([a, b]) => {
     const ancho = b - a; caja(0.05, 2.1, ancho, azul, a + 0.04, Y0 + ARRIBA + 1.05, B.fachada - ancho / 2 - 0.1);
     caja(ancho + 0.3, 0.4, 0.5, azul, (a + b) / 2, Y0 + ARRIBA + 2.45, B.fachada + 0.35);
@@ -688,16 +744,17 @@ function construirBloque() {
     paredConHuecos(zFrente - 0.01, 0.02, x0, x1, H, huecos, mate, ARRIBA);
     paredConHuecos(zFrente - 0.025, 0.01, x0, x1, ALTO_ZOCALO, huecos, bajo, ARRIBA);
   });
-  enCapa(arriba, () => {
-    let desde = B.x0; PUERTAS2.forEach(([a, b]) => { muroDeChoque(desde, a, B.fachada - 0.12, B.fachada + 0.12); desde = b; }); muroDeChoque(desde, B.x1, B.fachada - 0.12, B.fachada + 0.12);
-    muroDeChoque(-2.1, -1.9, B.atras, B.fachada);
-    muroDeChoque(B.x0 - 0.1, DESCANSO.x1 + 0.1, B.columnas - 0.12, B.columnas + 0.12);   // el antepecho del pasillo y del descanso
-    muroDeChoque(B.x0 - 0.3, B.x0 - 0.05, B.fachada, B.columnas);                      // la punta del pasillo, del lado de la cafetería
-    muroDeChoque(DESCANSO.x1, DESCANSO.x1 + 0.15, ESCALERA.z1, B.columnas);            // el borde del descanso hacia la cancha
-    muroDeChoque(DESCANSO.x0, DESCANSO.x1, DESCANSO.z0 - 0.15, DESCANSO.z0);
+  enCapa(ARRIBA_CAPA, () => {
+    let desde = B.x0; PUERTAS2.forEach(([a, b]) => { muro(desde, a, B.fachada - 0.12, B.fachada + 0.12); desde = b; }); muro(desde, B.x1, B.fachada - 0.12, B.fachada + 0.12);
+    muro(-2.1, -1.9, B.atras, B.fachada);
+    muro(B.x0 - 0.1, DESCANSO.x1 + 0.1, B.columnas - 0.12, B.columnas + 0.12, { pasaVista: true });   // el antepecho del pasillo y del descanso
+    muro(B.x0 - 0.3, B.x0 - 0.05, B.fachada, B.columnas, { pasaVista: true });                      // la punta del pasillo, del lado de la cafetería
+    muro(DESCANSO.x1, DESCANSO.x1 + 0.15, ESCALERA.z1, B.columnas, { pasaVista: true });            // el borde del descanso hacia la cancha
+    muro(DESCANSO.x0, DESCANSO.x1, DESCANSO.z0 - 0.15, DESCANSO.z0, { pasaVista: true });
   });
   for (let k = 0; k < 8; k++) bloque(B.x0 + k * 3.125, B.x0 + (k + 1) * 3.125 - 0.02, H + B.losa, H + B.losa + 1.1, B.columnas - 0.06, B.columnas + 0.06, k % 2 ? azul : M("#2449C2", { roughness: 0.7 }));
   bloque(B.x1, DESCANSO.x1, H + B.losa, H + B.losa + 1.1, B.columnas - 0.06, B.columnas + 0.06, azul);
+  bloque(B.x0 - 0.12, B.x0, H + B.losa, H + B.losa + 1.1, B.fachada, B.columnas, azul); bloque(DESCANSO.x0, DESCANSO.x1, H + B.losa, H + B.losa + 1.1, DESCANSO.z0, DESCANSO.z0 + 0.1, azul);
   bloque(DESCANSO.x1 - 0.12, DESCANSO.x1, H + B.losa, H + B.losa + 1.1, ESCALERA.z1, B.columnas, azul);
   vara(V(B.x0, H + 1.4, B.columnas), V(DESCANSO.x1, H + 1.4, B.columnas), 0.035, M("#2b2b2b", { metalness: 0.5, roughness: 0.5 }));
   // cubierta metálica a un agua, con alero sobre el pasillo
@@ -708,21 +765,21 @@ function construirBloque() {
   const E = ESCALERA, PASOS = 15, largo = (E.x1 - E.x0) / PASOS;
   for (let k = 0; k < PASOS; k++) bloque(E.x1 - (k + 1) * largo, E.x1 - k * largo, 0, (k + 1) * ALTO_PISO2 / PASOS, E.z0, E.z1, blancoHumo);
   bloque(DESCANSO.x0, DESCANSO.x1, H, H + B.losa, DESCANSO.z0, DESCANSO.z1, blancoHumo);
-  [[DESCANSO.x1 - 0.12, DESCANSO.z0 + 0.12]].forEach(([x, z]) => { cilindro(0.12, 0.12, H, 10, tubo, x, Y0 + H / 2, z); circulos.push([x, z, 0.2]); });
+  [[DESCANSO.x1 - 0.12, DESCANSO.z0 + 0.12]].forEach(([x, z]) => { cilindro(0.12, 0.12, H, 10, tubo, x, Y0 + H / 2, z); redondo([x, z, 0.2]); });
   [E.z0, E.z1].forEach(z => {
     const lado = Math.sign(z - (E.z0 + E.z1) / 2) * 0.06;
     vara(V(E.x1, 1.0, z + lado), V(E.x0, ALTO_PISO2 + 1.0, z + lado), 0.035, M("#2b2b2b", { metalness: 0.5, roughness: 0.5 }));
     for (let k = 0; k <= 4; k++) { const x = E.x1 - k * (E.x1 - E.x0) / 4; vara(V(x, ALTO_PISO2 * k / 4, z + lado), V(x, ALTO_PISO2 * k / 4 + 1.0, z + lado), 0.03, azul); }
   });
   // barandas: no se sale de la escalera por los lados, en ningún piso
-  muroDeChoque(E.x0, E.x1, E.z0 - 0.15, E.z0); muroDeChoque(E.x0, E.x1, E.z1, E.z1 + 0.15);
+  muro(E.x0, E.x1, E.z0 - 0.15, E.z0, { pasaVista: true }); muro(E.x0, E.x1, E.z1, E.z1 + 0.15, { pasaVista: true });
   const flecha = texturaLetrero(512, 160, (x, w, h) => { x.fillStyle = AZUL_REY; x.fillRect(0, 0, w, h); x.fillStyle = "#FFFFFF"; x.textAlign = "center"; x.textBaseline = "middle";
     x.font = "700 56px 'Segoe UI', Arial"; x.fillText("Segundo piso", w / 2 - 30, h / 2 + 2); x.beginPath(); x.moveTo(w - 70, 50); x.lineTo(w - 30, 80); x.lineTo(w - 70, 110); x.closePath(); x.fill(); });
-  cilindro(0.04, 0.05, 1.7, 8, M("#6d737b", { metalness: 0.5 }), E.x1 + 0.6, Y0 + 0.85, E.z1 + 0.2); circulos.push([E.x1 + 0.6, E.z1 + 0.2, 0.15]);
+  cilindro(0.04, 0.05, 1.7, 8, M("#6d737b", { metalness: 0.5 }), E.x1 + 0.6, Y0 + 0.85, E.z1 + 0.2); redondo([E.x1 + 0.6, E.z1 + 0.2, 0.15]);
   const letreroEscalera = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.34), conLuz(flecha, 0.35)); letreroEscalera.position.set(E.x1 + 0.6, Y0 + 1.85, E.z1 + 0.2); letreroEscalera.rotation.y = Math.PI / 2 + Math.PI; escena.add(letreroEscalera);
 
-  enCapa(abajo, () => { construirSalon(); construirBiblioteca(); construirBanos(); construirPasillo(); });
-  enCapa(arriba, () => { construirInformatica(); construirAulaMultiple(); });
+  enCapa(ABAJO, () => { construirSalon(); construirBiblioteca(); construirBanos(); construirPasillo(); });
+  enCapa(ARRIBA_CAPA, () => { construirInformatica(); construirAulaMultiple(); });
   // luces de adentro: sin ellas, la losa deja las aulas a oscuras
   [[-10.5, -8.2, 0], [-1.5, -8.2, 0], [4.8, -8.2, 0], [8.2, -8.2, 0], [-8.5, -8.2, ARRIBA], [4.0, -8.2, ARRIBA]].forEach(([x, z, y]) => {
     const luz = new THREE.PointLight("#FFF1D6", (mundo.CALIDAD_LIGERA ? 9 : 7) * (y ? LUZ_ARRIBA : 1), 9, 1.6); luz.position.set(x, Y0 + y + 2.6, z); escena.add(luz);
@@ -731,7 +788,7 @@ function construirBloque() {
 }
 // El salón: tablero, escritorio del docente y pupitres en filas, rectángulos por todas partes
 function construirSalon() {
-  const { M, escena } = mundo;
+  const { escena } = mundo;
   bloque(-14.88, -14.84, 0.95, 2.25, -9.8, -6.8, M("#F4F6F4", { roughness: 0.3 }));
   bloque(-14.9, -14.82, 0.9, 0.95, -9.85, -6.75, M("#9aa1a8", { metalness: 0.4 }));
   bloque(-14.9, -14.82, 2.25, 2.3, -9.85, -6.75, M("#9aa1a8", { metalness: 0.4 }));
@@ -743,19 +800,18 @@ function construirSalon() {
   });
   const t = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 1.25), conLuz(tablero, 0.2)); t.position.set(-14.83, Y0 + 1.6, -8.3); t.rotation.y = Math.PI / 2; escena.add(t);
   // escritorio del docente
-  bloque(-13.9, -12.6, 0, 0.76, -6.9, -6.2, M("#8A6A44")); circulos.push([-13.25, -6.55, 0.6]);
-  // pupitres: tabla de madera, asiento azul rey y patas metálicas
-  const N = 16, tablas = [], asientos = [], patas = [];
-  for (let f = 0; f < 4; f++) for (let c = 0; c < 4; c++) {
-    const x = -11.8 + c * 1.45, z = -10.0 + f * 1.05;
-    tablas.push([x - 0.25, 0.74, z]); asientos.push([x + 0.25, 0.44, z]);
-    [-0.22, 0.22].forEach(d => patas.push([x - 0.25, 0.37, z + d], [x + 0.25, 0.22, z + d * 0.8]));
-  }   // los pupitres no estorban: Mati pasa entre ellos sin quedarse atascado
-  const instancias = (geo, mat, lista) => { const im = new THREE.InstancedMesh(geo, mat, lista.length), o = new THREE.Object3D();
-    lista.forEach(([x, y, z], i) => { o.position.set(x, Y0 + y, z); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.castShadow = im.receiveShadow = true; escena.add(im); };
-  instancias(new THREE.BoxGeometry(0.45, 0.035, 0.6), M("#C9A56A"), tablas);
-  instancias(new THREE.BoxGeometry(0.42, 0.04, 0.42), M(AZUL_REY, { roughness: 0.6 }), asientos);
-  instancias(new THREE.BoxGeometry(0.035, 0.44, 0.035), M("#6d737b", { metalness: 0.5, roughness: 0.5 }), patas);
+  bloque(-13.9, -12.6, 0, 0.76, -6.9, -6.2, M("#8A6A44")); mueble(-13.9, -12.6, -6.9, -6.2, 0.76);
+  // doce pupitres con pasillos: Mati pasa entre las filas y no a través de ellas. Cada uno quedó un poco corrido, como en un salón de verdad
+  const azar = azarFijo(61), tablas = [], asientos = [], patas = [];
+  for (let f = 0; f < 3; f++) for (let c = 0; c < 4; c++) {
+    const x = -11.9 + c * 1.7 + (azar() - 0.5) * 0.1, z = -10.15 + f * 1.4 + (azar() - 0.5) * 0.1;
+    tablas.push({ x: x - 0.25, y: Y0 + 0.74, z, giro: (azar() - 0.5) * 0.12, tono: variar("#C9A56A", azar, 0.12) }); asientos.push({ x: x + 0.25, y: Y0 + 0.44, z, giro: (azar() - 0.5) * 0.12, tono: variar(AZUL_REY, azar, 0.1) });
+    for (const d of [-0.22, 0.22]) patas.push({ x: x - 0.25, y: Y0 + 0.37, z: z + d, s: [1, 0.74, 1] }, { x: x + 0.25, y: Y0 + 0.22, z: z + d * 0.8, s: [1, 0.44, 1] });
+    mueble(x - 0.47, x + 0.46, z - 0.3, z + 0.3, 0.74);
+  }
+  repetir(escena, new THREE.BoxGeometry(0.45, 0.035, 0.6), materia("madera", "#ffffff", { metros: true }), tablas);
+  repetir(escena, new THREE.BoxGeometry(0.42, 0.04, 0.42), new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.55 }), asientos);
+  repetir(escena, new THREE.BoxGeometry(0.035, 1, 0.035), M("#6d737b", { metalness: 0.5 }), patas);
 }
 // pisos de las aulas de arriba: el mismo dibujo de los pisos de abajo
 function pisoArriba(tipo, [a, b, c, d]) {
@@ -774,7 +830,7 @@ function instancias(geo, mat, lista) {
 }
 // La sala de informática: dos filas de mesas con computadores, y un proyector en la pared del fondo
 function construirInformatica() {
-  const { M, escena } = mundo, A = ALTO_PISO2;
+  const { escena } = mundo, A = ALTO_PISO2;
   pisoArriba("salon", [-14.9, -2.1, -11, -5.6]);
   pisoArriba("pasillo", [-15, 11.2, -5.4, -3.4]);
   letreroDePuerta("Sala de informática", -8.0);
@@ -787,14 +843,13 @@ function construirInformatica() {
   filas.forEach(({ z, sentado }) => {
     bloque(-13.9, -3.0, 0.72 + A, 0.76 + A, z - 0.3, z + 0.3, M("#C9A56A"));
     [-13.7, -8.45, -3.2].forEach(x => bloque(x - 0.03, x + 0.03, A, 0.72 + A, z - 0.25, z + 0.25, M("#6d737b", { metalness: 0.5 })));
-    muroDeChoque(-13.95, -2.95, z - 0.32, z + 0.32);
-    for (let k = 0; k < 6; k++) puestos.push([-13.1 + k * 1.75, z, sentado]);
+    mueble(-13.95, -2.95, z - 0.32, z + 0.32, 1.15);
+    for (let k = 0; k < 6; k++) { const x = -13.1 + k * 1.75; puestos.push([x, z, sentado]); mueble(x - 0.22, x + 0.22, sentado - 0.2, sentado + 0.22, 0.9); }
   });
   instancias(new THREE.BoxGeometry(0.56, 0.36, 0.04), M("#22262c", { roughness: 0.4 }), puestos.map(([x, z]) => [x, 0.98, z - 0.12]));
   instancias(new THREE.PlaneGeometry(0.52, 0.32), new THREE.MeshStandardMaterial({ map: pantalla, emissive: "#ffffff", emissiveMap: pantalla, emissiveIntensity: 0.9 }), puestos.map(([x, z]) => [x, 0.98, z - 0.095]));
   instancias(new THREE.BoxGeometry(0.06, 0.2, 0.06), M("#22262c"), puestos.map(([x, z]) => [x, 0.84, z - 0.14]));
   instancias(new THREE.BoxGeometry(0.42, 0.02, 0.14), M("#3a3f47"), puestos.map(([x, z]) => [x, 0.77, z + 0.12]));
-  // sillas: Mati pasa entre ellas
   instancias(new THREE.BoxGeometry(0.44, 0.05, 0.42), M(AZUL_REY, { roughness: 0.6 }), puestos.map(([x, , s]) => [x, 0.46, s]));
   instancias(new THREE.BoxGeometry(0.44, 0.42, 0.04), M(AZUL_REY, { roughness: 0.6 }), puestos.map(([x, , s]) => [x, 0.7, s + 0.2]));
   instancias(new THREE.CylinderGeometry(0.03, 0.03, 0.44, 6), M("#6d737b", { metalness: 0.5 }), puestos.map(([x, , s]) => [x, 0.22, s]));
@@ -805,11 +860,11 @@ function construirInformatica() {
     ["#4A9B2E", "#1F8A8A", "#6B3FA0"].forEach((c, k) => { x.fillStyle = c; x.fillRect(170 + k * 250, 260, 190, 150); x.fillStyle = "#FFFFFF"; x.font = "800 60px 'Segoe UI', Arial"; x.fillText(["6°", "8°", "10°"][k], 265 + k * 250, 355); });
   });
   const p = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), conLuz(proyeccion, 0.18)); p.position.set(-14.86, Y0 + A + 1.75, -8.3); p.rotation.y = Math.PI / 2; escena.add(p);
-  bloque(-14.4, -13.5, A, A + 0.76, -6.9, -6.1, M("#8A6A44")); muroDeChoque(-14.45, -13.45, -6.95, -6.05);
+  bloque(-14.4, -13.5, A, A + 0.76, -6.9, -6.1, M("#8A6A44")); mueble(-14.45, -13.45, -6.95, -6.05, 0.76);
 }
 // El aula múltiple: sillas en arco frente a una pantalla, y los afiches de las expediciones de 6° en la pared
 function construirAulaMultiple() {
-  const { M, escena } = mundo, A = ALTO_PISO2;
+  const { escena } = mundo, A = ALTO_PISO2;
   pisoArriba("biblio", [-1.9, 9.9, -11, -5.6]);
   letreroDePuerta("Aula múltiple", 3.7);
   const sillas = [], centro = { x: 9.6, z: -8.3 };
@@ -821,6 +876,7 @@ function construirAulaMultiple() {
       sillas.push([x, z, Math.atan2(centro.x - x, centro.z - z)]);
     }
   });
+  sillas.forEach(([x, z]) => mueble(x - 0.2, x + 0.2, z - 0.2, z + 0.2, 0.9));
   instancias(new THREE.BoxGeometry(0.44, 0.05, 0.42), M("#D9533B", { roughness: 0.5 }), sillas.map(([x, z, ry]) => [x, 0.46, z, ry]));
   const respaldos = sillas.map(([x, z, ry]) => [x - Math.sin(ry) * 0.2, 0.7, z - Math.cos(ry) * 0.2, ry]);
   instancias(new THREE.BoxGeometry(0.44, 0.42, 0.04), M("#D9533B", { roughness: 0.5 }), respaldos);
@@ -844,7 +900,7 @@ function construirAulaMultiple() {
 
 // La biblioteca: estantes llenos de libros y dos mesas de lectura con forma de hexágono
 function construirBiblioteca() {
-  const { M, escena } = mundo, madera = M("#7A5230"), maderaClara = M("#A9804F");
+  const { escena } = mundo, madera = M("#7A5230"), maderaClara = M("#A9804F");
   const libros = [], colores = ["#B5532A", "#1F6B5A", "#C99A2E", "#1B3A6B", "#6B3FA0", "#D9701A", "#4A9B2E", "#8E3B46"];
   const estante = (x0, x1, z, haciaZ) => {
     bloque(x0, x1, 0, 2.2, z - 0.2, z + 0.2, madera);
@@ -852,7 +908,7 @@ function construirBiblioteca() {
       const y = 0.12 + k * 0.42; bloque(x0, x1, y, y + 0.03, z - 0.19, z + 0.21, maderaClara);
       for (let x = x0 + 0.06; x < x1 - 0.06;) { const ancho = 0.04 + Math.random() * 0.05, alto = 0.24 + Math.random() * 0.12; libros.push([x + ancho / 2, y + 0.03 + alto / 2, z + haciaZ * 0.08, ancho, alto]); x += ancho + 0.006; }
     }
-    muroDeChoque(x0, x1, z - 0.25, z + 0.25);
+    muro(x0, x1, z - 0.25, z + 0.25);
   };
   estante(-5.6, -3.4, -10.85, 1); estante(-3.1, -0.9, -10.85, 1); estante(-0.6, 1.6, -10.85, 1);
   const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 0.24), new THREE.MeshStandardMaterial({ roughness: 0.8 }), libros.length), o = new THREE.Object3D(), cc = new THREE.Color();
@@ -860,29 +916,30 @@ function construirBiblioteca() {
   im.castShadow = true; escena.add(im);
   [[-3.6, -8.1], [0.5, -8.1]].forEach(([x, z]) => {
     cilindro(0.95, 0.95, 0.06, 6, M("#C9A56A"), x, Y0 + 0.76, z); cilindro(0.08, 0.12, 0.74, 8, madera, x, Y0 + 0.37, z);
-    for (let k = 0; k < 6; k += 2) { const a = k * Math.PI / 3 + Math.PI / 6; cilindro(0.2, 0.2, 0.45, 6, M(AZUL_REY, { roughness: 0.6 }), x + Math.cos(a) * 1.3, Y0 + 0.225, z + Math.sin(a) * 1.3); }
-    circulos.push([x, z, 1.05]);
+    for (let k = 0; k < 6; k += 2) { const a = k * Math.PI / 3 + Math.PI / 6; const bx = x + Math.cos(a) * 1.3, bz = z + Math.sin(a) * 1.3; cilindro(0.2, 0.2, 0.45, 6, M(AZUL_REY, { roughness: 0.6 }), bx, Y0 + 0.225, bz); redondo([bx, bz, 0.2, 0.46]); }
+    redondo([x, z, 0.92, 0.8]);
   });
   // un libro abierto en la mesa
   bloque(-3.9, -3.3, 0.79, 0.81, -8.3, -7.9, M("#FBF6EA"));
 }
 // Los baños: baldosas cuadradas en piso y paredes, lavamanos y cubículos
 function construirBanos() {
-  const { M, escena } = mundo;
+  const { escena } = mundo;
   const cn = lienzo(256); PISOS.banos.pintar(cn.getContext("2d"), 256);
   const baldosa = new THREE.MeshStandardMaterial({ map: texturaDe(cn, [9, 3]), roughness: 0.35 });
   [[3.1, 6.42], [6.58, 9.9]].forEach(([a, b], k) => {
     bloque(a, b, 0, 1.8, -10.99, -10.96, baldosa);
-    bloque(a, b, 0.8, 0.88, -10.95, -10.45, M("#E8E8E2", { roughness: 0.3 })); muroDeChoque(a, b, -11, -10.4);
+    bloque(a, b, 0.8, 0.88, -10.95, -10.45, M("#E8E8E2", { roughness: 0.3 })); muro(a, b, -11, -10.4);
     [0.3, 0.7].forEach(f => { const x = a + (b - a) * f; bloque(x - 0.22, x + 0.22, 0.72, 0.8, -10.9, -10.55, M("#FFFFFF", { roughness: 0.2 })); bloque(x - 0.45, x + 0.45, 1.25, 1.85, -10.95, -10.93, M("#cfe2ea", { roughness: 0.05, metalness: 0.6 })); });
     // dos cubículos contra la división
     const lado = k ? b : a, s = k ? -1 : 1;
     for (let c = 0; c < 2; c++) {
       const z0 = -9.9 + c * 1.35;
-      bloque(lado + s * 0.02, lado + s * 1.2, 0.15, 1.95, z0 - 0.03, z0, M(k ? "#2E6FA8" : "#C77DAA", { roughness: 0.5 }));
-      bloque(lado + s * 1.17, lado + s * 1.2, 0.15, 1.95, z0, z0 + 1.3, M(k ? "#2E6FA8" : "#C77DAA", { roughness: 0.5 }));
+      bloque(Math.min(lado + s * 0.02, lado + s * 1.2), Math.max(lado + s * 0.02, lado + s * 1.2), 0.15, 1.95, z0 - 0.03, z0, M(k ? "#2E6FA8" : "#C77DAA", { roughness: 0.5 }));
+      bloque(Math.min(lado + s * 1.17, lado + s * 1.2), Math.max(lado + s * 1.17, lado + s * 1.2), 0.15, 1.95, z0, z0 + 1.3, M(k ? "#2E6FA8" : "#C77DAA", { roughness: 0.5 }));
     }
-    muroDeChoque(Math.min(lado, lado + s * 1.25), Math.max(lado, lado + s * 1.25), -9.95, -7.2);
+    bloque(Math.min(lado + s * 0.02, lado + s * 1.2), Math.max(lado + s * 0.02, lado + s * 1.2), 0.15, 1.95, -7.23, -7.2, M(k ? "#2E6FA8" : "#C77DAA", { roughness: 0.5 }));
+    muro(Math.min(lado, lado + s * 1.25), Math.max(lado, lado + s * 1.25), -9.95, -7.2);
   });
   const letrero = (texto, x) => { const t = texturaLetrero(256, 96, (c, w, h) => { c.fillStyle = "#FFFFFF"; c.fillRect(0, 0, w, h); c.fillStyle = NAVY; c.textAlign = "center"; c.textBaseline = "middle"; c.font = "700 52px 'Segoe UI', Arial"; c.fillText(texto, w / 2, h / 2 + 3); });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.23), conLuz(t, 0.3)); m.position.set(x, Y0 + 2.42, BLOQUE.fachada + 0.12); escena.add(m); };
@@ -890,7 +947,7 @@ function construirBanos() {
 }
 // El pasillo: cartelera, bancas y bebedero entre las puertas
 function construirPasillo() {
-  const { M, escena } = mundo, B = BLOQUE;
+  const { escena } = mundo, B = BLOQUE;
   const cartelera = texturaLetrero(512, 256, (x, w, h) => {
     x.fillStyle = "#B98A52"; x.fillRect(0, 0, w, h); moteado(x, w, h, 1500, 0.08, 0.1);
     [["#FFF59D", 30, 30, -0.06], ["#B3E5FC", 150, 50, 0.05], ["#FFCCBC", 290, 24, -0.03], ["#C8E6C9", 400, 60, 0.07], ["#FFFFFF", 80, 140, 0.04], ["#E1BEE7", 240, 130, -0.05], ["#FFF59D", 370, 150, 0.02]].forEach(([c, px, py, r]) => {
@@ -900,15 +957,15 @@ function construirPasillo() {
   bloque(-5.5, -3.6, 1.0, 2.0, B.fachada + 0.1, B.fachada + 0.16, M("#7A5230"));
   const c = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.9), conLuz(cartelera, 0.2)); c.position.set(-4.55, Y0 + 1.5, B.fachada + 0.17); escena.add(c);
   [[-12.6], [-4.2], [1.9]].forEach(([x]) => { bloque(x - 0.8, x + 0.8, 0.42, 0.47, B.fachada + 0.2, B.fachada + 0.6, M("#8A6A44")); [-0.65, 0.65].forEach(d => bloque(x + d - 0.05, x + d + 0.05, 0, 0.42, B.fachada + 0.25, B.fachada + 0.55, M("#6d737b", { metalness: 0.5 }))); });
-  muroDeChoque(-13.4, -11.8, B.fachada, B.fachada + 0.62); muroDeChoque(-5.0, -3.4, B.fachada, B.fachada + 0.62); muroDeChoque(1.1, 2.7, B.fachada, B.fachada + 0.62);
+  [-12.6, -4.2, 1.9].forEach(x => grada(x - 0.8, x + 0.8, B.fachada + 0.1, B.fachada + 0.62, 0.47)); mueble(-14.3, -13.8, B.fachada, B.fachada + 0.5, 0.95);
   bloque(-14.3, -13.8, 0, 0.95, B.fachada + 0.1, B.fachada + 0.5, M("#D9DDE0", { metalness: 0.5, roughness: 0.3 }));
 }
 
 /* la cafetería: cubierta sobre columnas, el mostrador y mesas redondas, la zona de las curvas */
 function construirCafeteria() {
-  const { M, escena } = mundo, x0 = -19.6, x1 = -12.4, z0 = -2.6, z1 = 5.8, alto = 3.1;
+  const { escena } = mundo, x0 = -19.6, x1 = -12.4, z0 = -2.6, z1 = 5.8, alto = 3.1;
   const tubo = M("#FBFBF8", { roughness: 0.5, metalness: 0.2 }), azul = M(AZUL_REY, { roughness: 0.65 });
-  [[x0, z0], [x1, z0], [x0, z1], [x1, z1], [x1, (z0 + z1) / 2], [x0, (z0 + z1) / 2]].forEach(([x, z]) => { cilindro(0.12, 0.12, alto, 10, tubo, x, Y0 + alto / 2, z); circulos.push([x, z, 0.2]); });
+  [[x0, z0], [x1, z0], [x0, z1], [x1, z1], [x1, (z0 + z1) / 2], [x0, (z0 + z1) / 2]].forEach(([x, z]) => { cilindro(0.12, 0.12, alto, 10, tubo, x, Y0 + alto / 2, z); redondo([x, z, 0.2]); });
   caja(x1 - x0 + 1.2, 0.1, z1 - z0 + 1.2, M("#DADFE2", { metalness: 0.5, roughness: 0.45 }), (x0 + x1) / 2, Y0 + alto + 0.25, (z0 + z1) / 2, { rz: -0.09 });
   bloque(x1 - 0.05, x1 + 0.08, alto - 0.35, alto + 0.25, z0 - 0.6, z1 + 0.6, azul);
   const nombre = texturaLetrero(1024, 128, (x, w, h) => { x.fillStyle = AZUL_REY; x.fillRect(0, 0, w, h); x.fillStyle = "#FFFFFF"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "800 84px 'Segoe UI', Arial"; x.fillText("CAFETERÍA", w / 2, h / 2 + 4); });
@@ -918,7 +975,8 @@ function construirCafeteria() {
   bloque(x0 + 1.05, x0 + 1.75, 0, 1.0, z0 + 1.0, z1 - 1.6, M("#D9701A", { roughness: 0.6 }));
   bloque(x0 + 1.0, x0 + 1.8, 1.0, 1.05, z0 + 0.95, z1 - 1.55, M("#E8E8E2"));
   bloque(x0 + 1.15, x0 + 1.65, 1.05, 1.45, z0 + 1.1, z1 - 1.75, new THREE.MeshStandardMaterial({ color: "#cfe8f5", transparent: true, opacity: 0.35, roughness: 0.05 }));
-  muroDeChoque(x0, x0 + 1.85, z0 + 0.9, z1 - 1.5);
+  muro(x0, x0 + 0.15, z0 + 0.3, z1 - 0.3); mueble(x0 + 1.0, x0 + 1.8, z0 + 0.95, z1 - 1.55, 1.45);
+  fisica.superficie((x, z) => enRect(x, z, [x0 - 0.6, x1 + 0.6, z0 - 0.6, z1 + 0.6]), Y0 + alto + 0.7, { bajo: Y0 + alto - 0.1 });
   const menu = texturaLetrero(512, 320, (x, w, h) => { x.fillStyle = "#24343a"; x.fillRect(0, 0, w, h); x.fillStyle = "#FFF3C4"; x.font = "700 46px Georgia"; x.textAlign = "center"; x.fillText("Menú", w / 2, 60);
     x.font = "500 30px 'Segoe UI', Arial"; x.textAlign = "left"; ["Arepa de huevo", "Empanada", "Jugo de corozo", "Bollo limpio", "Avena fría"].forEach((l, k) => x.fillText(l, 50, 120 + k * 42)); });
   const pm = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.12), conLuz(menu, 0.3)); pm.position.set(x0 + 0.16, Y0 + 1.95, (z0 + z1) / 2 - 0.4); pm.rotation.y = Math.PI / 2; escena.add(pm);
@@ -927,18 +985,18 @@ function construirCafeteria() {
     cilindro(0.55, 0.55, 0.05, 28, M("#F4F3EE"), x, Y0 + 0.75, z); cilindro(0.06, 0.06, 0.72, 8, M("#6d737b", { metalness: 0.5 }), x, Y0 + 0.37, z);
     cilindro(0.3, 0.34, 0.04, 20, M("#6d737b", { metalness: 0.5 }), x, Y0 + 0.02, z);
     for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; cilindro(0.19, 0.19, 0.05, 20, M("#D9533B", { roughness: 0.5 }), x + Math.cos(a) * 0.85, Y0 + 0.46, z + Math.sin(a) * 0.85); cilindro(0.03, 0.03, 0.44, 6, M("#6d737b", { metalness: 0.5 }), x + Math.cos(a) * 0.85, Y0 + 0.22, z + Math.sin(a) * 0.85); }
-    circulos.push([x, z, 0.75]);
+    redondo([x, z, 0.52, 0.78]); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; redondo([x + Math.cos(a) * 0.85, z + Math.sin(a) * 0.85, 0.19, 0.5]); }
   });
 }
 
 /* la cancha: el coliseo con sus cerchas blancas, la cubierta y los paneles solares */
 function construirCancha() {
-  const { M, escena, malla } = mundo, C = CANCHA, tubo = M("#FBFBF8", { roughness: 0.5, metalness: 0.2 }), azulHondo = M("#16318C", { roughness: 0.6 });
+  const { escena, malla } = mundo, C = CANCHA, tubo = M("#FBFBF8", { roughness: 0.5, metalness: 0.2 }), azulHondo = M("#16318C", { roughness: 0.6 });
   const zc = (C.z0 + C.z1) / 2, cerchas = [C.x0, (2 * C.x0 + C.x1) / 3, (C.x0 + 2 * C.x1) / 3, C.x1];
   cerchas.forEach(x => {
     [C.z0, C.z1].forEach(z => {
       cilindro(0.11, 0.11, C.alero, 10, tubo, x, Y0 + C.alero / 2, z);
-      bloque(x - 0.25, x + 0.25, 0, 0.4, z - 0.25, z + 0.25, azulHondo); circulos.push([x, z, 0.3]);
+      bloque(x - 0.25, x + 0.25, 0, 0.4, z - 0.25, z + 0.25, azulHondo); redondo([x, z, 0.3]);
       vara(V(x, 3.4, z), V(x, C.alero + 0.2, z + Math.sign(zc - z) * 1.4), 0.06, tubo);
       vara(V(x, C.alero, z), V(x, C.cumbre, zc), 0.08, tubo);
     });
@@ -961,53 +1019,83 @@ function construirCancha() {
   [[C.x0 + 0.55, 1], [C.x1 - 0.55, -1]].forEach(([x, s]) => {
     vara(V(x, 0, zc - 1.5), V(x, 2.0, zc - 1.5), 0.05, tubo); vara(V(x, 0, zc + 1.5), V(x, 2.0, zc + 1.5), 0.05, tubo); vara(V(x, 2.0, zc - 1.5), V(x, 2.0, zc + 1.5), 0.05, tubo);
     vara(V(x, 2.0, zc - 1.5), V(x - s * 0.8, 0, zc - 1.5), 0.03, tubo); vara(V(x, 2.0, zc + 1.5), V(x - s * 0.8, 0, zc + 1.5), 0.03, tubo);
-    circulos.push([x, zc - 1.5, 0.12], [x, zc + 1.5, 0.12]);
+    redondo([x, zc - 1.5, 0.12], [x, zc + 1.5, 0.12]);
   });
   vara(V((C.x0 + C.x1) / 2, 0, C.z0 + 0.15), V((C.x0 + C.x1) / 2, 3.2, C.z0 + 0.15), 0.06, tubo);
   bloque((C.x0 + C.x1) / 2 - 0.9, (C.x0 + C.x1) / 2 + 0.9, 2.9, 3.95, C.z0 + 0.2, C.z0 + 0.26, M("#F4F4F0", { roughness: 0.4 }));
   const aro = malla(new THREE.TorusGeometry(0.23, 0.02, 6, 18), M("#E8641E"), (C.x0 + C.x1) / 2, Y0 + 3.05, C.z0 + 0.55, escena); aro.rotation.x = Math.PI / 2;
-  circulos.push([(C.x0 + C.x1) / 2, C.z0 + 0.15, 0.15]);
+  redondo([(C.x0 + C.x1) / 2, C.z0 + 0.15, 0.15]);
   // el nombre del colegio en la viga del frente, mirando hacia la portada
   const nombre = texturaLetrero(1024, 160, (x, w, h) => { x.fillStyle = AZUL_REY; x.fillRect(0, 0, w, h); x.fillStyle = "#FFFFFF"; x.font = "800 92px 'Segoe UI', Arial"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("I. E. JUAN XXIII", w / 2, h / 2 + 4); });
   const n = new THREE.Mesh(new THREE.PlaneGeometry(5.0, 0.78), conLuz(nombre, 0.3)); n.position.set((C.x0 + C.x1) / 2, Y0 + C.alero - 0.15, C.z1 + 0.14); escena.add(n);
   // gradería de dos peldaños a lo largo del lado de atrás
   bloque(C.x0 + 1.5, C.x1 - 1.5, 0, 0.4, C.z0 - 0.95, C.z0 - 0.35, M("#D8D2C4")); bloque(C.x0 + 1.5, C.x1 - 1.5, 0, 0.8, C.z0 - 1.5, C.z0 - 0.95, M("#D8D2C4"));
-  muroDeChoque(C.x0 + 1.5, C.x1 - 1.5, C.z0 - 1.55, C.z0 - 0.3);
+  grada(C.x0 + 1.5, C.x1 - 1.5, C.z0 - 0.95, C.z0 - 0.35, 0.4); grada(C.x0 + 1.5, C.x1 - 1.5, C.z0 - 1.5, C.z0 - 0.95, 0.8);
+  fisica.superficie((x, z) => enRect(x, z, [C.x0 - 0.5, C.x1 + 0.5, C.z0 - 0.6, C.z1 + 0.6]), Y0 + C.cumbre + 0.4, { bajo: Y0 + C.alero - 0.1 });
 }
 
 /* el patio central: la ceiba en su jardinera redonda */
 function construirPatio() {
-  const { M, escena, malla } = mundo, { x, z } = PATIO_CEIBA;
+  const { escena, malla } = mundo, { x, z } = PATIO_CEIBA;
   const anillo = malla(new THREE.CylinderGeometry(1.8, 1.8, 0.5, 40, 1, true), M("#F4F3EE", { side: THREE.DoubleSide }), x, Y0 + 0.25, z, escena);
   malla(new THREE.TorusGeometry(1.8, 0.1, 8, 48), M(AZUL_REY, { roughness: 0.6 }), x, Y0 + 0.5, z, escena).rotation.x = Math.PI / 2;
   malla(new THREE.CircleGeometry(1.75, 40), M("#5b4a36"), x, Y0 + 0.42, z, escena).rotation.x = -Math.PI / 2;
-  malla(new THREE.CylinderGeometry(0.32, 0.5, 4.2, 12), M("#7C6A56"), x, Y0 + 2.4, z, escena);
-  const copa = new THREE.MeshStandardMaterial({ color: "#5F8A3C", map: mundo.texHojas, bumpMap: mundo.texHojas, bumpScale: 1.4, roughness: 0.85 });
-  [[0, 5.2, 0, 2.6], [1.5, 4.7, 0.6, 1.8], [-1.4, 4.8, -0.5, 1.9], [0.3, 4.6, -1.5, 1.7]].forEach(([dx, y, dz, r]) => { const s = malla(new THREE.SphereGeometry(r, 16, 12), copa, x + dx, Y0 + y, z + dz, escena); s.scale.y = 0.62; });
-  circulos.push([x, z, 1.95]);
+  plantarArbol(mundo, escena, "ceiba", { x, y: Y0 + 0.42, z, s: 0.42 });
+  fisica.superficie((u, v) => Math.hypot(u - x, v - z) < 1.86, Y0 + 0.5); fisica.circulo(x, z, 0.5);
   anillo.castShadow = true;
   // bancas en curva alrededor de la jardinera
-  for (let k = 0; k < 3; k++) { const a = 0.5 + k * 2.1; caja(1.3, 0.06, 0.4, M("#8A6A44"), x + Math.cos(a) * 2.6, Y0 + 0.45, z + Math.sin(a) * 2.6, { ry: -a + Math.PI / 2 }); circulos.push([x + Math.cos(a) * 2.6, z + Math.sin(a) * 2.6, 0.45]); }
+  for (let k = 0; k < 3; k++) { const a = 0.5 + k * 2.1; const bx = x + Math.cos(a) * 2.6, bz = z + Math.sin(a) * 2.6, giro = -a + Math.PI / 2, co = Math.cos(giro), se = Math.sin(giro);
+    caja(1.3, 0.06, 0.4, M("#8A6A44"), bx, Y0 + 0.45, bz, { ry: giro }); for (const l of [-0.5, 0.5]) caja(0.08, 0.42, 0.34, M("#6d737b", { metalness: 0.5 }), bx + co * l, Y0 + 0.21, bz - se * l, { ry: giro });
+    fisica.superficie((u, v) => { const dx = u - bx, dz = v - bz; return Math.abs(dx * co - dz * se) < 0.65 && Math.abs(dx * se + dz * co) < 0.22; }, Y0 + 0.48); }
+  // piedras y matas en la jardinera, todas distintas
+  const azar = azarFijo(17), piedras = []; for (let k = 0; k < 11; k++) { const a = k / 11 * TAU + azar() * 0.3, r = 1.25 + azar() * 0.3, e = 0.1 + azar() * 0.12; piedras.push({ x: x + Math.cos(a) * r, y: Y0 + 0.44, z: z + Math.sin(a) * r, giro: azar() * 6, s: [e, e * 0.8, e], tono: variar("#A39786", azar, 0.12) }); } ponerPiedras(escena, piedras)
 }
 
 /* el plano del patio, junto a la entrada: una cartelera azul con el mapa de color */
 function construirPlano() {
-  const { M, escena, malla } = mundo, P = PLANO_3D;
+  const { escena, malla } = mundo, P = PLANO_3D;
   const g = new THREE.Group(); g.position.set(P.x, Y0, P.z); g.rotation.y = P.giro; escena.add(g);
   const azul = M(AZUL_REY, { roughness: 0.6 });
   [-1, 1].forEach(s => malla(new THREE.BoxGeometry(0.12, P.centro + P.alto / 2 + 0.2, 0.12), azul, s * (P.ancho / 2 + 0.06), (P.centro + P.alto / 2 + 0.2) / 2, 0, g));
   texPlano = new THREE.CanvasTexture(lienzoPlano); texPlano.colorSpace = THREE.SRGBColorSpace; texPlano.anisotropy = 8;
   malla(new THREE.BoxGeometry(P.ancho + 0.1, P.alto + 0.1, 0.06), azul, 0, P.centro, -0.02, g);
-  const cara = malla(new THREE.PlaneGeometry(P.ancho, P.alto), new THREE.MeshStandardMaterial({ map: texPlano, roughness: 0.8, emissive: "#ffffff", emissiveMap: texPlano, emissiveIntensity: 0.38 }), 0, P.centro, 0.015, g);
+  const cara = caraPlano = malla(new THREE.PlaneGeometry(P.ancho, P.alto), new THREE.MeshStandardMaterial({ map: texPlano, color: "#8c8c8c", roughness: 1, emissive: "#ffffff", emissiveMap: texPlano, emissiveIntensity: 0.4 }), 0, P.centro, 0.015, g);
   cara.castShadow = false;
   malla(new THREE.BoxGeometry(P.ancho + 0.5, 0.06, 0.5), azul, 0, P.centro + P.alto / 2 + 0.2, 0.12, g).rotation.x = 0.15;
-  const n = new THREE.Vector3(Math.sin(P.giro), 0, Math.cos(P.giro)), t = new THREE.Vector3(Math.cos(P.giro), 0, -Math.sin(P.giro));
-  for (let k = -2; k <= 2; k++) circulos.push([P.x + t.x * k * 0.65, P.z + t.z * k * 0.65, 0.22]);
+  const n = new THREE.Vector3(Math.sin(P.giro), 0, Math.cos(P.giro));
+  fisica.caja(P.x, P.z, P.ancho + 0.3, 0.3, P.giro);
   return { normal: n };
 }
 
+// materas con plantas en el corredor y la entrada: una sola malla para todas, cada hoja con su giro, su largo y su verde
+function ponerMateras() {
+  const azar = azarFijo(29), materas = [], hojas = [], flores = [];
+  [[-13.4, -2.75], [-10.3, -2.75], [-6.0, -2.75], [0.9, -2.75], [3.4, -2.75], [9.3, -2.75], [-3.4, 7.9], [4.3, 8.0], [-10.9, 6.4], [9.9, 6.9]].forEach(([x, z]) => {
+    const e = 0.85 + azar() * 0.35, n = 9 + Math.floor(azar() * 5), florece = azar() < 0.5, verde = azar() < 0.4 ? "#7FA84A" : "#4E8A3C";
+    materas.push({ x, y: Y0 + 0.21 * e, z, giro: azar() * 6, s: e, tono: variar("#B5603A", azar, 0.14) }); fisica.circulo(x, z, 0.24 * e, [Y0 - 1, Y0 + 0.9 * e]);
+    for (let k = 0; k < n; k++) hojas.push({ x, y: Y0 + 0.4 * e, z, giro: k / n * TAU + azar() * 0.5, inclina: 0.25 + azar() * 0.6, s: [0.8 + azar() * 0.5, (0.7 + azar() * 0.6) * e, 1], tono: variar(verde, azar, 0.16) });
+    if (florece) for (let k = 0; k < 4; k++) { const a = azar() * TAU; flores.push({ x: x + Math.cos(a) * 0.16, y: Y0 + (0.78 + azar() * 0.2) * e, z: z + Math.sin(a) * 0.16, s: 0.7 + azar() * 0.6, tono: variar(["#E8557A", "#F2C230", "#D9701A"][Math.floor(azar() * 3)], azar, 0.1) }); }
+  });
+  const hoja = new THREE.PlaneGeometry(0.13, 0.62, 2, 5), p = hoja.attributes.position;
+  for (let i = 0; i < p.count; i++) { const u = (p.getY(i) + 0.31) / 0.62; p.setXYZ(i, p.getX(i) * (0.35 + Math.sin(Math.min(1, u * 1.08) * Math.PI) * 0.9), u * 0.62 * (1 - u * 0.12), u * u * 0.2 + Math.abs(p.getX(i)) * 0.25); } hoja.computeVertexNormals();
+  repetir(mundo.escena, new THREE.CylinderGeometry(0.27, 0.19, 0.42, 18), materia("piedra", "#ffffff", { metros: true, fuerza: 0.5 }), materas);
+  repetir(mundo.escena, hoja, new THREE.MeshStandardMaterial({ color: "#ffffff", side: THREE.DoubleSide, roughness: 0.6 }), hojas);
+  repetir(mundo.escena, new THREE.IcosahedronGeometry(0.045, 1), new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.7 }), flores, { sombra: false });
+}
+function construirSuelos() {
+  fisica = crearFisica({ limites: { xMin: -60, xMax: 60, zMin: -40, zMax: 60 }, permitido: (x, z) => z > mundo.rioLocal(x) + 7.5, terreno: (x, z) => mundo.alturaLocal(x, z) });   // se puede llegar a la playa, pero no meterse al río
+  troncos.forEach(t => fisica.circulo(...t));
+  fisica.superficie(enLote, Y0); fisica.superficie((x, z) => x > LOTE.x0 && x < LOTE.x1 && z >= ANDEN.z0 && z < ANDEN.z1, ANDEN.alto);
+  fisica.superficie((x, z) => alturaEscalera(x, z) !== null, alturaEscalera);
+  // la losa del segundo piso y la cubierta: por debajo se camina, y la cámara no las atraviesa
+  fisica.superficie(enSegundoPiso, Y0 + ALTO_PISO2, { bajo: Y0 + BLOQUE.piso });
+  fisica.superficie((x, z) => enRect(x, z, [BLOQUE.x0, BLOQUE.x1, BLOQUE.atras, BLOQUE.fachada]), Y0 + 2 * BLOQUE.piso + 0.8, { bajo: Y0 + 2 * BLOQUE.piso + BLOQUE.losa });
+  // la entrada: escalinata a un lado y rampa al otro
+  for (const [tipo, x, pendiente] of [["escalera", -0.88, 0.5], ["rampa", 0.88, 0.24]]) { const arriba = [x, Y0, LOTE.z1]; crearAcceso(mundo, fisica, { tipo, abajo: pieEnTerreno(mundo, arriba, [0, 1], pendiente, 1.0), arriba, ancho: 1.5, barandas: tipo === "rampa" }); }
+}
+
 function construirEstacion() {
-  construirLote(); construirPortada(); construirBloque(); construirCafeteria(); construirCancha(); construirPatio();
+  construirSuelos(); construirLote(); construirPortada(); construirBloque(); construirCafeteria(); construirCancha(); construirPatio();
   const plano = construirPlano();
   // las placas de las zonas, a la vista de quien llega a cada una
   placaDeZona("Entrada principal", 2.9, 1.9, 7.9, 0, { poste: true });
@@ -1018,12 +1106,14 @@ function construirEstacion() {
   placaDeZona("Biblioteca", -1.5, 2.72, BLOQUE.fachada + 0.13, 0);
   placaDeZona("Salón de clase", -8.0, 2.72, BLOQUE.fachada + 0.13, 0);
   placaDeZona("Pasillo", -10.8, 2.62, (BLOQUE.fachada + BLOQUE.columnas) / 2, 0);
-  juntarLotes();
+  juntarLotes(); ponerMateras();
+  colgarBanderines(mundo, mundo.escena, [[[-5.625, Y0 + 4.35, BLOQUE.columnas], [-2.2, Y0 + 3.4, 9.0], 22], [[7.0, Y0 + 4.35, BLOQUE.columnas], [2.2, Y0 + 3.4, 9.0], 20]], ["#FFFFFF", AZUL_REY, "#F2C230", "#4A9B2E"]);
   portal = crearPortal(mundo, { x: PORTAL.x, z: PORTAL.z, giro: Math.atan2(-PORTAL.x, -PORTAL.z), color: "#8BD46A" });
-  totemDeParada(mundo, { x: -3.6, z: 17.2, giro: 0.35, grado: "6°", parada: 1, nombre: ["Operación", "Colegio Oculto"], lema: ["Forma y emoción"],
+  fisica.circulo(PORTAL.x, PORTAL.z, 0.8); fisica.caja(-3.8, 18.2, 1.15, 0.45, 0.35);
+  totemDeParada(mundo, { x: -3.8, z: 18.2, giro: 0.35, grado: "6°", parada: 1, nombre: ["Operación", "Colegio Oculto"], lema: ["Forma y emoción"],
     frase: ["Vota en cada", "zona del", "colegio"], acento: "#8BD46A", hondo: "#2F6E1C" });
   rincon = crearRincon(mundo, OPCIONES_RINCON);
-  LUGARES.push(...rincon.lugares);
+  LUGARES.push(...rincon.lugares); rincon.circulos.forEach(c => fisica.circulo(...c)); fisica.superficie((x, z) => rincon.piso(x, z) !== null, (x, z) => rincon.piso(x, z));
   // Mati, el mismo del mapa en 3D: es el estudiante
   guias = personajes(mundo);
   R_MATI = guias.crearPersonaje("mati"); R_MATI.raiz.visible = false;
@@ -1059,53 +1149,62 @@ const OPCIONES_RINCON = {
 
 /* ---------- las vistas de la estación ---------- */
 let vista = "llegada";
+const PANEL_DE = { voto: "panelVoto", plano: "panelPlano", votos: "hojaRegistro", registro: "registro", guia: "panelGuia" };
 function mostrarPanel(nueva) {
   vista = nueva;
-  $("planoPantalla").hidden = true;
   if (recorrido && nueva !== "recorrido") recorrido.desactivar();
-  if (R_MATI && nueva !== "recorrido") R_MATI.raiz.visible = false;
-  $("panelVoto").hidden = nueva !== "voto";
-  $("panelPlano").hidden = nueva !== "plano";
+  if (R_MATI) R_MATI.raiz.visible = nueva === "recorrido" || nueva === "voto" && !desdePlano;
+  $("panelVoto").hidden = nueva !== "voto"; $("panelPlano").hidden = nueva !== "plano"; $("hojaRegistro").hidden = nueva !== "votos";
   $("panelRecorrido").hidden = nueva !== "recorrido";
   if (rincon) rincon.mostrar(nueva);
-  cerrarHojas();
+  latir();
+  if (paneles) paneles.mostrar(PANEL_DE[nueva]);
+  if (usarLigera) requestAnimationFrame(ponerPlanoEnPantalla);
 }
-// el plano se ve de frente, entero en el espacio que deja libre el panel de la lupa
+// encuadra algo de tamaño [ancho, alto] visto desde "direccion". El lienzo ya mide solo el espacio libre: 3d/paneles.js
+function encuadrar(centro, [ancho, alto], direccion, ms = 900, cabe = null) {
+  const tanMedio = Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)), d = direccion.clone().normalize();
+  let distancia = Math.max(1.2, alto / (2 * tanMedio), ancho / (2 * tanMedio * mundo.camara.aspect)); if (cabe) distancia = cabe(centro, d, distancia);
+  return mundo.viajar(centro.clone().addScaledVector(d, distancia), centro, ms);
+}
 let normalPlano = null;
-const DISTANCIA_MAX_PLANO = 5;
-function encuadrarPlano(ms = 900) {
-  const P = PLANO_3D, centro = new THREE.Vector3(P.x, Y0 + P.centro, P.z);
-  const libre = 1 - Math.min(0.66, ($("panelPlano").getBoundingClientRect().height + 20) / innerHeight);
-  const arriba = Math.min(0.12, (document.querySelector(".hud").getBoundingClientRect().bottom + 6) / innerHeight);
-  const visible = Math.max(0.2, libre - arriba);
-  const tanMedio = Math.tan(THREE.MathUtils.degToRad(mundo.camara.fov / 2)), aspecto = innerWidth / innerHeight;
-  // con tope: más lejos quedaría detrás de la reja; en el celular el plano se ve además plano en la pantalla
-  const distancia = Math.min(DISTANCIA_MAX_PLANO, Math.max(1.6, (P.alto + 0.25) / (visible * 2 * tanMedio), (P.ancho + 0.3) / (2 * tanMedio * aspecto)));
-  const ojo = centro.clone().addScaledVector(normalPlano, distancia);
-  // la mirada baja lo justo para que el plano quede en el medio de la franja libre
-  const correrVista = distancia * tanMedio * (1 - libre - arriba);
-  return mundo.viajar(ojo, centro.clone().setY(centro.y - correrVista), ms);
+const encuadrarPlano = ms => encuadrar(new THREE.Vector3(PLANO_3D.x, Y0 + PLANO_3D.centro, PLANO_3D.z), [PLANO_3D.ancho + 0.3, PLANO_3D.alto + 0.3], normalPlano, ms);
+// al votar se ve a Mati de pie en su zona, desde arriba: el piso que se va a pintar ocupa casi toda la imagen
+function encuadrarVoto(ms) {
+  if (desdePlano) return encuadrarPlano(ms);
+  // se mira desde donde haya más espacio, empezando por detrás de él
+  const centro = new THREE.Vector3(ultimaPos.x, ultimaPos.y + 0.75, ultimaPos.z), yaw = recorrido.rumboVista; let mejor = null, lejos = 0;
+  for (const g of [0, 0.7, -0.7, 1.4, -1.4, 2.4, -2.4, 3.1]) { const d = new THREE.Vector3(Math.sin(yaw + g), 0.7, Math.cos(yaw + g)).normalize(), l = fisica.alcance(centro, d, 5); if (l > lejos + 0.4) { mejor = d; lejos = l; } if (lejos > 4.5) break; }
+  return encuadrar(centro, [3.2, 2.5], mejor, ms, (c, d, l) => Math.min(l, lejos));
 }
-// la copia del plano ocupa el espacio libre entre la barra de arriba y el panel de la lupa
+const ENCUADRES = { plano: encuadrarPlano, votos: encuadrarPlano, voto: encuadrarVoto };
+function reencuadrar(ms) {
+  if (usarLigera) { ponerPlanoEnPantalla(); return; }
+  if (!mundo || vista === "recorrido") return;   // caminando, la cámara va detrás de Mati y se acomoda sola
+  if (ENCUADRES[vista]) ENCUADRES[vista](ms); else if (rincon) rincon.reencuadrar(vista, ms);
+}
+// en la versión dibujada, el plano llena el espacio que dejan la barra de arriba y el panel
 function ponerPlanoEnPantalla() {
-  const c = $("planoPantalla"), arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 10;
-  const libre = innerHeight - arriba - $("panelPlano").getBoundingClientRect().height - 32;
-  c.style.top = arriba + "px"; c.style.width = Math.max(200, Math.min(innerWidth - 24, libre * 1024 / 660, 900)) + "px";
-  c.hidden = false;
+  if (!usarLigera) return;
+  const c = $("planoPantalla"), arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 8, panel = $(PANEL_DE[vista] || "panelRecorrido").getBoundingClientRect(), alLado = panel.width && panel.width < innerWidth - 40 && panel.left > 40;
+  const ancho = (alLado ? panel.left : innerWidth) - 24, alto = (alLado ? innerHeight : panel.top) - arriba - 12, w = Math.max(150, Math.min(ancho, alto * 1024 / 660, 900));
+  c.style.width = w + "px"; c.style.left = (ancho + 24) / 2 + "px"; c.style.top = arriba + Math.max(0, (alto - w * 660 / 1024) / 2) + "px"; c.hidden = vista === "cruce";
 }
-const enPantallaAngosta = () => innerWidth < innerHeight * 1.15;
 async function irAPlano() {
   mostrarPanel("plano"); pintarTodo();
-  if (usarLigera || enPantallaAngosta()) ponerPlanoEnPantalla();
-  if (usarLigera) { $("ligera").hidden = false; return; }
-  mundo.soltarEncuadre();
-  await encuadrarPlano();
+  if (usarLigera) return;
+  mundo.soltarEncuadre(); mundo.camara.clearViewOffset();
+  await encuadrarPlano(700);
 }
-addEventListener("resize", () => {
-  if (vista !== "plano") return;
-  if (usarLigera || enPantallaAngosta()) ponerPlanoEnPantalla(); else $("planoPantalla").hidden = true;
-  if (mundo) encuadrarPlano(0);
-});
+// el plano 3D también se toca: qué zona quedó bajo el dedo. null: el toque no cayó en el plano
+const rayo = new THREE.Raycaster(), punto = new THREE.Vector2();
+function toqueEnPlano(e) {
+  if (vista !== "plano" || !mundo) return null;
+  const r = $("mundo").getBoundingClientRect(); punto.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); rayo.setFromCamera(punto, mundo.camara);
+  const q = rayo.intersectObject(caraPlano, false)[0]; return q ? { zona: zonaEnPlano(q.uv.x * PLANO.ancho, (1 - q.uv.y) * PLANO.alto) } : null;
+}
+{ let desde = null; $("mundo").addEventListener("pointerdown", e => { desde = [e.clientX, e.clientY]; });
+  $("mundo").addEventListener("pointerup", e => { const q = desde && Math.hypot(e.clientX - desde[0], e.clientY - desde[1]) < 10 && toqueEnPlano(e); if (q && q.zona) abrirVoto(q.zona, true); }); }
 
 /* ---------- mundo libre: el estudiante camina como Mati ---------- */
 const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
@@ -1113,7 +1212,7 @@ const PASO_EXTRA_TERCERA = 1.8;   // la cámara va 3,4 m detrás de Mati
 const PISTA_CAMINAR = (ES_TACTIL
   ? "Eres Mati. Mueve la palanca para caminar y arrastra la pantalla para mirar."
   : "Eres Mati. Camina con W, A, S, D o las flechas y mueve el ratón para mirar; con E votas donde estás.")
-  + " Recorre el colegio con tu equipo: en cada zona fíjate qué figura predomina y cómo se sienten ahí, y vota. El plano del patio, junto a la entrada, se pinta con los votos de todo el curso.";
+  + " En cada zona del colegio fíjate qué figura predomina y cómo se siente tu equipo, y vota. El plano del patio se pinta con esos votos.";
 // lo que hay cerca decide el botón principal, como los portales del mapa
 let cerca = null;
 const LUGARES = [
@@ -1133,7 +1232,7 @@ function actualizarCerca(x, z, forzar = false) {
   cerca = nuevo;
   $("btnAccion").textContent = cerca ? textoDe(cerca) + (ES_TACTIL ? "" : " (E)") : "Ir al plano";
 }
-$("btnAccion").onclick = () => { $("globo").hidden = true; if (cerca) cerca.accion(); else irAPlano(); };
+botonConDosDedos($("btnAccion"), () => { $("globo").hidden = true; if (cerca) cerca.accion(); else irAPlano(); });
 addEventListener("keydown", e => {
   if (e.code !== "KeyE" || !recorrido || !recorrido.activo || !cerca || e.target.closest("input, textarea")) return;
   e.preventDefault(); $("globo").hidden = true; cerca.accion();
@@ -1149,30 +1248,29 @@ function moverMati({ x, y, z, rumbo, vel, tercera, dt }) {
   R_MATI.raiz.rotation.y += giro * Math.min(1, dt * 9);
   guias.animarPersonaje(R_MATI, mundo.reloj.t, dt, vel);
 }
-$("btnVista").onclick = () => {
+botonConDosDedos($("btnVista"), () => {
   const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras);
   $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con mis ojos" : "Ver a Mati";
   $("btnVista").blur();   // el foco vuelve a la escena: se sigue caminando sin tocar otra parte
-};
+});
 $("btnSalto").hidden = !ES_TACTIL;
-$("btnSalto").onclick = () => recorrido.saltar();
+botonConDosDedos($("btnSalto"), () => recorrido.saltar(), { alBajar: true });
 async function irARecorrido(inicio) {
   if (!recorrido) return;
   mostrarPanel("recorrido");
   cerca = undefined; actualizarCerca(inicio ? inicio.x : ultimaPos.x, inicio ? inicio.z : ultimaPos.z, true);
   // desde una vista de cámara (el plano), se vuelve a quedar de pie frente a ella
-  if (!inicio && recorrido) inicio = { ...ultimaPos, yaw: ultimaYaw(), ms: 600 };
+  if (!inicio) inicio = { ...ultimaPos, yaw: recorrido.rumboVista, ms: 600 };
   await recorrido.activar(inicio);
 }
-function ultimaYaw() {
-  const d = new THREE.Vector3(); mundo.camara.getWorldDirection(d); return Math.atan2(-d.x, -d.z);
-}
-document.querySelectorAll("[data-recorrer]").forEach(b => b.onclick = () => {
+// cerrar un tablero, por la X o tocando por fuera: Mati queda de pie donde estaba, o frente al plano
+function cerrarTablero() {
   $("globo").hidden = true;
-  if (usarLigera) return;
+  if (usarLigera) { mostrarPanel("recorrido"); return; }
+  if (vista === "voto" && !desdePlano) { irARecorrido(); return; }
   const P = PLANO_3D, x = P.x + Math.sin(P.giro) * 2.2, z = P.z + Math.cos(P.giro) * 2.2;
-  irARecorrido({ x, z, yaw: rumboHacia(P.x - x, P.z - z) + Math.PI, ms: 700 });
-});
+  irARecorrido({ x, y: Y0, z, yaw: rumboHacia(P.x - x, P.z - z), ms: 700 });
+}
 
 /* ---------- el portal del juego, el atril y el cruce de portales (3d/rincon.js) ---------- */
 const cruzarPortal = (destino, opciones = {}) => cruce.cruzar(destino, { puerta: portal, ...opciones });
@@ -1181,42 +1279,43 @@ document.querySelector(".hud .volver").addEventListener("click", e => { e.preven
 /* ---------- arranque ---------- */
 votos = leerVotos();
 const habiaVotos = votos.length > 0;
-const antesDeCruzar = () => { $("globo").hidden = true; cerrarHojas(); mostrarPanel("cruce"); if (recorrido) recorrido.desactivar(); };
+etapasVoto = porEtapas("panelVoto", [{ nombre: "1. La figura", ver: ["#campoZona", "#campoFigura", "#campoLados"] }, { nombre: "2. La emoción", ver: ["#campoEmo"] }], { alCambiar: () => { revisarVoto(); if (paneles) paneles.medir(); } });
+function armarPaneles() {
+  paneles = crearPaneles({
+    tabla: { panelVoto: { titulo: "Vota en esta zona", cerrar: cerrarTablero }, panelPlano: { titulo: "Mapa del curso", cerrar: cerrarTablero }, hojaRegistro: { titulo: "Registro de votos", cerrar: cerrarTablero },
+      registro: { titulo: "Portal del juego", cerrar: () => $("regSeguir").click() }, panelGuia: { titulo: "La guía", cerrar: () => $("guiaSeguir").click() } },
+    lienzo: $("mundo"), mundo: () => mundo, esTrabajo: e => !!toqueEnPlano(e), alMedir: reencuadrar,
+    abrir: id => { const cual = Object.keys(PANEL_DE).find(k => PANEL_DE[k] === id); if (cual === "registro") rincon.abrirRegistro(); else if (cual === "guia") rincon.abrirGuia(); else if (cual === "votos") irARegistro(); else irAPlano(); }
+  });
+}
+const antesDeCruzar = () => { $("globo").hidden = true; mostrarPanel("cruce"); if (recorrido) recorrido.desactivar(); };
 if (usarLigera) {
   rincon = crearRincon(null, OPCIONES_RINCON);
   cruce = crearCruce({ mundo: null, antes: antesDeCruzar });
   $("mundo").hidden = true;
-  // en la vista ligera no hay colegio que caminar: la zona se elige con botones
-  document.querySelectorAll("[data-recorrer]").forEach(b => { b.hidden = true; });
-  $("btnVotarLigera").hidden = false; $("btnVotarLigera").onclick = () => abrirVoto(null);
-  $("btnCancelarVoto").textContent = "Volver al plano";
+  // en la versión dibujada no hay colegio que caminar: la zona se elige con botones o en el plano
+  document.querySelectorAll("#btnVista,#btnSalto,#btnAccion").forEach(b => { b.hidden = true; }); $("lugaresDibujo").hidden = false; $("panelRecorrido").classList.add("dibujo"); $("ligera").hidden = false;
+  $("btnVotarLigera").hidden = false; for (const id of ["btnVotarLigera", "dibujoVotar"]) $(id).onclick = () => abrirVoto(null); $("dibujoLupa").onclick = () => irAPlano();
   $("velo").classList.remove("on");
-  if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D: estás en la vista ligera, con el mismo plano y los mismos votos.");
+  if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D. Estás en la versión dibujada, con el mismo plano y los mismos votos.");
+  else if (!pidenLigera) avisar("Sigues en la versión dibujada. Para volver al 3D, abre Ajustes.");
+  armarPaneles();
   irAPlano();
   decirMati(habiaVotos ? `El curso lleva ${votos.length} votos. Registra el de tu equipo con «Registrar un voto».` : "Cada equipo vota por una zona del colegio: qué figura predomina y cómo se sienten ahí. El plano se pinta con los votos de todos.", { segundos: 9 });
 } else {
-  mundo = crearMundo($("mundo"), { slot: 0 });
+  // la hora de esta estación es la mañana: la entrada al colegio, con el sol bajo entre las columnas del corredor
+  try { mundo = crearMundo($("mundo"), { slot: 0, atmosfera: { hora: HORAS.manana, crearImagen, crearCalidad, segunColor, sembrarPalmas,
+    alRendirse: () => ofrecerDibujada({ motivo: "Tu equipo dibuja el 3D muy despacio.", guardarTodo: guardarVotos, alSeguir: () => { mundo.calidad.seguirEn3D(); avisar("Sigues en 3D. Puedes cambiar en Ajustes cuando quieras."); } }) } }); }
+  catch (error) { console.error("El 3D no arrancó:", error); abrirVersion(true); throw error; }
+  $("mundo").addEventListener("webglcontextlost", e => { e.preventDefault(); ofrecerDibujada({ motivo: "El equipo cerró el 3D para liberar memoria.", guardarTodo: guardarVotos }); });
   // el colegio y su plazoleta de llegada quedan sin árboles encima
   const zonaLibre = (x, z) => x > LOTE.x0 - 3 && x < LOTE.x1 + 3 && z > LOTE.z0 - 4 && z < 21;   // el colegio y la plazoleta de llegada
   ({ troncos } = construirRonda(mundo, { zonaLibre }));
   ({ plano: { normal: normalPlano } } = construirEstacion());
-  pintarTodo();
+  pintarTodo(); armarPaneles();
   cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => { rincon.apagar(); irARecorrido(); } });
-  recorrido = crearRecorrido(mundo, {
-    limites: { xMin: -60, xMax: 60, zMin: -40, zMax: 60 },
-    permitido: (x, z) => z > mundo.rioLocal(x) + 7.5,   // se puede llegar a la playa, pero no meterse al río
-    piso: (x, z, y = 0) => {
-      const escalon = alturaEscalera(x, z); if (escalon !== null) return escalon;
-      if (y > Y0 + 1.6 && enSegundoPiso(x, z)) return Y0 + ALTO_PISO2;
-      if (enLote(x, z)) return Y0;
-      if (x > LOTE.x0 && x < LOTE.x1 && z >= ANDEN.z0 && z < ANDEN.z1) return ANDEN.alto;
-      const enLaLosa = rincon.piso(x, z); if (enLaLosa !== null) return enLaLosa;
-      return mundo.alturaLocal(x, z);
-    },
-    alMoverse: moverMati,
-    obstaculos,
-    circulos: [...troncos, ...circulos, [PORTAL.x, PORTAL.z, 0.8], ...rincon.circulos]
-  });
+  // bajo techo la cámara va más cerca, para que no se le atraviesen los muros
+  recorrido = crearRecorrido(mundo, { fisica, alMoverse: moverMati, alRescatar: () => avisar("Mati quedó sin salida y volvió a un lugar despejado.", 5), distancia: p => p.z < BLOQUE.columnas && p.x > BLOQUE.x0 && p.x < DESCANSO.x1 ? 2.3 : 3.4 });
   // se sale por donde se entró: el portal del mapa, el del juego o el atril de la guía
   const desde = new URLSearchParams(location.search).get("desde");
   const { puerta, paso } = rincon.puertaDeLlegada(desde, portal);
@@ -1229,7 +1328,31 @@ if (usarLigera) {
     if (!desde) decirMati(habiaVotos ? `El curso lleva ${votos.length} ${votos.length === 1 ? "voto" : "votos"} en el plano. ` + PISTA_CAMINAR : PISTA_CAMINAR, { segundos: 14 });
   }));
 }
-window.__estacion = { get mundo() { return mundo; }, get recorrido() { return recorrido; }, get votos() { return votos; }, irAPlano, abrirVoto, zonaEn, ZONAS };   // para las pruebas automáticas
+/* ---------- la misión y la predicción: 3d/mision.js ---------- */
+const zonasVotadas = () => ORDEN_CLASICO.filter(z => votosDe(z).length).length;
+const apuesta = pedirPrediccion({ panel: "panelPlano", antesDe: ".lupa", despues: true, caso: () => "lupa", activa: () => vista === "plano",
+  pregunta: "¿dónde crees que el curso se sentirá mejor?", opciones: ["Angulosas", "Redondeadas", "Igual"],
+  real: () => { const c = g => comodidad(votos.filter(v => v.grupo === g)) || 0, d = c("red") - c("ang"); return Math.abs(d) < 0.4 ? "Igual" : d > 0 ? "Redondeadas" : "Angulosas"; },
+  comenta: (dijo, r, ok) => `Creías: <b>${dijo}</b>. Los votos dicen: <b>${r}</b>. ${ok ? "Coincide, por ahora." : "Los datos no siempre dan la razón a lo que uno espera."}` });
+cadaLatido(() => { if (apuesta.estado === "espera" && votos.length >= VOTOS_PARA_TENDENCIA && ["ang", "red"].every(g => votos.some(v => v.grupo === g && v.emo !== CUIDADO))) apuesta.revelar(); });
+crearMision({ clave: "livima_colegio3d", insignia: "Cartógrafo del Colegio Oculto", pasos: [
+  { texto: "Vota en una zona", ayuda: "Camina a una zona, o toca una en el plano.", hecho: () => votos.length >= 1, ir: () => irAPlano(), boton: "Ver el plano" },
+  { texto: "Vota en tres zonas distintas", ayuda: "Busca zonas con figuras diferentes.", hecho: () => zonasVotadas() >= 3, ir: () => irAPlano(), boton: "Ver el plano" },
+  { texto: "Reúne seis votos y compara", ayuda: "La lupa compara angulosas y redondeadas.", hecho: () => votos.length >= VOTOS_PARA_TENDENCIA, ir: () => irAPlano(), boton: "Ver la lupa" },
+  { texto: "Pinta seis zonas con el curso", ayuda: `Cada zona necesita ${VOTOS_POR_ZONA_INSIGNIA} votos.`, hecho: () => zonasCompletas() >= ZONAS_PARA_INSIGNIA, ir: () => irAPlano(), boton: "Ver el plano" }
+] });
+// la lista de la misión también lleva su X y su Volver
+{ const lista = $("misionLista"), ficha = document.querySelector(".mision-ficha"), cerrar = () => { if (!lista.hidden) ficha.click(); }; const poner = () => { if (!lista.hidden && !lista.querySelector(".cabeza")) lista.prepend(cabeza("La misión", { volver: cerrar, cerrar })); }; new MutationObserver(poner).observe(lista, { childList: true, attributes: true }); addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); }); }
+crearAjustes({ mundo, recorrido, guardarTodo: guardarVotos, dibujada: usarLigera });
+paneles.conMenus([$("misionLista"), document.querySelector(".ajustes")]);
+if (mundo) {
+  // Mati y Fibo se ven enteros mientras se camina: ni el mensaje ni los mandos les quedan encima
+  const cajaMati = new THREE.Box3(), cajaFibo = new THREE.Box3();
+  despeje = despejarVista({ THREE, mundo, activa: () => vista === "recorrido" && recorrido.activo && recorrido.tercera, cuerpos: () => {
+    const p = R_MATI.raiz.position; cajaMati.min.set(p.x - 0.28, p.y, p.z - 0.28); cajaMati.max.set(p.x + 0.28, p.y + 1.62, p.z + 0.28); const f = recorrido.fibo, l = [cajaMati];
+    if (f && f.visible) { cajaFibo.setFromCenterAndSize(f.position, new THREE.Vector3(0.5, 0.8, 0.5)); l.push(cajaFibo); } return l; } });
+}
+window.__estacion = { get paneles() { return paneles; }, get despeje() { return despeje; }, get vista() { return vista; }, get rincon() { return rincon; }, get fisica() { return fisica; }, get cerca() { return cerca && cerca.id; }, LUGARES, cerrarTablero, irARegistro, irARecorrido, get mundo() { return mundo; }, get recorrido() { return recorrido; }, get votos() { return votos; }, irAPlano, abrirVoto, zonaEn, ZONAS };   // para las pruebas automáticas
 window.__listo = true;
 </script>
 </body>

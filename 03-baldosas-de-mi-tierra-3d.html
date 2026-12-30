@@ -1,0 +1,996 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Baldosas de Mi Tierra 3D, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script>
+  // el mapa y el pasaporte abren el juego y la guía con #juego y #guia: cada uno tiene su propio lugar
+  if (location.hash === "#juego") location.replace("03-baldosas-de-mi-tierra-juego.html");
+  if (location.hash === "#guia") location.replace("03-baldosas-de-mi-tierra-guia.html");
+</script>
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/estacion.css">
+<link rel="stylesheet" href="3d/paneles.css">
+<style>
+  /* color del grado y estilos del taller y de la esquina: lo común está en 3d/estacion.css */
+  :root{ --acento:#4A9B2E; --acento-hondo:#2f6f1c; --barro:#B5532A; }
+  .taller,.esquina{gap:6px}
+  .taller .grupo,.esquina .grupo{background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:5px 10px 7px;min-width:0}
+  .taller .grupo>span,.esquina .grupo>span{display:block;font-size:13.5px;font-weight:700;color:var(--marino);margin-bottom:4px}
+  .colores{display:flex;flex-wrap:wrap;gap:6px}
+  .color{width:40px;height:40px;border-radius:10px;border:3px solid #fff;outline:1.5px solid var(--linea);cursor:pointer;padding:0}
+  .color[aria-pressed="true"]{outline:3px solid var(--marino)}
+  .color.borrador{background:repeating-linear-gradient(45deg,#fff 0 6px,#e9e4d8 6px 12px)}
+  .color:focus-visible{outline:3px solid var(--accion);outline-offset:2px}
+  .lectura{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid var(--marino);border-radius:10px;padding:6px 12px;font-size:14px}
+  .lectura.bien{border-left-color:var(--acento);background:#EEF6E7}
+  .lectura.mal{border-left-color:#C0392B;background:#FDF0EE}
+  .taller input[type=text]{width:100%;min-height:40px;border:1.5px solid var(--linea);border-radius:9px;padding:6px 10px;font-size:15px}
+  .figuras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .figuras button{display:flex;align-items:center;gap:6px;min-height:46px;border:1.5px solid var(--linea);background:#fff;border-radius:9px;padding:4px 8px;cursor:pointer;color:var(--tinta);font-size:13.5px;font-weight:600;text-align:left;line-height:1.15}
+  .figuras button svg{width:28px;height:28px;flex:none}
+  .figuras button small{display:block;color:var(--gris);font-weight:600}
+  .figuras button:focus-visible{outline:3px solid var(--accion);outline-offset:1px}
+  .progreso{margin:0;font-size:13px;color:var(--tinta);background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:5px 10px}
+  .seg{display:flex} .seg button{flex:1;min-width:0;padding-inline:4px}
+  .barra .btn:disabled{opacity:.5}
+  /* en el celular el panel se aprieta para que la mesa quede grande arriba. Las partes 1 y 2 ya llevan de la mesa al piso: el botón sobra */
+  @media (max-width:759px){
+    #btnVerPiso{display:none}
+    .taller .grupo,.esquina .grupo{padding:4px 8px 6px}
+    .taller .grupo>span,.esquina .grupo>span{font-size:13px;margin-bottom:3px}
+    .figuras button{flex-direction:column;justify-content:center;text-align:center;gap:1px;min-height:52px;font-size:13px;padding:3px 2px}
+    .figuras button svg{width:20px;height:20px}
+    .lectura{font-size:13.5px;padding:5px 10px;line-height:1.35}
+    .lectura .regla{display:none}
+    .fila.par{flex-wrap:nowrap}
+    #panelTaller label.grupo>span{display:none}
+    .progreso{padding:4px 9px}
+  }
+  .ligera{position:fixed;inset:0;background:linear-gradient(#A9D3EC,#E8F3F0 44%,#8FB866 44%,#7DA957)}
+  .ligera canvas{position:absolute;box-sizing:border-box;border:6px solid #8A6A44;border-radius:8px;background:#F5F1E4;touch-action:none;box-shadow:0 8px 20px #0003}
+  .ligera canvas.esquina2d{border-radius:50%}
+  #panelRecorrido.dibujo{left:12px!important;right:12px!important;width:auto!important;transform:none!important;pointer-events:auto!important}
+  #panelRecorrido.dibujo .fila{display:flex;height:auto!important;width:auto!important} #panelRecorrido.dibujo .btn{position:static;flex:1 1 40%;box-shadow:none}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<script>
+  // al volver del juego o de la guía, el destello que se apaga es el mismo con el que se salió
+  { const desde = new URLSearchParams(location.search).get("desde"); if (desde === "juego") document.getElementById("velo").classList.add("arcade"); if (desde === "guia") document.getElementById("velo").classList.add("papel"); }
+</script>
+<script>
+  // si el 3D no arranca (navegador muy antiguo), no se queda la pantalla encendida: se ofrece la versión clásica
+  setTimeout(() => {
+    if (window.__listo) return;
+    document.getElementById("velo").classList.remove("on");
+    const p = document.createElement("p");
+    p.style.cssText = "position:fixed;inset:auto 16px 40% 16px;background:#fff;padding:16px;border-radius:12px;z-index:90;font:16px/1.4 system-ui";
+    p.innerHTML = 'Este navegador no pudo abrir la estación. <a href="?ligera=1">Abrir la vista ligera</a> o <a href="03-mosaico-baldosas-de-mi-tierra.html">el simulador clásico</a>.';
+    document.body.append(p);
+  }, 15000);
+</script>
+<canvas id="mundo" aria-label="Plaza de baldosas y taller a la orilla del río Sinú"></canvas>
+<div class="ligera" id="ligera" hidden></div>
+
+<header class="hud">
+  <a class="volver" href="index.html#g6" aria-label="Volver a la ronda">Volver<span class="largo">&nbsp;a la ronda</span></a>
+</header>
+
+<div class="globo" id="globo" role="status" hidden>
+  <p id="globoTexto"></p>
+  <button class="cerrar" id="globoCerrar" aria-label="Cerrar la pista">×</button>
+</div>
+<div class="aviso" id="aviso" role="alert" hidden></div>
+
+<!-- la mesa del taller: pintar la baldosa y elegir cómo se repite -->
+<div class="barra taller" id="panelTaller" hidden>
+  <div class="grupo" id="grupoColor"><span>Color</span><div class="colores" id="colores"></div></div>
+  <div class="grupo" id="grupoRepite"><span>Cómo se repite</span>
+    <div class="seg" role="group" aria-label="Movimiento">
+      <button data-mov="traslacion" aria-pressed="true">Traslación</button><button data-mov="rotacion" aria-pressed="false">Rotación</button><button data-mov="reflexion" aria-pressed="false">Reflexión</button>
+    </div>
+  </div>
+  <p class="lectura" id="lecturaTaller" aria-live="polite"></p>
+  <div class="fila par" id="filaPintar">
+    <button class="btn" id="btnAzar">Baldosa al azar</button>
+    <button class="btn" id="btnBorrar">Borrar</button>
+  </div>
+  <label class="grupo" id="grupoNombre" for="nombreMosaico"><span>Nombre de tu mosaico</span><input type="text" id="nombreMosaico" maxlength="30" placeholder="Nombre de tu mosaico (ej: Pintas del Sinú)"></label>
+  <div class="fila">
+    <button class="btn" id="btnVerPiso" aria-pressed="false">Ver el piso desde arriba</button>
+    <button class="btn" id="btnIrEsquina">Probar la regla de los 360°</button>
+    <button class="btn principal" id="btnDescargar">Descargar mi mosaico</button>
+  </div>
+</div>
+
+<!-- la mesa de la esquina: la regla de los 360° -->
+<div class="barra esquina" id="panelEsquina" hidden>
+  <div class="grupo"><span>Pon una baldosa en la esquina</span><div class="figuras" id="figuras"></div></div>
+  <p class="lectura" id="lecturaEsquina" aria-live="polite"></p>
+  <div class="fila par">
+    <button class="btn" id="btnQuitar">Quitar la última</button>
+    <button class="btn" id="btnVaciar">Vaciar la esquina</button>
+  </div>
+  <p class="progreso" id="progresoEsquinas"></p>
+</div>
+
+<!-- mundo libre: el estudiante es Mati -->
+<div class="barra" id="panelRecorrido" hidden>
+  <div class="fila">
+    <button class="btn" id="btnVista" aria-pressed="true">Ver con mis ojos</button>
+    <button class="btn" id="btnSalto" hidden>Saltar</button>
+    <button class="btn principal" id="btnAccion">Ir al taller</button>
+  </div>
+  <div class="fila" id="lugaresDibujo" hidden>
+    <button class="btn principal" id="dibujoTaller">Diseñar mi baldosa</button>
+    <button class="btn" id="dibujoEsquina">La regla de los 360°</button>
+    <a class="btn" href="03-baldosas-de-mi-tierra-juego.html">Ir al juego</a>
+    <a class="btn" href="03-baldosas-de-mi-tierra-guia.html">Abrir la guía</a>
+  </div>
+</div>
+
+<noscript><p style="padding:80px 16px">Esta estación necesita JavaScript. Abre la versión clásica: 03-mosaico-baldosas-de-mi-tierra.html</p></noscript>
+
+<script type="module">
+import { THREE, hayWebGL, almacen, crearMundo, construirRonda, pisoDeParada, ALTO_PISO_PARADA, crearPortal, personajes, crearRecorrido } from "./3d/livima3d.js";
+import { texturaLetrero, conLuz, puntal as puntalComun, totemDeParada } from "./3d/piezas.js";
+import { crearRincon, crearCruce, rumboHacia } from "./3d/rincon.js";
+import { latir, crearMision, porEtapas, pedirPrediccion } from "./3d/mision.js";
+import { HORAS, crearImagen } from "./3d/atmosfera.js";
+import { crearCalidad } from "./3d/calidad.js";
+import { segunColor, materia, relieveDe } from "./3d/materiales.js";
+import { azarFijo, variar, repetir, sembrarPalmas } from "./3d/repetidos.js";
+import { botonConDosDedos, avisar, cabeza, crearPaneles, despejarVista, crearAjustes, ofrecerDibujada, recuerdaDibujada, abrirVersion } from "./3d/paneles.js";
+import { crearFisica } from "./3d/fisica.js";
+import { CON_DEDOS } from "./3d/dedos.js";
+import { contexto } from "./3d/sonido.js";
+
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2, D2R = Math.PI / 180;
+const NAVY = "#1B3A6B", BARRO = "#B5532A";
+
+/* ---------- la baldosa: la misma del simulador clásico, 6 x 6 cuadros partidos por una diagonal ---------- */
+const COLORES = ["#4A9B2E", "#1F8A8A", "#6B3FA0", "#D9701A", "#1B3A6B", "#C0392B"];
+const N = 6;
+// t1: triángulo de arriba a la derecha de la diagonal; t2: el de abajo a la izquierda. 0 es sin color
+const motivo = Array.from({ length: N }, () => Array.from({ length: N }, () => ({ t1: 0, t2: 0 })));
+const estado = { color: 1, mov: "traslacion", nombre: "" };
+const MOVIMIENTOS = {
+  traslacion: { nombre: "Traslación", texto: "<b>Traslación:</b> la baldosa se desliza sin girar, como un sello repetido en fila." },
+  rotacion:   { nombre: "Rotación",   texto: "<b>Rotación:</b> cada baldosa gira un cuarto de vuelta (90°) más que su vecina." },
+  reflexion:  { nombre: "Reflexión",  texto: "<b>Reflexión:</b> cada baldosa es el reflejo de su vecina, como en un espejo." }
+};
+const REGLA_CUADRADO = ' <span class="regla">En cada esquina se juntan cuatro ángulos de 90°: 4 × 90° = 360°, por eso no quedan huecos.</span>';
+
+function patronInicial() {
+  // una cruz sencilla, para que la mesa no arranque vacía (la misma del clásico)
+  const m = Math.floor(N / 2);
+  for (let i = 1; i < N - 1; i++) { motivo[i][m] = { t1: 2, t2: 2 }; motivo[m][i] = { t1: 2, t2: 2 }; }
+}
+
+/* ---------- los lienzos: la baldosa, el piso y la esquina. Los mismos dibujos van a la mesa 3D y a la vista ligera ---------- */
+const lienzo = (ancho, alto = ancho) => { const c = document.createElement("canvas"); c.width = ancho; c.height = alto; return c; };
+const LADO_BALDOSA = 600, lienzoBaldosa = lienzo(LADO_BALDOSA);
+const FILAS_PISO = 7, LADO_PISO = 1024, lienzoPiso = lienzo(LADO_PISO);
+const LADO_ESQUINA = 680, lienzoEsquina = lienzo(LADO_ESQUINA);
+lienzoEsquina.className = "esquina2d";
+
+function dibujarMotivo(ctx, lado, { cuadricula = false } = {}) {
+  const c = lado / N;
+  ctx.fillStyle = "#F5F1E4"; ctx.fillRect(0, 0, lado, lado);
+  for (let r = 0; r < N; r++) for (let k = 0; k < N; k++) {
+    const x0 = k * c, y0 = r * c, { t1, t2 } = motivo[r][k];
+    if (t1) { ctx.fillStyle = COLORES[t1 - 1]; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + c, y0); ctx.lineTo(x0 + c, y0 + c); ctx.closePath(); ctx.fill(); }
+    if (t2) { ctx.fillStyle = COLORES[t2 - 1]; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0, y0 + c); ctx.lineTo(x0 + c, y0 + c); ctx.closePath(); ctx.fill(); }
+  }
+  if (!cuadricula) return;
+  ctx.strokeStyle = "rgba(27,58,107,0.22)"; ctx.lineWidth = Math.max(1, lado / 300);
+  for (let i = 0; i <= N; i++) { ctx.beginPath(); ctx.moveTo(i * c, 0); ctx.lineTo(i * c, lado); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i * c); ctx.lineTo(lado, i * c); ctx.stroke(); }
+  for (let r = 0; r < N; r++) for (let k = 0; k < N; k++) { ctx.beginPath(); ctx.moveTo(k * c, r * c); ctx.lineTo(k * c + c, r * c + c); ctx.stroke(); }
+}
+function pintarBaldosa() {
+  dibujarMotivo(lienzoBaldosa.getContext("2d"), LADO_BALDOSA, { cuadricula: true });
+  if (texBaldosa) texBaldosa.needsUpdate = true;
+}
+// el piso: la baldosa repetida con el movimiento elegido. p va de 0 a 1 mientras cada baldosa hace su movimiento
+function dibujarMosaico(ctx, lado, filas, columnas, p = 1) {
+  const t = lado / columnas, alto = t * filas, base = lienzo(240);
+  dibujarMotivo(base.getContext("2d"), 240);
+  ctx.fillStyle = "#EDE6D6"; ctx.fillRect(0, 0, lado, alto);
+  for (let r = 0; r < filas; r++) for (let k = 0; k < columnas; k++) {
+    // cada baldosa arranca un poco después que la anterior, en diagonal (como en el clásico)
+    const avance = Math.max(0, Math.min(1, p * 2.2 - (r + k) * 0.11)), e = 1 - Math.pow(1 - avance, 3);
+    ctx.save(); ctx.translate(k * t + t / 2, r * t + t / 2);
+    if (estado.mov === "rotacion") ctx.rotate(((r * columnas + k) % 4) * Math.PI / 2 * e);
+    else if (estado.mov === "reflexion") {
+      const fx = k % 2 ? -1 : 1, fy = r % 2 ? -1 : 1;
+      ctx.scale(1 + (fx - 1) * e || 0.001, 1 + (fy - 1) * e || 0.001);
+    } else { ctx.translate(-t * 1.2 * (1 - e), 0); ctx.globalAlpha = e; }
+    ctx.drawImage(base, -t / 2, -t / 2, t, t);
+    ctx.restore();
+  }
+  // la boquilla entre baldosas: una sombra y una línea clara, que se ve sobre cualquier color
+  ctx.lineCap = "round";
+  [["rgba(20,30,45,0.2)", t * 0.05], ["#F4EFE3", t * 0.022]].forEach(([color, ancho]) => {
+    ctx.strokeStyle = color; ctx.lineWidth = ancho;
+    for (let i = 0; i <= columnas; i++) { ctx.beginPath(); ctx.moveTo(i * t, 0); ctx.lineTo(i * t, alto); ctx.stroke(); }
+    for (let i = 0; i <= filas; i++) { ctx.beginPath(); ctx.moveTo(0, i * t); ctx.lineTo(lado, i * t); ctx.stroke(); }
+  });
+}
+const avisarPiso = () => { if (texPiso) texPiso.needsUpdate = true; if (texForro) texForro.needsUpdate = true; };
+let animacionPiso = 0;
+function pintarPiso({ animar = false } = {}) {
+  cancelAnimationFrame(animacionPiso);
+  const ctx = lienzoPiso.getContext("2d");
+  if (!animar) { dibujarMosaico(ctx, LADO_PISO, FILAS_PISO, FILAS_PISO); avisarPiso(); return; }
+  const inicio = performance.now(), DURACION = 1300;
+  const cuadro = ahora => {
+    const p = Math.min(1, (ahora - inicio) / DURACION);
+    dibujarMosaico(ctx, LADO_PISO, FILAS_PISO, FILAS_PISO, p); avisarPiso();
+    if (p < 1) animacionPiso = requestAnimationFrame(cuadro);
+  };
+  animacionPiso = requestAnimationFrame(cuadro);
+}
+
+/* ---------- pintar con el dedo o el ratón sobre la baldosa de la mesa ---------- */
+function puntoDeLaBaldosa(evento) {
+  let u, v;
+  if (usarLigera) {
+    const r = lienzoBaldosa.getBoundingClientRect();
+    u = (evento.clientX - r.left) / r.width; v = 1 - (evento.clientY - r.top) / r.height;
+    if (u < 0 || u > 1 || v < 0 || v > 1) return null;
+  } else {
+    const uv = mundo.uvBajoPuntero(evento, mallaBaldosa);
+    if (!uv) return null;
+    u = uv.x; v = uv.y;
+  }
+  return [u * LADO_BALDOSA, (1 - v) * LADO_BALDOSA];
+}
+let pintando = false, cambioSinGuardar = false, pinto = false;   // pinto: ya puso algún color, para la misión
+let ultimoPunto = null;   // un dedo rápido salta cuadros: se pinta también lo que quedó entre un punto y el siguiente
+function pintarEn(evento) {
+  const p = puntoDeLaBaldosa(evento); if (!p) { ultimoPunto = null; return false; }
+  const a = pintando && ultimoPunto || p, pasos = Math.max(1, Math.ceil(Math.hypot(p[0] - a[0], p[1] - a[1]) / 25)); let bien = false; ultimoPunto = p;
+  for (let i = 1; i <= pasos; i++) bien = pintarPunto([a[0] + (p[0] - a[0]) * i / pasos, a[1] + (p[1] - a[1]) * i / pasos]);
+  return bien;
+}
+function pintarPunto(p) {
+  const c = LADO_BALDOSA / N, k = Math.floor(p[0] / c), r = Math.floor(p[1] / c);
+  if (r < 0 || r >= N || k < 0 || k >= N) return false;
+  // debajo de la diagonal está el triángulo de abajo a la izquierda
+  const lado = p[1] - r * c > p[0] - k * c ? "t2" : "t1";
+  if (motivo[r][k][lado] === estado.color) return true;
+  motivo[r][k][lado] = estado.color; cambioSinGuardar = pinto = true;
+  pintarBaldosa(); pintarPiso();
+  return true;
+}
+const sePinta = () => vista === "taller" && !verPiso;
+function empezarAPintar(e) { if (!sePinta() || !pintarEn(e)) return false; pintando = true; $("globo").hidden = true; return true; }
+function soltarPincel() { if (!pintando) return; pintando = false; if (cambioSinGuardar) { cambioSinGuardar = false; guardar(); } }
+function conectarPintura() {
+  const s = usarLigera ? $("ligera") : $("mundo");
+  // el ratón y el lápiz pintan con eventos de puntero; el dedo, con los de toque: el iPhone corta los punteros a mitad de un trazo (ver 3d/dedos.js)
+  const conToque = e => CON_DEDOS && e.pointerType === "touch";
+  s.addEventListener("pointerdown", e => { if (!conToque(e) && empezarAPintar(e)) s.setPointerCapture(e.pointerId); });
+  s.addEventListener("pointermove", e => { if (pintando && !conToque(e)) pintarEn(e); });
+  for (const n of ["pointerup", "pointercancel"]) s.addEventListener(n, e => { if (!conToque(e)) soltarPincel(); });
+  let dedo = null; const elDedo = e => [...e.changedTouches].find(q => q.identifier === dedo);
+  s.addEventListener("touchstart", e => {
+    if (!sePinta()) return; const q = e.changedTouches[0];
+    if (e.cancelable && puntoDeLaBaldosa(q)) e.preventDefault();
+    if (dedo === null && empezarAPintar(q)) dedo = q.identifier;
+  }, { passive: false });
+  s.addEventListener("touchmove", e => { const q = elDedo(e); if (!q) return; if (e.cancelable) e.preventDefault(); pintarEn(q); }, { passive: false });
+  for (const n of ["touchend", "touchcancel"]) addEventListener(n, e => { if (dedo !== null && (elDedo(e) || !e.touches.length)) { dedo = null; soltarPincel(); } }, { passive: true });
+}
+
+/* ---------- los controles del taller ---------- */
+function construirColores() {
+  const caja = $("colores");
+  const opciones = [{ v: 0, nombre: "Borrador" }, ...COLORES.map((c, i) => ({ v: i + 1, nombre: `Color ${i + 1}`, c }))];
+  opciones.forEach(o => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "color" + (o.v ? "" : " borrador");
+    if (o.c) b.style.background = o.c;
+    b.setAttribute("aria-label", o.nombre); b.dataset.v = o.v;
+    b.onclick = () => { estado.color = o.v; marcarColor(); };
+    caja.append(b);
+  });
+}
+function marcarColor() { document.querySelectorAll("#colores .color").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.v === estado.color))); }
+function marcarMovimiento() {
+  document.querySelectorAll("[data-mov]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mov === estado.mov)));
+  $("lecturaTaller").innerHTML = MOVIMIENTOS[estado.mov].texto + REGLA_CUADRADO;
+}
+document.querySelectorAll("[data-mov]").forEach(b => b.onclick = () => {
+  estado.mov = b.dataset.mov; marcarMovimiento(); pintarPiso({ animar: true }); guardar();
+});
+$("btnAzar").onclick = () => {
+  // al azar, pero simétrica en sus cuatro cuartos, como en el clásico: así siempre se ve bonita
+  const mitad = N / 2, azar = () => Math.random() < 0.55 ? 1 + Math.floor(Math.random() * COLORES.length) : 0;
+  for (let r = 0; r < mitad; r++) for (let k = 0; k < mitad; k++) {
+    const a = azar(), b = azar();
+    [[r, k], [r, N - 1 - k], [N - 1 - r, k], [N - 1 - r, N - 1 - k]].forEach(([i, j]) => { motivo[i][j] = { t1: a, t2: b }; });
+  }
+  pintarBaldosa(); pintarPiso({ animar: true }); guardar();
+};
+// borrar pide un segundo toque en la misma página: el visor no muestra ventanas de confirmación
+let borrarArmado = false;
+$("btnBorrar").onclick = () => {
+  if (!borrarArmado) { borrarArmado = true; $("btnBorrar").textContent = "Toca otra vez"; setTimeout(() => { borrarArmado = false; $("btnBorrar").textContent = "Borrar"; }, 3000); return; }
+  borrarArmado = false; $("btnBorrar").textContent = "Borrar";
+  motivo.forEach(fila => fila.forEach(c => { c.t1 = 0; c.t2 = 0; }));
+  pintarBaldosa(); pintarPiso(); guardar();
+};
+$("nombreMosaico").oninput = () => { estado.nombre = $("nombreMosaico").value.trim(); guardar(); };
+$("btnDescargar").onclick = () => {
+  const nombre = estado.nombre || "Mi mosaico";
+  const ANCHO = 960, FILAS = 5, COLUMNAS = 6, mosaico = lienzo(ANCHO, ANCHO / COLUMNAS * FILAS);
+  dibujarMosaico(mosaico.getContext("2d"), ANCHO, FILAS, COLUMNAS);
+  const salida = lienzo(ANCHO, mosaico.height + 70), ctx = salida.getContext("2d");
+  ctx.drawImage(mosaico, 0, 0);
+  ctx.fillStyle = NAVY; ctx.fillRect(0, mosaico.height, ANCHO, 70);
+  ctx.fillStyle = "#fff"; ctx.font = "700 28px Georgia, serif"; ctx.textBaseline = "middle";
+  ctx.fillText(`${nombre} - ${MOVIMIENTOS[estado.mov].nombre} - Baldosas de Mi Tierra - LIVIMA`, 24, mosaico.height + 35);
+  salida.toBlob(blob => {
+    const enlace = document.createElement("a");
+    enlace.href = URL.createObjectURL(blob);
+    enlace.download = `${nombre.toLowerCase().replace(/[^a-z0-9áéíóúñ]+/gi, "-")}.png`;
+    document.body.appendChild(enlace); enlace.click(); enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(enlace.href), 4000);
+  });
+  decirMati(`<b>Insignia Maestro Teselador.</b> Guardaste «${nombre}». Tu baldosa cubre el piso de la plaza sin dejar un solo hueco.`, { segundos: 9 });
+};
+
+/* ---------- la esquina: la regla de los 360° con baldosas sueltas ---------- */
+const FIGURAS = [
+  { n: 3, a: 60, nombre: "Triángulo", c: "#D9701A" }, { n: 4, a: 90, nombre: "Cuadrado", c: "#1F8A8A" },
+  { n: 5, a: 108, nombre: "Pentágono", c: "#C0392B" }, { n: 6, a: 120, nombre: "Hexágono", c: "#4A9B2E" },
+  { n: 8, a: 135, nombre: "Octágono", c: "#6B3FA0" }, { n: 12, a: 150, nombre: "Dodecágono", c: "#1B3A6B" }
+];
+const figuraDe = n => FIGURAS.find(f => f.n === n);
+// ALCANZA[g]: un hueco de g grados se puede llenar exacto con estas baldosas
+const ALCANZA = new Array(361).fill(false); ALCANZA[0] = true;
+for (let g = 1; g <= 360; g++) ALCANZA[g] = FIGURAS.some(f => g >= f.a && ALCANZA[g - f.a]);
+// las formas de cerrar una esquina, contadas sin importar el orden (3 + 3 + 4 es lo mismo que 4 + 3 + 3)
+const FORMAS = (() => {
+  const lista = [];
+  const buscar = (resto, desde, usadas) => {
+    if (resto === 0) { lista.push(usadas.join(",")); return; }
+    for (let i = desde; i < FIGURAS.length; i++) if (FIGURAS[i].a <= resto) buscar(resto - FIGURAS[i].a, i, [...usadas, FIGURAS[i].n]);
+  };
+  buscar(360, 0, []);
+  return lista;
+})();
+const esquina = [];
+let halladas = [];
+const sumaEsquina = () => esquina.reduce((s, n) => s + figuraDe(n).a, 0);
+const claveDe = lista => lista.slice().sort((a, b) => FIGURAS.findIndex(f => f.n === a) - FIGURAS.findIndex(f => f.n === b)).join(",");
+
+function poligonoEnEsquina(ctx, f, inicio, lado, cx, cy) {
+  // el vértice de la baldosa queda en la esquina; sus dos lados abren el ángulo de la figura desde "inicio"
+  const R = lado / (2 * Math.sin(Math.PI / f.n)), bisectriz = inicio + f.a / 2 * D2R;
+  const ox = cx + Math.cos(bisectriz) * R, oy = cy + Math.sin(bisectriz) * R;
+  ctx.beginPath();
+  for (let k = 0; k < f.n; k++) { const a = bisectriz + Math.PI + k * TAU / f.n; const x = ox + Math.cos(a) * R, y = oy + Math.sin(a) * R; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  ctx.closePath();
+}
+function pintarEsquina() {
+  const ctx = lienzoEsquina.getContext("2d"), L = LADO_ESQUINA, cx = L / 2, cy = L / 2, LADO = 185;
+  ctx.fillStyle = "#F5F1E4"; ctx.fillRect(0, 0, L, L);
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, L / 2 - 4, 0, TAU); ctx.clip();
+  // el hueco que falta: un arco suave alrededor del punto
+  let inicio = -Math.PI / 2;
+  esquina.forEach(n => {
+    const f = figuraDe(n);
+    poligonoEnEsquina(ctx, f, inicio, LADO, cx, cy);
+    ctx.fillStyle = f.c; ctx.globalAlpha = 0.9; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = "#F5F1E4"; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = NAVY; ctx.lineWidth = 2; ctx.stroke();
+    // el ángulo de la figura, escrito dentro de su esquina
+    const medio = inicio + f.a / 2 * D2R;
+    ctx.fillStyle = "#fff"; ctx.font = "700 42px 'Segoe UI', Arial, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(f.a + "°", cx + Math.cos(medio) * 88, cy + Math.sin(medio) * 88);
+    inicio += f.a * D2R;
+  });
+  const suma = sumaEsquina(), falta = 360 - suma;
+  if (falta > 0) {
+    ctx.save(); ctx.strokeStyle = "rgba(27,58,107,0.5)"; ctx.lineWidth = 4; ctx.setLineDash([10, 8]);
+    ctx.beginPath(); ctx.arc(cx, cy, 104, inicio, -Math.PI / 2 + TAU); ctx.stroke(); ctx.restore();
+    const medio = (inicio + (-Math.PI / 2 + TAU)) / 2;
+    // el hueco puede ser angosto: el letrero lleva fondo de papel para leerse encima de las baldosas vecinas
+    const letrero = `faltan ${falta}°`, lx = cx + Math.cos(medio) * 165, ly = cy + Math.sin(medio) * 165;
+    ctx.font = "700 42px 'Segoe UI', Arial, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const ancho = ctx.measureText(letrero).width + 24;
+    ctx.fillStyle = "#FBFAF6"; ctx.fillRect(lx - ancho / 2, ly - 28, ancho, 56);
+    ctx.fillStyle = NAVY; ctx.fillText(letrero, lx, ly);
+  }
+  ctx.restore();
+  ctx.fillStyle = suma === 360 ? "#4A9B2E" : NAVY; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, TAU); ctx.fill();
+  ctx.strokeStyle = suma === 360 ? "#4A9B2E" : "#8A6A44"; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(cx, cy, L / 2 - 4, 0, TAU); ctx.stroke();
+  if (texEsquina) texEsquina.needsUpdate = true;
+}
+function leerEsquina(mensaje) {
+  const suma = sumaEsquina(), falta = 360 - suma, l = $("lecturaEsquina");
+  const cuenta = esquina.length ? esquina.map(n => figuraDe(n).a + "°").join(" + ") + ` = ${suma}°` : "La esquina está vacía.";
+  let texto, clase = "";
+  if (mensaje) { texto = mensaje.texto; clase = mensaje.clase || ""; }
+  else if (!esquina.length) texto = "Toca una baldosa para ponerla en la esquina. Cuando los ángulos sumen 360° justos, la esquina se cierra.";
+  else if (suma === 360) { texto = "<b>Esquina cerrada.</b> Los ángulos suman 360° justos: no queda hueco."; clase = "bien"; }
+  else if (!ALCANZA[falta]) { texto = `Quedan ${falta}° y ninguna combinación de baldosas los llena. Quita alguna y prueba otra.`; clase = "mal"; }
+  else texto = `Faltan ${falta}°. ¿Qué baldosa, o qué pareja de baldosas, los completa?`;
+  l.className = "lectura" + (clase ? " " + clase : "");
+  l.innerHTML = `${texto} <br><small>${cuenta}</small>`;
+  $("progresoEsquinas").textContent = `Formas de cerrar una esquina que encontraste: ${halladas.length} de ${FORMAS.length}.`;
+}
+function ponerFigura(n) {
+  const f = figuraDe(n), suma = sumaEsquina();
+  if (suma === 360) { leerEsquina({ texto: "La esquina ya está cerrada. Vacíala para probar otra combinación." }); return; }
+  if (suma + f.a > 360) {
+    sonar("no");
+    leerEsquina({ texto: `<b>No cabe.</b> Llevas ${suma}° y el ${f.nombre.toLowerCase()} mide ${f.a}°: te pasarías por ${suma + f.a - 360}°.`, clase: "mal" });
+    return;
+  }
+  esquina.push(n); pintarEsquina();
+  if (sumaEsquina() === 360) {
+    const clave = claveDe(esquina), nueva = !halladas.includes(clave);
+    if (nueva) { halladas.push(clave); guardar(); }
+    sonar("bien");
+    let texto = `<b>Esquina cerrada.</b> ${esquina.map(n2 => figuraDe(n2).a + "°").join(" + ")} = 360°.`;
+    texto += nueva ? " Es una forma nueva: queda en tu cuenta." : " Esta forma ya la habías encontrado.";
+    if (nueva && halladas.length === FORMAS.length) texto += " <b>¡Las encontraste todas!</b> Ninguna usa el pentágono: con 108° nunca se llega justo a 360°.";
+    leerEsquina({ texto, clase: "bien" });
+  } else leerEsquina();
+}
+$("btnQuitar").onclick = () => { esquina.pop(); pintarEsquina(); leerEsquina(); };
+$("btnVaciar").onclick = () => { esquina.length = 0; pintarEsquina(); leerEsquina(); };
+function iconoFigura(f) {
+  const R = 12, pts = [...Array(f.n)].map((_, k) => { const a = -Math.PI / 2 + k * TAU / f.n; return `${(14 + Math.cos(a) * R).toFixed(1)},${(14 + Math.sin(a) * R).toFixed(1)}`; }).join(" ");
+  return `<svg viewBox="0 0 28 28" aria-hidden="true"><polygon points="${pts}" fill="${f.c}" stroke="${NAVY}" stroke-width="1.2"/></svg>`;
+}
+FIGURAS.forEach(f => {
+  const b = document.createElement("button"); b.type = "button";
+  b.innerHTML = `${iconoFigura(f)}<span>${f.nombre}<small>${f.a}°</small></span>`;
+  b.setAttribute("aria-label", `Poner un ${f.nombre.toLowerCase()}, de ${f.a} grados`);
+  b.onclick = () => ponerFigura(f.n);
+  $("figuras").append(b);
+});
+
+/* ---------- sonido corto y suave ---------- */
+function tono(freq, t0, dur, vol, tipo = "sine") {
+  try {
+    const audio = contexto();
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + t0;
+    o.type = tipo; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur + 0.05);
+  } catch (error) { console.warn("LIVIMA: este navegador no dejó sonar el aviso", error); }
+}
+function sonar(tipo) {
+  if (tipo === "bien") { tono(523, 0, 0.12, 0.11); tono(659, 0.09, 0.12, 0.11); tono(784, 0.18, 0.2, 0.11); }
+  else tono(220, 0, 0.18, 0.09, "triangle");
+}
+
+/* ---------- guardar y recuperar lo hecho ---------- */
+const guardado = almacen("livima_baldosas3d");
+let yaAvisado = false;
+function guardar() {
+  const ok = guardado.guardar({ motivo, color: estado.color, mov: estado.mov, nombre: estado.nombre, halladas });
+  if (!ok && !yaAvisado) { yaAvisado = true; avisar("Este navegador no deja guardar: tu baldosa sigue aquí, pero se perderá si cierras la página. Descárgala al terminar."); }
+}
+function recuperar() {
+  const previo = guardado.leer();
+  if (!previo || !Array.isArray(previo.motivo) || previo.motivo.length !== N) return false;
+  previo.motivo.forEach((fila, r) => fila.forEach((c, k) => { motivo[r][k] = { t1: +c.t1 || 0, t2: +c.t2 || 0 }; }));
+  if (MOVIMIENTOS[previo.mov]) estado.mov = previo.mov;
+  if (Number.isInteger(previo.color)) estado.color = previo.color;
+  estado.nombre = typeof previo.nombre === "string" ? previo.nombre : "";
+  halladas = Array.isArray(previo.halladas) ? previo.halladas.filter(h => FORMAS.includes(h)) : [];
+  return true;
+}
+
+/* ---------- mensajes de Mati y avisos ---------- */
+let globoTimer = 0;
+function decirMati(html, { segundos = 0 } = {}) {
+  $("globoTexto").innerHTML = html; $("globo").hidden = false;
+  clearTimeout(globoTimer);
+  if (segundos) globoTimer = setTimeout(() => { $("globo").hidden = true; }, segundos * 1000);
+}
+$("globoCerrar").onclick = () => { $("globo").hidden = true; };
+
+/* ---------- el mundo 3D o la vista ligera ---------- */
+const pidenLigera = new URLSearchParams(location.search).has("ligera"), usarLigera = pidenLigera || !hayWebGL() || recuerdaDibujada();
+let mundo = null, recorrido = null, portal = null, R_MATI = null, guias = null, troncos = [];
+let rincon = null, cruce = null, texBaldosa = null, texPiso = null, texEsquina = null, texForro = null, mallaBaldosa = null;
+let partesDelTecho = [];
+let fisica = null, paneles = null, despeje = null, etapas = null;   // fisica: por dónde se camina y qué estorba (3d/fisica.js)
+// un cuerpo macizo hasta cierta altura, medida desde el piso de la plaza
+const mueble = (x, z, ancho, fondo, alto, giro = 0) => fisica.caja(x, z, ancho, fondo, giro, [-1, Y + alto]), redondo = (x, z, r, alto = 9) => fisica.circulo(x, z, r, [-1, Y + alto]);
+// en la vista de la mesa la cámara mira desde arriba: el techo de teja se aparta para no tapar la baldosa
+const verTecho = visible => partesDelTecho.forEach(p => { p.visible = visible; });
+const Y = ALTO_PISO_PARADA;
+// el taller queda al fondo, del lado del río; el piso del mosaico, a su derecha; la fuente y la esquina, hacia la llegada
+const TALLER = { x0: -3.9, x1: -0.3, z0: -3.4, z1: -1.2, alero: 2.5, cumbre: 3.3 };
+const MESA_TALLER = { x: -2.1, z: -2.25, ancho: 1.3, fondo: 0.8, alto: 0.88, baldosa: 0.62 };
+const SECTOR = { x: 1.9, z: -1.2, lado: 3.85 };
+const FUENTE = { x: -2.5, z: 1.7, radio: 1.1 };
+const MESA_ESQUINA = { x: 2.9, z: 2.6, alto: 0.86, radio: 0.62 };
+const PORTAL = { x: 1.8, z: 5.7 };
+const JUEGO = { x: 8.6, z: 0.2 }, LOSA_JUEGO = 1.9;
+const ATRIL = { x: 7.0, z: 3.7 };
+const DESTINO_JUEGO = "03-baldosas-de-mi-tierra-juego.html", DESTINO_GUIA = "03-baldosas-de-mi-tierra-guia.html";
+const enRect = (x, z, x0, x1, z0, z1) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
+const puntal = (desde, hasta, material, opciones) => puntalComun(mundo, desde, hasta, material, opciones);
+const papel = mapa => new THREE.MeshStandardMaterial({ map: mapa, color: "#a2a2a2", roughness: 1, emissive: "#ffffff", emissiveMap: mapa, emissiveIntensity: 0.34 });
+function texturaDe(c, { repetir } = {}) {
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  if (repetir) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repetir); }
+  return t;
+}
+
+// las baldosas hexagonales de la plaza, como en el mapa: una sola figura cubre el piso sin huecos
+function plazaHexagonal() {
+  const { escena } = mundo, R = 0.42, w = Math.sqrt(3) * R, cols = ["#C99A2E", "#B5532A", "#1F6B5A"];
+  const libre = (x, z) => {
+    if (Math.hypot(x, z) > 4.55) return false;
+    if (enRect(x, z, TALLER.x0 - 0.4, TALLER.x1 + 0.4, TALLER.z0 - 0.6, TALLER.z1 + 0.4)) return false;
+    if (enRect(x, z, SECTOR.x - SECTOR.lado / 2 - 0.45, SECTOR.x + SECTOR.lado / 2 + 0.45, SECTOR.z - SECTOR.lado / 2 - 0.45, SECTOR.z + SECTOR.lado / 2 + 0.45)) return false;
+    if (Math.hypot(x - FUENTE.x, z - FUENTE.z) < FUENTE.radio + 0.5) return false;
+    return true;
+  };
+  const posiciones = [];
+  for (let r = -14; r <= 14; r++) for (let q = -14; q <= 14; q++) { const x = w * (q + r / 2), z = 1.5 * R * r; if (libre(x, z)) posiciones.push([x, z, ((q - r) % 3 + 3) % 3]); }
+  const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(R * 0.93, R * 0.97, 0.05, 6), materia("piedra", "#ffffff", { metros: true, fuerza: 0.45, roughness: 0.75 }), posiciones.length);
+  const o = new THREE.Object3D(), cc = new THREE.Color(), azar = azarFijo(13);
+  posiciones.forEach(([x, z, k], i) => { o.position.set(x, Y + 0.035, z); o.rotation.y = Math.PI / 6; o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, cc.set(variar(cols[k], azar, 0.1))); });
+  im.receiveShadow = true; escena.add(im);
+}
+
+// textura de teja de barro: hileras onduladas, como los techos de las casas viejas de Montería
+function texturaTeja() {
+  const c = lienzo(256), x = c.getContext("2d");
+  x.fillStyle = "#A9472A"; x.fillRect(0, 0, 256, 256);
+  for (let fila = 0; fila < 8; fila++) for (let k = 0; k < 8; k++) {
+    const px = k * 32 + (fila % 2) * 16, py = fila * 32, g = x.createLinearGradient(px, 0, px + 32, 0);
+    g.addColorStop(0, "#8E3A22"); g.addColorStop(0.5, "#C8613A"); g.addColorStop(1, "#8E3A22");
+    x.fillStyle = g; x.fillRect(px, py, 30, 30); x.fillStyle = "rgba(60,20,10,.35)"; x.fillRect(px, py + 26, 30, 4);
+  }
+  return texturaDe(c, { repetir: [3, 2] });
+}
+function texturaCemento() {
+  const c = lienzo(256), x = c.getContext("2d");
+  x.fillStyle = "#CFC9BC"; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2400; i++) { x.fillStyle = Math.random() < 0.5 ? "rgba(255,255,255,.08)" : "rgba(0,0,0,.07)"; x.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 3, 1 + Math.random() * 3); }
+  return texturaDe(c, { repetir: [2, 1.4] });
+}
+
+/* El taller de baldosas de cemento: techo de teja a dos aguas, la mesa de diseño, la prensa, los moldes y las baldosas secando */
+function taller() {
+  const { M, malla, escena } = mundo, T = TALLER, cx = (T.x0 + T.x1) / 2, cz = (T.z0 + T.z1) / 2;
+  const madera = M("#7A5230"), maderaClara = M("#A9804F"), cal = materia("piedra", "#EFE7D6", { metros: true, tinte: false, fuerza: 0.3 }), hierro = M("#3a3f47", { metalness: 0.6, roughness: 0.45 });
+  // piso de cemento del taller
+  const cemento = texturaCemento(), barro = texturaTeja();
+  const piso = malla(new THREE.PlaneGeometry(T.x1 - T.x0 + 0.3, T.z1 - T.z0 + 0.3), new THREE.MeshStandardMaterial({ map: cemento, ...relieveDe(cemento, { fuerza: 0.8 }) }), cx, Y + 0.03, cz);
+  piso.rotation.x = -Math.PI / 2; piso.castShadow = false; piso.receiveShadow = true;
+  // pared del fondo encalada, con un zócalo de barro
+  malla(new THREE.BoxGeometry(T.x1 - T.x0, 2.3, 0.16), cal, cx, Y + 1.15, T.z0);
+  malla(new THREE.BoxGeometry(T.x1 - T.x0 + 0.02, 0.35, 0.18), M(BARRO), cx, Y + 0.175, T.z0);
+  fisica.caja(cx, T.z0 + 0.14, T.x1 - T.x0, 0.52, 0);   // la pared con sus repisas
+  // el techo: por debajo se camina y la cámara no lo atraviesa
+  fisica.superficie((x, z) => enRect(x, z, T.x0 - 0.4, T.x1 + 0.4, T.z0 - 0.4, T.z1 + 0.4), Y + T.cumbre + 0.1, { bajo: Y + T.alero - 0.25 });
+  // cuatro horcones de madera
+  const postes = [[T.x0, T.z0], [T.x1, T.z0], [T.x0, T.z1], [T.x1, T.z1]];
+  postes.forEach(([x, z]) => { malla(new THREE.CylinderGeometry(0.09, 0.11, T.alero, 10), madera, x, Y + T.alero / 2, z); redondo(x, z, 0.14); });
+  // techo de teja a dos aguas, con la cumbrera de frente a la plaza
+  const pendiente = Math.atan2(T.cumbre - T.alero, (T.z1 - T.z0) / 2 + 0.4), largo = Math.hypot(T.cumbre - T.alero, (T.z1 - T.z0) / 2 + 0.4) + 0.15;
+  const teja = new THREE.MeshStandardMaterial({ map: barro, ...relieveDe(barro, { fuerza: 2.2, liso: 0.7 }) });
+  [-1, 1].forEach(s => {
+    const agua = malla(new THREE.BoxGeometry(T.x1 - T.x0 + 0.8, 0.07, largo), teja, cx, Y + (T.alero + T.cumbre) / 2, cz + s * ((T.z1 - T.z0) / 4 + 0.1));
+    agua.rotation.x = s * pendiente; partesDelTecho.push(agua);
+  });
+  partesDelTecho.push(malla(new THREE.CylinderGeometry(0.08, 0.08, T.x1 - T.x0 + 0.8, 8), M("#8E3A22"), cx, Y + T.cumbre + 0.03, cz));
+  partesDelTecho[partesDelTecho.length - 1].rotation.z = Math.PI / 2;
+  [T.z0, T.z1].forEach(z => partesDelTecho.push(malla(new THREE.BoxGeometry(T.x1 - T.x0 + 0.2, 0.14, 0.12), maderaClara, cx, Y + T.alero, z)));
+  // el letrero, colgado de la viga del frente
+  const nombre = texturaLetrero(1024, 200, (x, w, h) => {
+    x.fillStyle = NAVY; x.fillRect(0, 0, w, h); x.fillStyle = "#8BD46A"; x.fillRect(0, h - 16, w, 16);
+    x.fillStyle = "#FBF6EA"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 92px Georgia, 'Times New Roman', serif";
+    x.fillText("Taller de baldosas", w / 2, h / 2 - 6);
+  });
+  const letrero = malla(new THREE.BoxGeometry(2.3, 0.45, 0.05), [M(NAVY), M(NAVY), M(NAVY), M(NAVY), conLuz(nombre), M(NAVY)], cx, Y + T.alero + 0.3, T.z1 + 0.55);
+  partesDelTecho.push(letrero);   // va por encima del alero: nadie se golpea la cabeza al entrar
+  letrero.castShadow = false;
+  // repisas en la pared del fondo con baldosas terminadas, apiladas por color
+  const pilas = [], colores = ["#C99A2E", "#B5532A", "#1F6B5A", "#1B3A6B", "#D9701A", "#EFE7D6"];
+  [0.95, 1.55].forEach((y, fila) => {
+    malla(new THREE.BoxGeometry(T.x1 - T.x0 - 0.4, 0.04, 0.32), maderaClara, cx, Y + y, T.z0 + 0.24);
+    for (let k = 0; k < 7; k++) { const alto = 3 + ((k * 7 + fila * 3) % 5); for (let p = 0; p < alto; p++) pilas.push([T.x0 + 0.45 + k * 0.42, y + 0.035 + p * 0.026, T.z0 + 0.24, colores[(k + fila * 2) % colores.length]]); }
+  });
+  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.28, 0.022, 0.28), new THREE.MeshStandardMaterial({ roughness: 0.7 }), pilas.length), o = new THREE.Object3D(), cc = new THREE.Color();
+  pilas.forEach(([x, y, z, c], i) => { o.position.set(x, Y + y, z); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, cc.set(c)); });
+  im.castShadow = true; escena.add(im);
+  // la prensa de baldosas: base, dos columnas, el travesaño y el volante
+  const px = T.x0 + 0.42, pz = T.z1 - 0.38;
+  malla(new THREE.BoxGeometry(0.55, 0.7, 0.5), hierro, px, Y + 0.35, pz);
+  [-0.2, 0.2].forEach(d => malla(new THREE.CylinderGeometry(0.04, 0.04, 0.8, 8), hierro, px + d, Y + 1.1, pz));
+  malla(new THREE.BoxGeometry(0.55, 0.12, 0.3), hierro, px, Y + 1.5, pz);
+  malla(new THREE.CylinderGeometry(0.03, 0.03, 0.4, 6), hierro, px, Y + 1.72, pz);
+  const volante = malla(new THREE.TorusGeometry(0.22, 0.025, 6, 20), M("#B5532A", { metalness: 0.4, roughness: 0.5 }), px, Y + 1.92, pz); volante.rotation.x = Math.PI / 2;
+  redondo(px, pz, 0.37, 2.1);
+  // la mesa de diseño: un tablero de madera con la baldosa del estudiante, los moldes y los tarros de pintura
+  const m = MESA_TALLER;
+  malla(new THREE.BoxGeometry(m.ancho, 0.06, m.fondo), madera, m.x, Y + m.alto, m.z);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => malla(new THREE.BoxGeometry(0.07, m.alto, 0.07), M("#5c3d22"), m.x + sx * (m.ancho / 2 - 0.08), Y + m.alto / 2, m.z + sz * (m.fondo / 2 - 0.08)));
+  mueble(m.x, m.z, m.ancho, m.fondo, 1.05);
+  texBaldosa = texturaDe(lienzoBaldosa);
+  mallaBaldosa = new THREE.Mesh(new THREE.PlaneGeometry(m.baldosa, m.baldosa), papel(texBaldosa));
+  mallaBaldosa.rotation.x = -Math.PI / 2; mallaBaldosa.position.set(m.x - 0.2, Y + m.alto + 0.052, m.z); mallaBaldosa.receiveShadow = true; escena.add(mallaBaldosa);
+  malla(new THREE.BoxGeometry(m.baldosa + 0.06, 0.02, m.baldosa + 0.06), M("#9a9a92", { metalness: 0.5, roughness: 0.4 }), m.x - 0.2, Y + m.alto + 0.035, m.z);   // el molde
+  COLORES.forEach((c, k) => {
+    const x = m.x + 0.38 + (k % 2) * 0.16, z = m.z - 0.24 + Math.floor(k / 2) * 0.17;
+    malla(new THREE.CylinderGeometry(0.055, 0.05, 0.1, 12), M("#d9d4c7", { metalness: 0.3 }), x, Y + m.alto + 0.08, z);
+    malla(new THREE.CylinderGeometry(0.05, 0.05, 0.01, 12), M(c, { roughness: 0.4 }), x, Y + m.alto + 0.13, z);
+  });
+}
+
+// La fuente hexagonal de la plaza del mapa, con el hexágono dorado que flota y gira encima
+function fuente() {
+  const { M, malla, escena } = mundo, F = FUENTE, piedra = M("#A8A296", { roughness: 0.95 });
+  const g = new THREE.Group(); g.position.set(F.x, Y, F.z); escena.add(g);
+  malla(new THREE.CylinderGeometry(F.radio, F.radio + 0.1, 0.55, 6), piedra, 0, 0.27, 0, g).rotation.y = Math.PI / 6;
+  malla(new THREE.CylinderGeometry(F.radio - 0.15, F.radio - 0.15, 0.06, 6), new THREE.MeshStandardMaterial({ color: "#5C9DA3", roughness: 0.06, metalness: 0.6 }), 0, 0.5, 0, g).rotation.y = Math.PI / 6;
+  malla(new THREE.CylinderGeometry(0.16, 0.22, 0.9, 6), piedra, 0, 0.9, 0, g);
+  malla(new THREE.CylinderGeometry(0.42, 0.2, 0.16, 6), piedra, 0, 1.38, 0, g);
+  const dorado = malla(new THREE.CylinderGeometry(0.5, 0.55, 0.12, 6), M("#C99A2E", { roughness: 0.35, metalness: 0.4 }), 0, 2.1, 0, g);
+  mundo.alAnimar.push(t => { dorado.rotation.y = t * 0.8; dorado.position.y = 2.1 + Math.sin(t * 1.6) * 0.12; });
+  // el borde es bajo: de un salto se sube, y en el centro queda la columna
+  fisica.superficie((x, z) => [0, 1, 2, 3, 4, 5].every(k => (x - F.x) * Math.sin(k * Math.PI / 3) + (z - F.z) * Math.cos(k * Math.PI / 3) <= (F.radio + 0.04) * Math.cos(Math.PI / 6)), Y + 0.54); redondo(F.x, F.z, 0.44, 2.3);
+  chorros(F);
+}
+
+// seis chorros, uno por cada lado del hexágono: cada gota sigue su parábola
+function chorros(F) {
+  const POR_CHORRO = 13, ALTO_SALIDA = 1.46, CAIDA = ALTO_SALIDA - 0.54, gotas = [];
+  for (let c = 0; c < 6; c++) for (let k = 0; k < POR_CHORRO; k++) gotas.push({ x: F.x, y: Y + ALTO_SALIDA, z: F.z, s: 1 });
+  const m = repetir(mundo.escena, new THREE.SphereGeometry(0.021, 6, 5), new THREE.MeshStandardMaterial({ color: "#E6F6F8", roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.85 }), gotas, { sombra: false }), o = new THREE.Object3D(); m.frustumCulled = false;
+  const poner = t => { let i = 0; for (let c = 0; c < 6; c++) for (let k = 0; k < POR_CHORRO; k++) { const u = (t * 1.25 + k / POR_CHORRO + c * 0.07) % 1, a = c * Math.PI / 3, r = 0.38 + u * 0.44; o.position.set(F.x + Math.sin(a) * r, Y + ALTO_SALIDA + u * 0.42 - u * u * (CAIDA + 0.42), F.z + Math.cos(a) * r); o.scale.set(1, 1 + u * 1.6, 1); o.updateMatrix(); m.setMatrixAt(i++, o.matrix); } m.instanceMatrix.needsUpdate = true; };
+  poner(0); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) mundo.alAnimar.push(poner);
+}
+// materas cuadradas forradas con la baldosa del estudiante: cambian con el piso. Cada mata sale distinta
+function ponerMateras() {
+  const azar = azarFijo(37), hojas = [], flores = [], forro = new THREE.MeshStandardMaterial({ map: texPiso.clone(), roughness: 0.6 }), tierra = mundo.M("#5A3E28"), borde = mundo.M(BARRO); forro.map.repeat.set(2 / FILAS_PISO, 2 / FILAS_PISO); texForro = forro.map;
+  for (const [x, z, giro] of [[-4.1, 2.5, 0.5], [-1.0, 4.3, 0.1], [4.45, -2.1, -0.5]]) {
+    const g = new THREE.Group(); g.position.set(x, Y, z); g.rotation.y = giro; mundo.escena.add(g);
+    mundo.malla(new THREE.BoxGeometry(0.56, 0.5, 0.56), forro, 0, 0.25, 0, g); mundo.malla(new THREE.BoxGeometry(0.62, 0.06, 0.62), borde, 0, 0.51, 0, g); mundo.malla(new THREE.BoxGeometry(0.5, 0.02, 0.5), tierra, 0, 0.545, 0, g);
+    mueble(x, z, 0.62, 0.62, 1.2, giro);
+    const n = 15 + Math.floor(azar() * 6), verde = azar() < 0.5 ? "#5E9A3E" : "#3F7F3A";
+    for (let k = 0; k < n; k++) hojas.push({ x: x + (azar() - 0.5) * 0.2, y: Y + 0.54, z: z + (azar() - 0.5) * 0.2, giro: k / n * TAU + azar() * 0.5, inclina: 0.15 + azar() * 0.75, s: [0.9 + azar() * 0.6, 0.8 + azar() * 0.7, 1], tono: variar(verde, azar, 0.16) });
+    for (let k = 0; k < 9; k++) { const a = azar() * TAU, r = azar() * 0.24; flores.push({ x: x + Math.cos(a) * r, y: Y + 0.95 + azar() * 0.25, z: z + Math.sin(a) * r, s: 0.8 + azar() * 0.7, tono: variar(["#D9402E", "#E8557A", "#F2C230"][Math.floor(azar() * 3)], azar, 0.1) }); }
+  }
+  const hoja = new THREE.PlaneGeometry(0.13, 0.62, 2, 5), p = hoja.attributes.position;
+  for (let i = 0; i < p.count; i++) { const u = (p.getY(i) + 0.31) / 0.62; p.setXYZ(i, p.getX(i) * (0.35 + Math.sin(Math.min(1, u * 1.08) * Math.PI) * 0.9), u * 0.62 * (1 - u * 0.12), u * u * 0.2 + Math.abs(p.getX(i)) * 0.25); } hoja.computeVertexNormals();
+  repetir(mundo.escena, hoja, new THREE.MeshStandardMaterial({ color: "#ffffff", side: THREE.DoubleSide, roughness: 0.6 }), hojas); repetir(mundo.escena, new THREE.IcosahedronGeometry(0.045, 1), new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.7 }), flores, { sombra: false });
+}
+
+// La mesa de la esquina: un tablero redondo con el punto donde se juntan las baldosas, y un estante con baldosas sueltas
+function mesaDeLaEsquina() {
+  const { M, malla, escena } = mundo, E = MESA_ESQUINA, madera = M("#7A5230");
+  malla(new THREE.CylinderGeometry(E.radio + 0.06, E.radio + 0.06, 0.06, 40), madera, E.x, Y + E.alto, E.z);
+  malla(new THREE.CylinderGeometry(0.08, 0.11, E.alto - 0.03, 10), M("#5c3d22"), E.x, Y + (E.alto - 0.03) / 2, E.z);
+  malla(new THREE.CylinderGeometry(0.36, 0.42, 0.05, 20), M("#5c3d22"), E.x, Y + 0.025, E.z);
+  texEsquina = texturaDe(lienzoEsquina);
+  const tapa = new THREE.Mesh(new THREE.CircleGeometry(E.radio, 64), papel(texEsquina));
+  tapa.rotation.x = -Math.PI / 2; tapa.position.set(E.x, Y + E.alto + 0.032, E.z); tapa.receiveShadow = true; escena.add(tapa);
+  redondo(E.x, E.z, E.radio + 0.06, 1.0);
+  // el estante con las seis baldosas sueltas, de pie, para que se vean desde lejos
+  const sx = E.x + 1.15, sz = E.z - 0.35, giro = -0.5;
+  const g = new THREE.Group(); g.position.set(sx, Y, sz); g.rotation.y = giro; escena.add(g);
+  malla(new THREE.BoxGeometry(0.4, 0.75, 1.5), M("#8A6A44"), 0, 0.375, 0, g);
+  FIGURAS.forEach((f, k) => {
+    const forma = new THREE.Shape(), R = 0.1;
+    for (let i = 0; i < f.n; i++) { const a = -Math.PI / 2 + i * TAU / f.n; i ? forma.lineTo(Math.cos(a) * R, Math.sin(a) * R) : forma.moveTo(Math.cos(a) * R, Math.sin(a) * R); }
+    const p = malla(new THREE.ExtrudeGeometry(forma, { depth: 0.03, bevelEnabled: false }), M(f.c, { roughness: 0.55 }), 0, 0.88, -0.6 + k * 0.24, g);
+    p.rotation.y = Math.PI / 2;
+  });
+  mueble(sx, sz, 0.42, 1.5, 1.0, giro);
+}
+
+// El piso del mosaico: la baldosa del estudiante, repetida a escala real. Mati camina encima
+function pisoDelMosaico() {
+  const { M, malla, escena } = mundo, S = SECTOR;
+  texPiso = texturaDe(lienzoPiso);
+  const piso = new THREE.Mesh(new THREE.PlaneGeometry(S.lado, S.lado), new THREE.MeshStandardMaterial({ map: texPiso, roughness: 0.75, color: "#dcdcdc" }));
+  piso.rotation.x = -Math.PI / 2; piso.position.set(S.x, Y + 0.045, S.z); piso.receiveShadow = true; escena.add(piso);
+  // un marco de barro alrededor, como el borde de un patio embaldosado
+  const borde = M(BARRO, { roughness: 0.8 }), a = S.lado / 2 + 0.08;
+  [[0, -a, S.lado + 0.32, 0.16], [0, a, S.lado + 0.32, 0.16], [-a, 0, 0.16, S.lado], [a, 0, 0.16, S.lado]].forEach(([dx, dz, w, d]) => {
+    const b = malla(new THREE.BoxGeometry(w, 0.06, d), borde, S.x + dx, Y + 0.04, S.z + dz); b.castShadow = false;
+  });
+}
+
+// el piso de la parada es un hexágono: la distancia a cada lado se mide sobre su normal
+const APOTEMA = 6 * Math.cos(Math.PI / 6), enElPiso = (x, z) => [0, 1, 2, 3, 4, 5].every(k => x * Math.sin(k * Math.PI / 3) + z * Math.cos(k * Math.PI / 3) <= APOTEMA);
+function construirSuelos(plaza) {
+  fisica = crearFisica({ limites: { xMin: -60, xMax: 60, zMin: -40, zMax: 60 }, permitido: (x, z) => z > mundo.rioLocal(x) + 7.5, terreno: (x, z) => mundo.alturaLocal(x, z) });   // se puede llegar a la playa, pero no meterse al río
+  plaza.userData.matas.forEach(m => fisica.circulo(...m)); troncos.forEach(t => fisica.circulo(...t));
+  fisica.superficie(enElPiso, Y + 0.05); fisica.circulo(PORTAL.x, PORTAL.z, 0.8); fisica.caja(-2.9, 7.2, 1.15, 0.45, 0.35);
+}
+// una baranda en los dos lados de la losa del juego que dan a la ladera
+function barandaDelMirador() {
+  const hierro = materia("metal", "#2E3036", { metros: true, roughness: 0.42, metalness: 0.85 }), D = LOSA_JUEGO * Math.SQRT2 - 0.1, y = 0.14, postes = [];
+  for (const s of [-1, 1]) {
+    const a = [JUEGO.x, JUEGO.z + s * D], b = [JUEGO.x + D, JUEGO.z], L = Math.hypot(b[0] - a[0], b[1] - a[1]), giro = Math.atan2(b[0] - a[0], b[1] - a[1]), cx = (a[0] + b[0]) / 2, cz = (a[1] + b[1]) / 2;
+    for (let k = 0; k <= 5; k++) postes.push({ x: a[0] + (b[0] - a[0]) * k / 5, y: y + 0.45, z: a[1] + (b[1] - a[1]) * k / 5, giro });
+    for (const [h, g] of [[0.9, 0.06], [0.5, 0.03]]) mundo.malla(new THREE.BoxGeometry(g, g, L), hierro, cx, y + h, cz).rotation.y = giro;
+    fisica.caja(cx, cz, 0.08, L, giro, [y - 0.6, y + 2], { pasaVista: true });
+  }
+  repetir(mundo.escena, new THREE.BoxGeometry(0.045, 0.9, 0.045), hierro, postes);
+}
+function construirEstacion() {
+  const plaza = pisoDeParada(mundo, { radio: 6, color: "#8BD46A", tinta: "#2F6E1C", huecos: [[335, 25]] });   // el jardín se abre hacia el rincón del juego
+  construirSuelos(plaza); barandaDelMirador();
+  plazaHexagonal();
+  taller();
+  pisoDelMosaico();
+  fuente();
+  mesaDeLaEsquina(); ponerMateras();
+  portal = crearPortal(mundo, { x: PORTAL.x, z: PORTAL.z, giro: Math.atan2(-PORTAL.x, -PORTAL.z), color: "#8BD46A" });
+  totemDeParada(mundo, { x: -2.9, z: 7.2, giro: 0.35, grado: "6°", parada: 3, nombre: ["Baldosas de", "Mi Tierra"], lema: ["Una figura,", "tres movimientos"],
+    frase: ["Cubre el piso", "sin dejar", "huecos"], acento: "#8BD46A", hondo: "#2F6E1C" });
+  rincon = crearRincon(mundo, OPCIONES_RINCON);
+  LUGARES.push(...rincon.lugares); rincon.circulos.forEach(c => fisica.circulo(...c)); fisica.superficie((x, z) => rincon.piso(x, z) !== null, (x, z) => rincon.piso(x, z));
+  // Mati, el mismo del mapa en 3D: es el estudiante
+  guias = personajes(mundo);
+  R_MATI = guias.crearPersonaje("mati"); R_MATI.raiz.visible = false;
+  mundo.alAnimar.push((tiempo, dt) => { if (!recorrido || !recorrido.activo) guias.animarPersonaje(R_MATI, tiempo, dt, 0); });
+}
+
+/* ---------- el rincón del juego y el atril: 3d/rincon.js ---------- */
+// en el libro del atril va un pedazo de mosaico de triángulos y cuadrados, una de las esquinas que cierran
+function mosaicoDelAtril(x, cx, cy) {
+  const s = 70; x.translate(cx, cy); x.lineWidth = 4; x.strokeStyle = NAVY;
+  const tri = (ax, ay, ang) => { x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax + Math.cos(ang) * s, ay + Math.sin(ang) * s); x.lineTo(ax + Math.cos(ang + Math.PI / 3) * s, ay + Math.sin(ang + Math.PI / 3) * s); x.closePath(); x.fillStyle = "#D9701A"; x.fill(); x.stroke(); };
+  for (let k = 0; k < 6; k++) tri(0, 0, k * Math.PI / 3);
+  x.fillStyle = "#1F8A8A"; [[-s / 2, -s * 0.87 - s], [-s / 2, s * 0.87]].forEach(([a, b]) => { x.fillRect(a, b, s, s); x.strokeRect(a, b, s, s); });
+}
+const OPCIONES_RINCON = {
+  juego: { ...JUEGO, titulo: "Baldosas que caen", destino: DESTINO_JUEGO, tarjeta: "tu tarjeta del álbum" },
+  guia: { ...ATRIL, destino: DESTINO_GUIA, grado: "6°", nombre: "Baldosas de Mi Tierra", acento: "#4A9B2E", hondo: "#2F6E1C", dibujo: mosaicoDelAtril },
+  vistas: {
+    mostrar: v => mostrarPanel(v),
+    recorrer: inicio => irARecorrido(inicio),
+    avisar: texto => avisar(texto),
+    ocultarGlobo: () => { $("globo").hidden = true; },
+    cruzar: (destino, opciones) => cruzarPortal(destino, opciones)
+  }
+};
+
+/* ---------- las vistas de la estación ---------- */
+let vista = "llegada", verPiso = false;
+const PANEL_DE = { taller: "panelTaller", esquina: "panelEsquina", registro: "registro", guia: "panelGuia" };
+function mostrarPanel(nueva) {
+  vista = nueva;
+  verTecho(nueva !== "taller");
+  lenteDeArriba(nueva === "taller" || nueva === "esquina");
+  if (recorrido && nueva !== "recorrido") recorrido.desactivar();
+  if (R_MATI) R_MATI.raiz.visible = nueva === "recorrido";
+  $("panelTaller").hidden = nueva !== "taller";
+  $("panelEsquina").hidden = nueva !== "esquina";
+  $("panelRecorrido").hidden = nueva !== "recorrido";
+  if (rincon) rincon.mostrar(nueva);
+  latir();
+  if (nueva !== "taller") marcarVerPiso(false);
+  if (paneles) paneles.mostrar(PANEL_DE[nueva]);
+  if (usarLigera) requestAnimationFrame(ponerLaminas);
+}
+// las mesas se ven desde arriba, de forma perpendicular: la baldosa y la esquina se leen sin deformarse
+const LENTE_ARRIBA = 20, LENTE_NORMAL = 45;
+function lenteDeArriba(activa) {
+  if (!mundo) return;
+  mundo.lente = activa ? LENTE_ARRIBA : LENTE_NORMAL; mundo.camara.updateProjectionMatrix();
+}
+const panelAlLado = () => matchMedia("(min-width: 760px)").matches;
+// encuadra algo de tamaño [ancho, alto] visto desde "direccion". El lienzo ya mide solo el espacio libre: 3d/paneles.js
+function encuadrar(centro, [ancho, alto], direccion, ms = 900, cabe = null) {
+  const tanMedio = Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)), d = direccion.clone().normalize();
+  let distancia = Math.max(1.2, alto / (2 * tanMedio), ancho / (2 * tanMedio * mundo.camara.aspect)); if (cabe) distancia = cabe(centro, d, distancia);
+  return mundo.viajar(centro.clone().addScaledVector(d, distancia), centro, ms);
+}
+const DESDE_ARRIBA = new THREE.Vector3(0, 1, 0.001);   // un pelo hacia la llegada, para que la cámara sepa dónde es "arriba"
+const cuadrado = (centro, lado, ms) => encuadrar(centro, [lado, lado], DESDE_ARRIBA, ms);
+const CENTRO_BALDOSA = () => new THREE.Vector3(MESA_TALLER.x - 0.2, Y + MESA_TALLER.alto + 0.05, MESA_TALLER.z);
+const CENTRO_PISO = () => new THREE.Vector3(SECTOR.x, Y + 0.05, SECTOR.z);
+const CENTRO_ESQUINA = () => new THREE.Vector3(MESA_ESQUINA.x, Y + MESA_ESQUINA.alto + 0.04, MESA_ESQUINA.z);
+const encuadrarTaller = ms => verPiso ? cuadrado(CENTRO_PISO(), SECTOR.lado + 0.4, ms) : cuadrado(CENTRO_BALDOSA(), MESA_TALLER.baldosa + 0.1, ms);
+const encuadrarEsquina = ms => cuadrado(CENTRO_ESQUINA(), MESA_ESQUINA.radio * 2 + 0.12, ms);
+function reencuadrar(ms) {
+  if (usarLigera) { ponerLaminas(); return; }
+  if (!mundo || vista === "recorrido") return;   // caminando, la cámara va detrás de Mati y se acomoda sola
+  if (vista === "taller") encuadrarTaller(ms); else if (vista === "esquina") encuadrarEsquina(ms); else if (rincon) rincon.reencuadrar(vista, ms);
+}
+function marcarVerPiso(activo) {
+  verPiso = activo;
+  $("btnVerPiso").setAttribute("aria-pressed", String(activo));
+  $("btnVerPiso").textContent = activo ? "Volver a la mesa" : "Ver el piso desde arriba";
+}
+$("btnVerPiso").onclick = () => {
+  marcarVerPiso(!verPiso);
+  reencuadrar(900);
+  if (verPiso) decirMati("Así se ve tu baldosa cubriendo el piso de la plaza. Sigue pintando en la mesa y el piso cambia contigo.", { segundos: 6 });
+};
+// en la versión dibujada, las láminas llenan el espacio que deja el panel: en el celular una sola, y en pantalla ancha la baldosa y el piso
+function ponerLaminas() {
+  const laminas = vista === "esquina" ? [lienzoEsquina] : vista === "cruce" ? [] : panelAlLado() || vista !== "taller" ? [lienzoBaldosa, lienzoPiso] : [verPiso ? lienzoPiso : lienzoBaldosa];
+  const arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 8, panel = $(PANEL_DE[vista] || "panelRecorrido").getBoundingClientRect(), alLado = panel.width && panel.width < innerWidth - 40 && panel.left > 40;
+  const ancho = (alLado ? panel.left : innerWidth) - 24, alto = (alLado ? innerHeight : panel.top) - arriba - 12, n = laminas.length, enFila = ancho > alto;
+  const lado = Math.max(110, Math.min(620, enFila ? Math.min(alto, (ancho - 10 * (n - 1)) / n) : Math.min(ancho, (alto - 10 * (n - 1)) / n))), total = n * lado + 10 * (n - 1);
+  if (laminas.some((c, i) => $("ligera").children[i] !== c) || $("ligera").children.length !== n) $("ligera").replaceChildren(...laminas);
+  laminas.forEach((c, i) => Object.assign(c.style, { width: lado + "px", height: lado + "px", left: 12 + (enFila ? (ancho - total) / 2 + i * (lado + 10) : (ancho - lado) / 2) + "px", top: arriba + (enFila ? (alto - lado) / 2 : (alto - total) / 2 + i * (lado + 10)) + "px" }));
+}
+async function irATaller() {
+  const conPiso = verPiso || !panelAlLado() && !!etapas && etapas.actual > 0;
+  mostrarPanel("taller"); marcarVerPiso(conPiso); $("globo").hidden = true;
+  if (mundo) { mundo.soltarEncuadre(); mundo.camara.clearViewOffset(); await encuadrarTaller(700); }
+}
+async function irAEsquina() {
+  mostrarPanel("esquina"); $("globo").hidden = true; leerEsquina();
+  if (mundo) { mundo.soltarEncuadre(); mundo.camara.clearViewOffset(); await encuadrarEsquina(700); }
+}
+// cerrar un tablero, por la X o tocando por fuera: Mati queda de pie frente a lo que estaba mirando
+function cerrarTablero() {
+  $("globo").hidden = true;
+  if (usarLigera) { mostrarPanel("recorrido"); return; }
+  const y = Y + 0.05;
+  if (vista === "esquina") irARecorrido({ x: MESA_ESQUINA.x - 1.35, y, z: MESA_ESQUINA.z + 0.05, yaw: rumboHacia(1, 0), ms: 700 });
+  else if (verPiso) irARecorrido({ x: SECTOR.x, y, z: SECTOR.z + 1.2, yaw: 0, ms: 700 });
+  else irARecorrido({ x: MESA_TALLER.x, y, z: MESA_TALLER.z + 1.35, yaw: 0, ms: 700 });
+}
+$("btnIrEsquina").onclick = irAEsquina;
+
+/* ---------- mundo libre: el estudiante camina como Mati ---------- */
+const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
+const PASO_EXTRA_TERCERA = 1.8;   // la cámara va 3,4 m detrás de Mati
+const PISTA_CAMINAR = (ES_TACTIL
+  ? "Eres Mati. Mueve la palanca para caminar y arrastra la pantalla para mirar."
+  : "Eres Mati. Camina con W, A, S, D o las flechas y mueve el ratón para mirar; con E usas lo que tienes cerca.")
+  + " En el taller del fondo diseñas tu baldosa y el piso de al lado se cubre con ella. En la mesa redonda pruebas la regla de los 360°.";
+// lo que hay cerca decide el botón principal, como los portales del mapa
+let cerca = null;
+const LUGARES = [
+  { id: "taller", x: MESA_TALLER.x, z: MESA_TALLER.z + 0.95, radio: 1.3, texto: "Diseñar mi baldosa", accion: () => irATaller() },
+  { id: "esquina", x: MESA_ESQUINA.x, z: MESA_ESQUINA.z, radio: 1.5, texto: "Probar la regla de los 360°", accion: () => irAEsquina() },
+  { id: "piso", x: SECTOR.x, z: SECTOR.z, radio: SECTOR.lado / 2, texto: "Ver mi mosaico desde arriba", accion: () => { if (etapas) etapas.ir(1); verPiso = true; irATaller(); } },
+  { id: "portal", x: PORTAL.x, z: PORTAL.z, radio: 1.6, texto: "Volver a la ronda", accion: () => cruzarPortal("index.html#g6") }
+  // el portal del juego y el atril se agregan al construir el rincón
+];
+function actualizarCerca(x, z, forzar = false) {
+  let nuevo = null;
+  for (const l of LUGARES) if (Math.hypot(x - l.x, z - l.z) < l.radio) { nuevo = l; break; }
+  if (nuevo === cerca && !forzar) return;
+  cerca = nuevo;
+  $("btnAccion").textContent = cerca ? cerca.texto + (ES_TACTIL ? "" : " (E)") : "Ir al taller";
+}
+botonConDosDedos($("btnAccion"), () => { $("globo").hidden = true; if (cerca) cerca.accion(); else irATaller(); });
+addEventListener("keydown", e => {
+  if (e.code !== "KeyE" || !recorrido || !recorrido.activo || !cerca || e.target.closest("input, textarea")) return;
+  e.preventDefault(); $("globo").hidden = true; cerca.accion();
+});
+let ultimaPos = { x: PORTAL.x, y: Y + 0.05, z: PORTAL.z - 2.3 };
+function moverMati({ x, y, z, rumbo, vel, tercera, dt }) {
+  ultimaPos = { x, y, z };
+  actualizarCerca(x, z);
+  R_MATI.raiz.visible = tercera;
+  R_MATI.raiz.position.set(x, y, z);
+  let giro = rumbo - R_MATI.raiz.rotation.y; giro = Math.atan2(Math.sin(giro), Math.cos(giro));
+  R_MATI.raiz.rotation.y += giro * Math.min(1, dt * 9);
+  guias.animarPersonaje(R_MATI, mundo.reloj.t, dt, vel);
+}
+botonConDosDedos($("btnVista"), () => {
+  const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras);
+  $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con mis ojos" : "Ver a Mati";
+  $("btnVista").blur();   // el foco vuelve a la escena: se sigue caminando sin tocar otra parte
+});
+$("btnSalto").hidden = !ES_TACTIL;
+botonConDosDedos($("btnSalto"), () => recorrido.saltar(), { alBajar: true });
+async function irARecorrido(inicio) {
+  if (!recorrido) return;
+  mostrarPanel("recorrido");
+  if (!inicio) inicio = { ...ultimaPos, yaw: recorrido.rumboVista, ms: 600 };
+  cerca = undefined; actualizarCerca(inicio.x, inicio.z, true);
+  await recorrido.activar(inicio);
+}
+/* ---------- el portal del juego, el atril y el cruce de portales (3d/rincon.js) ---------- */
+const cruzarPortal = (destino, opciones = {}) => cruce.cruzar(destino, { puerta: portal, ...opciones });
+document.querySelector(".hud .volver").addEventListener("click", e => { e.preventDefault(); cruzarPortal(e.currentTarget.getAttribute("href")); });
+
+/* ---------- arranque ---------- */
+const habiaAvance = recuperar();
+if (!habiaAvance) patronInicial();
+$("nombreMosaico").value = estado.nombre;
+construirColores(); marcarColor(); marcarMovimiento();
+pintarBaldosa(); pintarPiso(); pintarEsquina(); leerEsquina();
+etapas = porEtapas("panelTaller", [
+  { nombre: "1. Pinta", ver: ["#grupoColor", "#filaPintar"] },
+  { nombre: "2. Repite", ver: ["#grupoRepite", "#lecturaTaller", "#btnIrEsquina"] },
+  { nombre: "3. Nombra", ver: ["#grupoNombre", "#btnDescargar"] }
+], { alCambiar: k => { if (vista !== "taller") return; marcarVerPiso(k > 0); if (paneles) paneles.medir(); reencuadrar(700); if (k === 1) pintarPiso({ animar: true }); } });
+function armarPaneles() {
+  paneles = crearPaneles({
+    tabla: { panelTaller: { titulo: "Mi baldosa", cerrar: cerrarTablero }, panelEsquina: { titulo: "La regla de los 360°", cerrar: cerrarTablero },
+      registro: { titulo: "Portal del juego", cerrar: () => $("regSeguir").click() }, panelGuia: { titulo: "La guía", cerrar: () => $("guiaSeguir").click() } },
+    lienzo: $("mundo"), mundo: () => mundo, esTrabajo: e => sePinta() && !!puntoDeLaBaldosa(e), alMedir: reencuadrar,
+    abrir: id => { const cual = Object.keys(PANEL_DE).find(k => PANEL_DE[k] === id); if (cual === "registro") rincon.abrirRegistro(); else if (cual === "guia") rincon.abrirGuia(); else if (cual === "esquina") irAEsquina(); else irATaller(); }
+  });
+}
+const antesDeCruzar = () => { $("globo").hidden = true; mostrarPanel("cruce"); if (recorrido) recorrido.desactivar(); };
+if (usarLigera) {
+  rincon = crearRincon(null, OPCIONES_RINCON);
+  cruce = crearCruce({ mundo: null, antes: antesDeCruzar });
+  $("mundo").hidden = true;
+  // en la versión dibujada no hay plaza que caminar: el taller y la esquina se abren con botones
+  document.querySelectorAll("#btnVista,#btnSalto,#btnAccion").forEach(b => { b.hidden = true; }); $("lugaresDibujo").hidden = false; $("panelRecorrido").classList.add("dibujo"); $("ligera").hidden = false;
+  $("dibujoTaller").onclick = () => irATaller(); $("dibujoEsquina").onclick = () => irAEsquina(); if (panelAlLado()) $("btnVerPiso").hidden = true;
+  $("velo").classList.remove("on");
+  if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D. Estás en la versión dibujada, con la misma baldosa y la misma esquina.");
+  else if (!pidenLigera) avisar("Sigues en la versión dibujada. Para volver al 3D, abre Ajustes.");
+  armarPaneles();
+  conectarPintura();
+  irATaller();
+  decirMati(habiaAvance ? "Aquí está tu baldosa, tal como la dejaste." : "Pinta tu baldosa: cada cuadro se parte en dos triángulos. Después repítela y mira cómo cubre el piso.", { segundos: 9 });
+} else {
+  // la hora de esta estación es el mediodía: el sol cae a plomo sobre la plaza y los colores se ven como son
+  try { mundo = crearMundo($("mundo"), { slot: 2, atmosfera: { hora: HORAS.mediodia, crearImagen, crearCalidad, segunColor, sembrarPalmas,
+    alRendirse: () => ofrecerDibujada({ motivo: "Tu equipo dibuja el 3D muy despacio.", guardarTodo: guardar, alSeguir: () => { mundo.calidad.seguirEn3D(); avisar("Sigues en 3D. Puedes cambiar en Ajustes cuando quieras."); } }) } }); }
+  catch (error) { console.error("El 3D no arrancó:", error); abrirVersion(true); throw error; }
+  $("mundo").addEventListener("webglcontextlost", e => { e.preventDefault(); ofrecerDibujada({ motivo: "El equipo cerró el 3D para liberar memoria.", guardarTodo: guardar }); });
+  const zonaLibre = (x, z) => x > -4 && x < 8 && z > 4 && z < 18;   // la salida del portal queda despejada
+  ({ troncos } = construirRonda(mundo, { zonaLibre }));
+  construirEstacion(); armarPaneles();
+  conectarPintura();
+  cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => { rincon.apagar(); irARecorrido(); } });
+  // bajo el techo de teja la cámara va más cerca
+  recorrido = crearRecorrido(mundo, { fisica, alMoverse: moverMati, alRescatar: () => avisar("Mati quedó sin salida y volvió a un lugar despejado.", 5), distancia: p => enRect(p.x, p.z, TALLER.x0, TALLER.x1, TALLER.z0, TALLER.z1) ? 2.6 : 3.4 });
+  // se sale por donde se entró: el portal del mapa, el del juego o el atril de la guía
+  const desde = new URLSearchParams(location.search).get("desde");
+  const { puerta, paso } = rincon.puertaDeLlegada(desde, portal);
+  mundo.colocar(puerta.centro.clone().addScaledVector(puerta.normal, -0.6), puerta.centro.clone().addScaledVector(puerta.normal, 4));
+  // se llega viendo a Mati desde atrás: un paso más lejos, para que la cámara no quede dentro del portal
+  const salida = puerta.centro.clone().addScaledVector(puerta.normal, paso + PASO_EXTRA_TERCERA);
+  requestAnimationFrame(() => requestAnimationFrame(async () => {
+    $("velo").classList.remove("on");
+    await irARecorrido({ x: salida.x, z: salida.z, yaw: Math.atan2(-puerta.normal.x, -puerta.normal.z), ms: 1500 });
+    if (!desde) decirMati(habiaAvance ? "Tu baldosa sigue en el taller y en el piso, tal como la dejaste. " + PISTA_CAMINAR : PISTA_CAMINAR, { segundos: 14 });
+  }));
+}
+/* ---------- la misión, las tres partes del taller y la predicción: 3d/mision.js ---------- */
+// en el celular: se pinta sobre la mesa, se ve crecer el piso al repetir y al final se nombra
+pedirPrediccion({ panel: "panelTaller", antesDe: "#lecturaTaller", tapar: ["#lecturaTaller .regla"], caso: () => "esquina", activa: () => panelAlLado() || etapas.actual === 1,
+  pregunta: "mira una esquina donde se juntan las baldosas. ¿Cuánto suman sus ángulos?", opciones: ["180°", "270°", "360°"], real: () => "360°",
+  comenta: (dijo, r, ok) => `${ok ? "Sí" : `Dijiste ${dijo}`}: se juntan 4 cuadrados y 90° + 90° + 90° + 90° = <b>360°</b>. Es la vuelta completa, por eso no queda hueco.` });
+let repitio = false; document.querySelectorAll("[data-mov]").forEach(b => b.addEventListener("click", () => { repitio = true; }));
+let descargado = false; $("btnDescargar").addEventListener("click", () => { descargado = true; });
+$("btnAzar").addEventListener("click", () => { pinto = true; });
+crearMision({ clave: "livima_baldosas3d", insignia: "Maestro Teselador", pasos: [
+  { texto: "Pinta tu baldosa", ayuda: "Elige un color y toca los triángulos de la mesa.", hecho: () => pinto, ir: () => { irATaller(); etapas.ir(0); }, boton: "A la mesa" },
+  { texto: "Repítela y mira crecer el piso", ayuda: "Prueba trasladar, rotar y reflejar.", hecho: () => repitio, ir: () => { irATaller(); etapas.ir(1); }, boton: "Repetir" },
+  { texto: "Cierra tres esquinas de 360°", ayuda: "En la mesa redonda, combina figuras hasta sumar 360°.", hecho: () => halladas.length >= 3, ir: () => irAEsquina(), boton: "A la esquina" },
+  { texto: "Ponle nombre y descarga", ayuda: "Tu mosaico va al archivo del curso.", hecho: () => descargado, ir: () => { irATaller(); etapas.ir(2); }, boton: "Nombrar" }
+] });
+// la lista de la misión también lleva su X y su Volver
+{ const lista = $("misionLista"), ficha = document.querySelector(".mision-ficha"), cerrar = () => { if (!lista.hidden) ficha.click(); }; const poner = () => { if (!lista.hidden && !lista.querySelector(".cabeza")) lista.prepend(cabeza("La misión", { volver: cerrar, cerrar })); }; new MutationObserver(poner).observe(lista, { childList: true, attributes: true }); addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); }); }
+crearAjustes({ mundo, recorrido, guardarTodo: guardar, dibujada: usarLigera });
+paneles.conMenus([$("misionLista"), document.querySelector(".ajustes")]);
+if (mundo) {
+  // Mati y Fibo se ven enteros mientras se camina: ni el mensaje ni los mandos les quedan encima
+  const cajaMati = new THREE.Box3(), cajaFibo = new THREE.Box3();
+  despeje = despejarVista({ THREE, mundo, activa: () => vista === "recorrido" && recorrido.activo && recorrido.tercera, cuerpos: () => {
+    const p = R_MATI.raiz.position; cajaMati.min.set(p.x - 0.28, p.y, p.z - 0.28); cajaMati.max.set(p.x + 0.28, p.y + 1.62, p.z + 0.28); const f = recorrido.fibo, l = [cajaMati];
+    if (f && f.visible) { cajaFibo.setFromCenterAndSize(f.position, new THREE.Vector3(0.5, 0.8, 0.5)); l.push(cajaFibo); } return l; } });
+}
+window.__estacion = { get paneles() { return paneles; }, get despeje() { return despeje; }, get vista() { return vista; }, get verPiso() { return verPiso; }, get etapas() { return etapas; }, get rincon() { return rincon; }, get fisica() { return fisica; }, get cerca() { return cerca && cerca.id; }, get halladas() { return halladas; }, LUGARES, cerrarTablero, irARecorrido, get mundo() { return mundo; }, get recorrido() { return recorrido; }, motivo, estado, esquina, FORMAS, irATaller, irAEsquina, ponerFigura };   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

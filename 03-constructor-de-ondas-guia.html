@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guía de El Constructor de Ondas, LIVIMA</title>
+<meta name="theme-color" content="#1B3A6B">
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
+<link rel="stylesheet" href="3d/libro.css">
+<style>
+  /* el texto que presenta el recuadro del boceto no se separa de él al imprimir */
+  @media print{ .todas .pagina:has(.boceto){break-inside:avoid} }
+  /* color del grado: el libro y sus estilos están en 3d/libro.css */
+  :root{ --acento:#6B3FA0; --acento-hondo:#4F2D7A; --acento-suave:#EFE8F7; --acento-campo:rgba(107,63,160,.05); --acento-foco:rgba(107,63,160,.12); }
+  .caja.arte{border:1.5px solid var(--acento);background:var(--acento-suave);color:#3a2458}
+  .caja.arte b{color:var(--acento-hondo)}
+  .formula{text-align:center;font-size:1.05em;padding:.6em;border:1.5px solid var(--acento);border-radius:.5em;background:var(--acento-suave)}
+</style>
+</head>
+<body>
+<div id="velo" class="on" aria-hidden="true"></div>
+<canvas id="mundo" aria-label="Atril de la guía junto a la plaza del osciloscopio gigante"></canvas>
+<a class="volver" id="volver" href="03-constructor-de-ondas-3d.html?desde=guia">Volver a la plaza</a>
+
+<div id="libro" aria-label="Guía de la expedición El Constructor de Ondas">
+  <div class="cara izq" id="caraIzq"></div>
+  <div class="cara der" id="caraDer"></div>
+  <div class="todas" id="todas"></div>
+</div>
+
+<nav class="mandos" aria-label="Pasar páginas">
+  <button class="btn" id="atras">Página anterior</button>
+  <span class="folio" id="folio" aria-live="polite"></span>
+  <button class="btn" id="adelante">Página siguiente</button>
+  <button class="btn principal" id="pdf">Guardar en PDF</button>
+</nav>
+
+<!-- las páginas de la guía: el mismo contenido del simulador, una idea por página -->
+<template id="paginas">
+  <article class="pagina"><div class="portada">
+    <span class="grado">10° - Parada 3 de la expedición</span>
+    <div><h1>El Constructor de Ondas</h1><div class="lema">Guía de la expedición: la música también se dibuja</div></div>
+    <img src="3d/arte.webp" alt="Arte, el que crea">
+    <div class="pie">LIVIMA - Laboratorios Vivos de Matemática y Arte<br>Institución Educativa Juan XXIII, Montería</div>
+  </div></article>
+
+  <article class="pagina">
+    <h2>Ficha del equipo</h2>
+    <div class="campo"><label>Nombre: <input type="text"></label><label>Grado y grupo: <input type="text"></label></div>
+    <div class="campo"><label>Mi equipo: <input type="text"></label><label>Fecha: <input type="text"></label></div>
+    <p>Todo lo que escuchas, una voz, una gaita o una moto, es aire que se mueve en ondas. Hoy vas a mover la amplitud y la frecuencia de una onda, vas a imitar sonidos a ciegas y vas a convertir tu nombre en una partitura que se puede ver y escuchar.</p>
+    <p>Trabajen en equipos de 3 y alternen los roles: quien mueve los controles, quien escucha y quien registra.</p>
+    <div class="caja arte"><b>Pregunta orientadora:</b> ¿cómo se puede describir un sonido con números y dibujarlo como una curva?</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">1</span>Observo, la onda en el osciloscopio</h2>
+    <p>Una onda de sonido se dibuja como una curva que sube y baja. Dos números la describen:</p>
+    <table>
+      <tr><th>Medida</th><th>Qué es</th><th>Qué se oye</th></tr>
+      <tr><td><b>Amplitud A</b></td><td>Qué tan alta sube la curva</td><td>Sobre todo, qué tan fuerte suena</td></tr>
+      <tr><td><b>Frecuencia f</b></td><td>Cuántas vueltas da la onda en un segundo, en hercios (Hz)</td><td>Qué tan agudo suena</td></tr>
+      <tr><td><b>Periodo T</b></td><td>Lo que dura una sola vuelta, en segundos</td><td>Mientras más corto, más agudo</td></tr>
+    </table>
+    <p class="formula">y = A · sen(2π · f · t)<br>T = 1 ÷ f</p>
+    <div class="caja arte"><b>En la plaza 3D:</b> en el osciloscopio gigante giras las perillas de A y f y la curva cambia en la pantalla. Cuando llegas a una nota exacta, se enciende su tecla.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">2</span>Investigo, las notas y sus frecuencias</h2>
+    <p>Lleva la frecuencia a cada nota y escucha. Calcula su periodo con T = 1 ÷ f.</p>
+    <table>
+      <tr><th>Nota</th><th>f (Hz)</th><th>T (s)</th></tr>
+      <tr><td>Do</td><td>262</td><td><input type="text" aria-label="Periodo de Do"></td></tr>
+      <tr><td>Mi</td><td>330</td><td><input type="text" aria-label="Periodo de Mi"></td></tr>
+      <tr><td>Sol</td><td>392</td><td><input type="text" aria-label="Periodo de Sol"></td></tr>
+      <tr><td>La</td><td>440</td><td><input type="text" aria-label="Periodo de La"></td></tr>
+      <tr><td>Do agudo</td><td>523</td><td><input type="text" aria-label="Periodo de Do agudo"></td></tr>
+    </table>
+    <div class="campo"><label>Compara Do (262 Hz) y Do agudo (523 Hz). ¿Qué relación hay entre sus frecuencias? <input type="text"></label></div>
+    <div class="campo"><label>Si subo la amplitud, ¿cambia la nota? <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2>Adivina la onda</h2>
+    <p>En la pantalla aparece la onda de un sonido misterioso, punteada. Ajusta tu onda, la sólida, hasta que coincida. Se acepta si la amplitud queda a 0,06 o menos y la frecuencia a 4 Hz o menos.</p>
+    <table>
+      <tr><th>Sonido</th><th>Mi amplitud</th><th>Mi frecuencia</th><th>Era la nota</th></tr>
+      <tr><td>1</td><td><input type="text" aria-label="Amplitud 1"></td><td><input type="text" aria-label="Frecuencia 1"></td><td><input type="text" aria-label="Nota 1"></td></tr>
+      <tr><td>2</td><td><input type="text" aria-label="Amplitud 2"></td><td><input type="text" aria-label="Frecuencia 2"></td><td><input type="text" aria-label="Nota 2"></td></tr>
+      <tr><td>3</td><td><input type="text" aria-label="Amplitud 3"></td><td><input type="text" aria-label="Frecuencia 3"></td><td><input type="text" aria-label="Nota 3"></td></tr>
+    </table>
+    <div class="campo"><label>¿Qué miraste primero en la curva para saber si subir o bajar la frecuencia? <input type="text"></label></div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">3</span>Descubro la matemática, el timbre</h2>
+    <p>Una flauta y un acordeón pueden tocar la misma nota y aun así suenan distinto. La diferencia está en el dibujo de la onda: al seno de la nota se le suman otros senos más débiles, con el doble y el triple de su frecuencia. Se llaman <b>armónicos</b>.</p>
+    <p class="formula">y = A·sen(2πft) + 0,35·A·sen(2π·2f·t) + 0,18·A·sen(2π·3f·t)</p>
+    <p>La frecuencia base no cambia, por eso la nota es la misma. Cambia la forma, y con ella el timbre.</p>
+    <div class="campo"><label>Dibuja con palabras la diferencia entre las dos ondas: <input type="text"></label></div>
+    <div class="caja arte"><b>En la plaza 3D:</b> en la tarima costeña, la flauta de millo da una onda casi de un solo seno y el acordeón da la misma nota con armónicos.</div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">4</span>Creo, mi Partitura de Ondas</h2>
+    <p>Cada letra del abecedario trae su nota y su amplitud. El espacio entre palabras también tiene la suya: Do agudo, suave.</p>
+    <ol class="pasos">
+      <li><b>Escribe tu nombre completo</b> y mira su onda en el muro-pentagrama.</li>
+      <li><b>Escúchala</b> letra por letra.</li>
+      <li><b>Cambia la nota o la amplitud</b> de una letra si quieres que la melodía diga otra cosa.</li>
+      <li><b>Dale color</b> a cada onda y ponle título a tu obra.</li>
+    </ol>
+    <table>
+      <tr><th>Letra</th><th>Nota</th><th>f (Hz)</th><th>Amplitud</th></tr>
+      <tr><td><input type="text" aria-label="Letra 1"></td><td><input type="text" aria-label="Nota 1"></td><td><input type="text" aria-label="Frecuencia 1"></td><td><input type="text" aria-label="Amplitud 1"></td></tr>
+      <tr><td><input type="text" aria-label="Letra 2"></td><td><input type="text" aria-label="Nota 2"></td><td><input type="text" aria-label="Frecuencia 2"></td><td><input type="text" aria-label="Amplitud 2"></td></tr>
+      <tr><td><input type="text" aria-label="Letra 3"></td><td><input type="text" aria-label="Nota 3"></td><td><input type="text" aria-label="Frecuencia 3"></td><td><input type="text" aria-label="Amplitud 3"></td></tr>
+    </table>
+  </article>
+
+  <article class="pagina">
+    <h2>Boceto de mi Partitura de Ondas</h2>
+    <p class="etiqueta">Ensáyala primero en el muro-pentagrama de la plaza 3D.</p>
+    <div class="boceto">Dibuja aquí en la hoja impresa</div>
+    <div class="cartela">
+      <label>Título de la obra: <input type="text"></label>
+      <label>Mi nombre en notas: <input type="text"></label>
+    </div>
+  </article>
+
+  <article class="pagina">
+    <h2><span class="num">5</span>Socializo, la galería sonora</h2>
+    <p>Cuelguen las partituras juntas. Cada equipo hace sonar una y los demás intentan adivinar de quién es el nombre, solo con escucharla.</p>
+    <div class="campo"><label>Lo que descubrimos al comparar partituras: <input type="text"></label></div>
+    <p><b>Para practicar:</b> en el portal de El afinador de la plaza ajustas amplitud, frecuencia y armónicos, y lees ecuaciones hasta afinar a la banda completa. Son 10 niveles.</p>
+    <p><b>Reto final, insignia Escultor del Sonido:</b> adivina al menos tres ondas a ciegas, descubre el timbre y explica en una frase por qué una canción se puede describir con números.</p>
+    <div class="campo"><label>Mi frase: <input type="text"></label></div>
+    <div class="caja mati"><b>Fibo, el que no se detiene:</b> busca en casa dos objetos que suenen la misma nota y tengan distinto timbre, como un vaso y una botella. Si alguien toca un instrumento, pregúntale qué hace para que la misma nota suene más fuerte o más suave.</div>
+  </article>
+
+  <article class="pagina">
+    <h2>Cómo reviso mi trabajo</h2>
+    <table>
+      <tr><th>Criterio</th><th>Aún no</th><th>En proceso</th><th>Logrado</th></tr>
+      <tr><td><b>Amplitud y frecuencia</b></td><td>Las confundo</td><td>Las distingo con ayuda</td><td>Explico qué cambia en el sonido con cada una</td></tr>
+      <tr><td><b>Periodo</b></td><td>No relaciono T con f</td><td>Calculo T = 1 ÷ f con ayuda</td><td>Calculo T y explico por qué baja cuando f sube</td></tr>
+      <tr><td><b>Adivina la onda</b></td><td>Muevo los controles al azar</td><td>Adivino con muchos intentos</td><td>Leo la curva y ajusto primero f y luego A</td></tr>
+      <tr><td><b>Timbre</b></td><td>No veo diferencia</td><td>Veo que la forma cambia</td><td>Explico los armónicos y por qué la nota no cambia</td></tr>
+      <tr><td><b>Mi partitura</b></td><td>Incompleta</td><td>Completa sin decisiones propias</td><td>Completa, con color, título y una nota cambiada a propósito</td></tr>
+    </table>
+  </article>
+</template>
+
+<script type="module">
+import { abrirLibro } from "./3d/libro.js";
+window.__guia = abrirLibro({ clave: "livima_ondas_guia", slot: 2, piso: { color: "#B79BE0", tinta: "#4F2D7A" } });   // para las pruebas automáticas
+window.__listo = true;
+</script>
+</body>
+</html>

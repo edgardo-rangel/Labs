@@ -144,12 +144,13 @@
 import { THREE, hayWebGL, almacen, crearMundo, construirRonda, pisoDeParada, ALTO_PISO_PARADA, crearPortal, personajes, crearRecorrido } from "./3d/livima3d.js";
 import { texturaLetrero, conLuz, puntal as puntalComun, totemDeParada, neon } from "./3d/piezas.js";
 import { crearRincon, crearCruce, rumboHacia } from "./3d/rincon.js";
+import { latir, crearMision } from "./3d/mision.js";
 
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2, D2R = Math.PI / 180;
 const NAVY = "#1B3A6B", TEAL = "#1F8A8A", GREEN = "#4A9B2E", ORANGE = "#D9701A", PURPLE = "#6B3FA0";
 
-/* ---------- los 8 hallazgos y sus pruebas: las mismas del simulador clásico ---------- */
+/* ---------- los hallazgos y sus pruebas: los ocho del simulador clásico y dos que solo tienen giro ---------- */
 function drawHoja(g){
   g.fillStyle="#3E8E22"; g.strokeStyle="#1F5410"; g.lineWidth=5;
   g.beginPath(); g.moveTo(210,66);
@@ -252,6 +253,21 @@ function drawRemo(g){
   g.fillStyle=NAVY; g.beginPath(); g.arc(210,210,16,0,TAU); g.fill();
   g.fillStyle="rgba(255,255,255,0.5)"; g.beginPath(); g.arc(205,204,5,0,TAU); g.fill();
 }
+// el remolino de agua: tres brazos de ola, calza cada 120° y ningún espejo lo deja igual
+function drawAgua(g){
+  for(let k=0;k<3;k++){
+    g.save(); g.translate(210,210); g.rotate(k*120*D2R);
+    g.beginPath(); g.moveTo(0,0); g.bezierCurveTo(20,-70,96,-96,132,-34); g.bezierCurveTo(150,-120,60,-190,-30,-140); g.bezierCurveTo(-60,-110,-44,-40,0,0); g.closePath();
+    g.fillStyle="#1F8A8A"; g.fill(); g.lineWidth=6; g.lineJoin="round"; g.strokeStyle="#0E5555"; g.stroke();
+    g.beginPath(); g.moveTo(8,-52); g.bezierCurveTo(30,-104,86,-118,112,-82); g.lineWidth=5; g.lineCap="round"; g.strokeStyle="rgba(255,255,255,.55)"; g.stroke(); g.restore();
+  }
+  g.fillStyle="#F5F1E4"; g.beginPath(); g.arc(210,210,15,0,TAU); g.fill(); g.strokeStyle="#0E5555"; g.lineWidth=5; g.stroke();
+}
+// el gancho de hamaca: una S gruesa, calza con media vuelta y no tiene espejo
+function drawGancho(g){
+  const s=()=>{ g.beginPath(); g.moveTo(300,128); g.bezierCurveTo(270,60,130,62,126,140); g.bezierCurveTo(122,214,298,206,294,280); g.bezierCurveTo(290,358,150,360,120,292); g.stroke(); };
+  g.lineCap="round"; g.strokeStyle="#7A3E0D"; g.lineWidth=46; s(); g.strokeStyle="#D9701A"; g.lineWidth=33; s(); g.strokeStyle="rgba(255,255,255,.45)"; g.lineWidth=5; s();
+}
 // articulo: para decir "la hoja", "el remolino" en los mensajes
 const FIGS = [
   { id:"hoja", corto:"Hoja",     name:"Hoja",              art:"la",  axes:[90],                 order:1, draw:drawHoja,
@@ -269,7 +285,11 @@ const FIGS = [
   { id:"copo", corto:"Copo",     name:"Copo de 6 puntas",  art:"el",  axes:[0,30,60,90,120,150], order:6, draw:drawCopo,
     exp:"6 ejes y calza cada 60 grados: la reina del espejo y el giro." },
   { id:"remo", corto:"Remolino",     name:"Remolino",          art:"el",  axes:[],                   order:4, draw:drawRemo,
-    exp:"Calza cada 90 grados pero ningún espejo lo deja igual: simetría radial pura. La trampa del detective." }
+    exp:"Calza cada 90 grados pero ningún espejo lo deja igual: simetría radial pura. La trampa del detective." },
+  { id:"agua", corto:"Remolino de agua", name:"Remolino de agua", art:"el", axes:[], order:3, draw:drawAgua,
+    exp:"Tres brazos de ola: calza cada 120 grados y no tiene espejo. Solo giro." },
+  { id:"gancho", corto:"Gancho", name:"Gancho de hamaca", art:"el", axes:[], order:2, draw:drawGancho,
+    exp:"Con media vuelta queda igual, pero ningún espejo lo logra. Solo giro, como la letra S." }
 ];
 const nombreCon = f => `${f.art} ${f.name.charAt(0).toLowerCase()}${f.name.slice(1)}`;
 const mayuscula = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -323,7 +343,7 @@ function guardar() {
 }
 function recuperar() {
   const previo = guardado.leer();
-  if (!previo || !Array.isArray(previo.estado) || previo.estado.length !== FIGS.length) return false;
+  if (!previo || !Array.isArray(previo.estado) || previo.estado.length > FIGS.length) return false;   // lo guardado antes de las figuras nuevas también sirve
   previo.estado.forEach((s, i) => Object.assign(ESTADO[i], { ejes: Array.isArray(s.ejes) ? s.ejes : [], giro: s.giro ?? null, hecho: !!s.hecho }));
   mesa.fig = Number.isInteger(previo.fig) && !ESTADO[previo.fig]?.hecho ? previo.fig : siguientePendiente();
   return ESTADO.some(s => s.hecho || s.ejes.length || s.giro !== null);
@@ -334,6 +354,8 @@ const clasificados = () => ESTADO.filter(s => s.hecho).length;
 /* ---------- la tornamesa: el lienzo de las dos pruebas (las mismas cuentas del clásico) ---------- */
 const LADO = 680, CENTRO = 340, ESCALA_FIG = 1.08, TAM_FIG = 420 * ESCALA_FIG, ORIGEN_FIG = CENTRO - TAM_FIG / 2;
 const figuras = FIGS.map(f => { const c = document.createElement("canvas"); c.width = c.height = 420; f.draw(c.getContext("2d")); return c; });
+// el reflejo va en morado, para que no se confunda con la figura
+const reflejadas = figuras.map(f => { const c = document.createElement("canvas"); c.width = c.height = 420; const g = c.getContext("2d"); g.drawImage(f, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(107,63,160,.82)"; g.fillRect(0, 0, 420, 420); return c; });
 const lienzoMesa = document.createElement("canvas"); lienzoMesa.width = lienzoMesa.height = LADO;
 function lineaDeEje(g, ang, color, ancho, raya, correr = 0) {
   const r = 480, x = Math.cos(ang * D2R), y = Math.sin(ang * D2R), cx = CENTRO - y * correr, cy = CENTRO + x * correr;
@@ -356,8 +378,8 @@ function pintarMesa() {
     g.drawImage(fig, ORIGEN_FIG, ORIGEN_FIG, TAM_FIG, TAM_FIG);
     // reflejo sobre el eje corrido: es la cuenta real de la reflexión, no un efecto
     const t = v * D2R, c2 = Math.cos(2 * t), s2 = Math.sin(2 * t), cx = CENTRO - Math.sin(t) * mesa.correr, cy = CENTRO + Math.cos(t) * mesa.correr;
-    g.save(); g.globalAlpha = 0.45; g.translate(cx, cy); g.transform(c2, s2, s2, -c2, 0, 0); g.translate(-cx, -cy);
-    g.drawImage(fig, ORIGEN_FIG, ORIGEN_FIG, TAM_FIG, TAM_FIG); g.restore();
+    g.save(); g.globalAlpha = 0.52; g.translate(cx, cy); g.transform(c2, s2, s2, -c2, 0, 0); g.translate(-cx, -cy);
+    g.drawImage(reflejadas[mesa.fig], ORIGEN_FIG, ORIGEN_FIG, TAM_FIG, TAM_FIG); g.restore();
     const eje = ejeQueCalza(f, v, mesa.correr);
     // el eje es una línea delgada de guiones; al calzar se vuelve verde y un poco más marcada
     lineaDeEje(g, v, eje !== undefined ? GREEN : NAVY, eje !== undefined ? 9 : 7, eje !== undefined ? [24, 12] : [22, 13], mesa.correr);
@@ -398,7 +420,7 @@ function actualizarMesa() {
       if (!st.ejes.includes(r.eje)) { st.ejes.push(r.eje); guardar(); }
       if (!ultimoEje) sonarEje();
     } else if (r.anguloBien) texto = "El ángulo es correcto, pero el espejo no pasa por el centro de la figura: córrelo hasta el medio.";
-    else texto = "El reflejo no coincide. Sigue girando el espejo.";
+    else texto = "El reflejo, en morado, no coincide. Sigue girando el espejo.";
     ultimoEje = r.eje !== undefined;
   } else {
     if (r.giro !== undefined) { calza = true; texto = `Calza girando ${r.giro} grados, sin dar la vuelta completa.`; guardar(); if (!ultimoGiro) sonarGiro(); }
@@ -535,7 +557,7 @@ function clasificar(cesta) {
     const n = clasificados();
     let texto = `<b>Correcto.</b> ${f.exp}`;
     if (n === INSIGNIA_EN) texto += ` <b>Insignia Explorador de Simetrías:</b> clasificaste ${INSIGNIA_EN} hallazgos con las pruebas del espejo y el giro.`;
-    if (n === FIGS.length) texto += " <b>Colección completa:</b> clasificaste los 8 hallazgos. Nadie te esconde una simetría.";
+    if (n === FIGS.length) texto += " <b>Colección completa:</b> clasificaste los ${FIGS.length} hallazgos. Nadie te esconde una simetría.";
     else texto += ` Llevas ${n} de ${FIGS.length}. ${usarLigera ? "Sigue con el próximo hallazgo." : "Toma otro hallazgo de la estantería."}`;
     decirMati(texto, { segundos: 12 });
   } else {
@@ -834,6 +856,7 @@ function mostrarPanel(nueva) {
   $("panelMesa").hidden = nueva !== "mesa";
   $("panelRecorrido").hidden = nueva !== "recorrido";
   if (rincon) rincon.mostrar(nueva);
+  latir();
   cerrarHojas(); mostrarLlevando();
 }
 // la tornamesa se ve desde arriba, de forma perpendicular: los giros y los reflejos se leen sin deformarse.
@@ -842,7 +865,7 @@ function mostrarPanel(nueva) {
 const DISTANCIA_MAX_MESA = 12, LENTE_MESA = 20, LENTE_NORMAL = 45, ALTO_ESPEJO_DESDE_ARRIBA = 0.25;
 function vistaDeMesa(activa) {
   if (!mundo) return;
-  mundo.camara.fov = activa ? LENTE_MESA : LENTE_NORMAL; mundo.camara.updateProjectionMatrix();
+  mundo.lente = activa ? LENTE_MESA : LENTE_NORMAL; mundo.camara.updateProjectionMatrix();
   if (piezasMesa) piezasMesa.espejo.scale.y = activa ? ALTO_ESPEJO_DESDE_ARRIBA : 1;
 }
 const panelAlLado = () => matchMedia("(min-width: 760px)").matches;
@@ -852,7 +875,7 @@ function encuadrarMesa(ms = 900) {
   const libre = panelAlLado()
     ? { x0: 0, x1: Math.max(innerWidth * 0.3, panel.left - 12), y0: arriba, y1: innerHeight }
     : { x0: 0, x1: innerWidth, y0: arriba, y1: Math.max(arriba + innerHeight * 0.25, panel.top - 12) };
-  const tanMedio = Math.tan(THREE.MathUtils.degToRad(mundo.camara.fov / 2)), aspecto = innerWidth / innerHeight;
+  const tanMedio = Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)), aspecto = innerWidth / innerHeight;
   const fraccionAncho = (libre.x1 - libre.x0) / innerWidth, fraccionAlto = (libre.y1 - libre.y0) / innerHeight;
   const TAM = (MESA.radioTornamesa + 0.11) * 2;
   const distancia = Math.min(DISTANCIA_MAX_MESA, Math.max(0.9, TAM / (fraccionAlto * 2 * tanMedio), TAM / (fraccionAncho * 2 * tanMedio * aspecto)));
@@ -995,6 +1018,13 @@ if (usarLigera) {
     if (!desde) decirMati(habiaAvance ? `Ya clasificaste ${clasificados()} de ${FIGS.length} hallazgos. ` + PISTA_CAMINAR : PISTA_CAMINAR, { segundos: 12 });
   }));
 }
+/* ---------- la misión: 3d/mision.js ---------- */
+crearMision({ clave: "livima_detector3d", insignia: "Explorador de Simetrías", pasos: [
+  { texto: "Encuentra un eje de espejo", ayuda: "En la mesa, gira el espejo hasta que calce.", hecho: () => ESTADO.some(s => s.ejes.length), ir: () => irAMesa(), boton: "A la mesa" },
+  { texto: "Encuentra un giro que calce", ayuda: "Usa la prueba del giro, sin dar la vuelta completa.", hecho: () => ESTADO.some(s => s.giro !== null), ir: () => { irAMesa(); elegirPrueba("giro"); }, boton: "Girar" },
+  { texto: "Halla uno con giro y sin espejo", ayuda: "Hay tres en la estantería. ¿Cuáles serán?", hecho: () => FIGS.some((f, i) => ESTADO[i].hecho && clase(f) === "radial"), ir: () => irAMesa(), boton: "Buscar" },
+  { texto: `Clasifica ${INSIGNIA_EN} hallazgos`, ayuda: "Llévalos a la cesta que les toca.", hecho: () => clasificados() >= INSIGNIA_EN, ir: () => irAMesa(), boton: "A la mesa" }
+] });
 window.__estacion = { get mundo() { return mundo; }, get recorrido() { return recorrido; }, mesa, ESTADO, irAMesa, clasificar, ponerEnLaMesa };   // para las pruebas automáticas
 window.__listo = true;
 </script>
