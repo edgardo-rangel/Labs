@@ -31,7 +31,7 @@ button,input,select{font:inherit}
   display:flex;gap:10px;align-items:flex-start;background:#fffffff2;border:2px solid var(--acento);border-radius:14px;padding:10px 12px;z-index:6}
 .globo p{margin:0;font-size:15px}
 .globo b{color:var(--acento-hondo)}
-.globo .cerrar{margin-left:auto;background:none;border:0;color:var(--gris);font-size:20px;line-height:1;min-width:32px;min-height:32px;cursor:pointer}
+.globo .cerrar{margin:-8px -8px -8px auto;background:none;border:0;color:var(--gris);font-size:20px;line-height:1;min-width:44px;min-height:44px;cursor:pointer}
 
 .barra{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(720px,calc(100vw - 24px));
   display:flex;flex-direction:column;gap:8px;z-index:5}
@@ -76,3 +76,77 @@ input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--linea);bord
 .aviso{position:fixed;left:50%;transform:translateX(-50%);top:calc(62px + env(safe-area-inset-top,0px));background:var(--marino);color:#fff;border-radius:10px;padding:10px 16px;
   z-index:9;max-width:calc(100vw - 24px);font-size:15px}
 @media (max-width:520px){ .seg button{padding:8px 10px} .btn{padding:8px 11px} .globo{top:calc(56px + env(safe-area-inset-top,0px))} }
+
+/* Celular: mandos como en los juegos. La palanca abajo a la izquierda (la crea el motor 3D) y a la derecha,
+   al alcance del pulgar, un botón redondo grande para saltar, uno pequeño para cambiar la vista y la acción del lugar encima */
+@media (pointer:coarse){
+  #panelRecorrido{left:auto;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:none;width:auto;pointer-events:none}
+  #panelRecorrido .fila{position:relative;display:block;width:min(230px,calc(100vw - 170px));height:142px}
+  #panelRecorrido .btn{position:absolute;pointer-events:auto;box-shadow:0 4px 12px rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent;transition:transform .08s,box-shadow .08s}
+  #panelRecorrido .btn:active{transform:scale(.92);box-shadow:0 0 0 4px rgba(255,255,255,.6),0 0 18px rgba(255,162,74,.8)}
+  #btnSalto{right:0;bottom:0;width:74px;height:74px;min-height:0;padding:0;border-radius:50%;border:3px solid #fff;background:var(--accion) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 18V6M6.5 11.5 12 6l5.5 5.5M6 21h12'/%3E%3C/svg%3E") center/34px no-repeat;font-size:0;color:transparent}
+  #btnVista{right:86px;bottom:10px;width:50px;height:50px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--marino);background:#ffffffe6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231B3A6B' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center/26px no-repeat;font-size:0;color:transparent}
+  #btnVista[aria-pressed="false"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231B3A6B' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='7' r='3'/%3E%3Cpath d='M5.5 20c.6-4 3-6 6.5-6s5.9 2 6.5 6'/%3E%3C/svg%3E")}
+  #btnAccion{right:0;bottom:88px;max-width:100%;min-height:46px;padding:6px 14px;border-radius:999px;font-size:14px;line-height:1.15;text-align:center;border:2px solid #fff}
+}
+
+/* la misión: qué paso sigue y qué se gana. 3d/mision.js */
+.mision{position:relative;max-width:calc(100% - 150px)}
+.mision-ficha{display:flex;align-items:center;gap:9px;max-width:100%;min-height:44px;text-align:left;background:#fffffff2;border:2px solid var(--acento);border-radius:14px;padding:4px 14px 4px 6px;cursor:pointer;color:var(--marino)}
+.mision-aro{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;color:var(--acento-hondo);
+  background:radial-gradient(circle,#fff 58%,transparent 60%),conic-gradient(var(--acento) calc(var(--van,0)*360deg),#dfe3e8 0)}
+.mision-txt{min-width:0;line-height:1.15}
+.mision-txt small{display:block;font-size:12px;color:var(--gris);font-weight:600}
+.mision-txt b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px}
+.mision.lista .mision-aro{background:var(--acento);color:#fff}
+.mision-ficha.salta{animation:mision-salta .7s ease}
+@keyframes mision-salta{0%{transform:none}35%{transform:scale(1.07);box-shadow:0 0 0 7px color-mix(in srgb,var(--acento) 35%,transparent)}100%{transform:none}}
+.mision-lista{position:absolute;top:calc(100% + 6px);left:0;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 150px);overflow:auto;background:var(--papel);border:1.5px solid var(--linea);border-radius:14px;padding:10px;z-index:20;box-shadow:0 8px 24px #1b3a6b40}
+.mision-paso{display:grid;grid-template-columns:28px 1fr auto;gap:9px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--linea);font-size:14.5px;color:var(--gris)}
+.mision-paso p{margin:0}
+.mision-paso>span{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--linea);font-weight:700;font-size:13px}
+.mision-paso.ahora{color:var(--tinta)} .mision-paso.ahora>span{border-color:var(--acento);color:var(--acento-hondo)}
+.mision-paso.hecho>span{background:var(--acento);border-color:var(--acento);color:#fff}
+.mision-paso .btn{min-height:40px;padding:4px 12px;font-size:14px}
+.mision-pie{margin:9px 4px 2px;font-size:13.5px;color:var(--gris)}
+
+/* las partes de un tablero en el celular */
+.etapas{display:flex;gap:6px}
+.etapas button{flex:1;min-height:42px;border:1.5px solid var(--linea);border-radius:12px;background:#ffffffe0;color:var(--marino);font-weight:700;font-size:13.5px;line-height:1.1;padding:4px 6px;cursor:pointer}
+.etapas button[aria-pressed="true"]{background:var(--acento);border-color:var(--acento-hondo);color:#fff}
+[data-oculta]{display:none!important}
+
+/* predecir antes de ver */
+.prediccion{position:relative;margin:0;background:#FFF6EA;border:1.5px solid #E9B27C;border-radius:12px;padding:8px 12px;font-size:14.5px;color:var(--tinta)}
+.prediccion p{margin:0}
+.prediccion.pide p{padding-right:58px}
+.prediccion-fila{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:7px}
+.prediccion-fila label{display:flex;align-items:center;gap:6px;font-weight:600}
+.prediccion .prediccion-fila input[type=text]{width:86px;flex:none;min-height:42px;text-align:center;font-size:17px;font-weight:700;padding:4px 6px;border-color:#E9B27C}
+.prediccion .opcion{min-height:42px;border:0;border-radius:10px;background:var(--accion);color:#fff;font-weight:700;padding:6px 14px;cursor:pointer}
+.prediccion .saltar{position:absolute;top:0;right:0;min-height:44px;border:0;background:none;color:#7a4a1a;text-decoration:underline;padding:6px 12px;font-size:14px;cursor:pointer}
+.prediccion.bien{background:#EEF6E7;border-color:#4A9B2E}
+.prediccion.lejos{background:#fff}
+[data-tapado]{filter:blur(7px);opacity:.55;pointer-events:none;user-select:none}
+
+@media (max-width:759px){
+  [data-tapado]{display:none!important}
+  .mision-ficha{padding-right:10px} .mision-txt b{font-size:13px;line-height:1.15}
+  .hud{flex-wrap:nowrap;align-items:flex-start}
+  .hud .volver{flex:none;font-size:13px;padding:6px 12px;min-height:44px}
+  .trabajando .globo:not(.entero) p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .trabajando .globo{padding:7px 10px;font-size:14px;cursor:pointer;top:calc(74px + env(safe-area-inset-top,0px))!important} .trabajando .globo p{font-size:14px;line-height:1.3}
+  .trabajando .globo .cerrar{margin:-7px -8px -7px auto}
+}
+/* con el dedo, ningún control de un tablero mide menos de 40 px de alto */
+@media (pointer:coarse){
+  .barra:not(#panelRecorrido) :is(button,select,input:not([type=range]):not([type=checkbox])){min-height:40px!important}
+  .barra input[type=range]{min-height:36px}
+}
+@media (max-width:759px){
+  /* un tablero nunca tapa la misión ni se sale por arriba: si no cabe, se desliza */
+  .barra:not(#panelRecorrido){max-height:calc(100dvh - 150px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+  #grupoNombre:not([data-oculta]){display:block!important}
+  /* con tres botones o más, el principal va solo en su fila y se lee en un renglón */
+  .barra:not(#panelRecorrido) .fila:has(> .btn:nth-child(3):not([hidden])) > .btn.principal{flex:1 1 100%}
+}

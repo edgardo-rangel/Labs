@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const esperar = ms => new Promise(r => setTimeout(r, ms));
 
 // márgenes en píxeles: arriba queda el letrero de la máquina y abajo su tablero de mandos
-const MARGEN = { arribaPc: 92, arribaCel: 64, abajoPc: 78, abajoCel: 54, ladoCel: 10, anchoMax: 1240 };
+const MARGEN = { arribaPc: 92, arribaCel: 64, abajoPc: 78, abajoCel: 14, ladoCel: 10, anchoMax: 1240 };
 const PANTALLA_3D = 0.62;      // lado corto de la pantalla, en metros
 const ALTO_BORDE_INFERIOR = 1.18;
 const LEJOS = { pos: [1.6, 2.4, 8.5], mira: [0, 1.4, 0] };   // desde donde se llega y hacia donde se sale
@@ -31,7 +31,7 @@ function letreroMaquina(titulo, ancho) {
   x.fillStyle = franja; x.fillRect(0, 0, w, 10); x.fillRect(0, h - 10, w, 10);
   x.textAlign = "center"; x.textBaseline = "middle";
   // en el celular el botón "Volver" queda encima del lado derecho del letrero: el título se corre a la izquierda
-  const angosta = innerWidth < 600, anchoTexto = angosta ? w * 0.54 : w * 0.9, centro = angosta ? w * 0.31 : w / 2;
+  const angosta = innerWidth < 600, anchoTexto = angosta ? w * (innerWidth < 360 ? 0.46 : 0.54) : w * 0.66, centro = angosta ? w * (innerWidth < 360 ? 0.26 : 0.31) : w / 2;
   let tam = 120; x.font = `800 ${tam}px 'Segoe UI', Arial, sans-serif`;
   while (x.measureText(titulo).width > anchoTexto && tam > 30) { tam -= 4; x.font = `800 ${tam}px 'Segoe UI', Arial, sans-serif`; }
   x.shadowColor = "#7CFF4F"; x.shadowBlur = 24; x.fillStyle = "#7CFF4F";
@@ -47,8 +47,22 @@ function letreroMaquina(titulo, ancho) {
     alArmar(mundo): para agregar algo propio a la sala (por ejemplo las criaturas del juego)
   La página trae #velo, #mundo, #pantalla y el enlace #volver.
 */
+// al entregar, la explicación aparece debajo del tablero: se deja ver primero el dibujo y después la pantalla baja sola hasta ella
+const ESPERA_DIBUJO = 2300;
+function mostrarExplicacion() {
+  const panel = $("fPanel"), dicho = $("fFeed"), pantalla = $("pantalla"); if (!panel || !dicho) return;
+  let reloj = 0;
+  new MutationObserver(() => {
+    const hay = dicho.textContent.trim().length > 0; clearTimeout(reloj); panel.classList.toggle("revisado", hay);
+    if (innerWidth > 860) return;
+    if (!hay) { pantalla.scrollTop = 0; return; }
+    reloj = setTimeout(() => pantalla.scrollBy({ top: dicho.getBoundingClientRect().bottom - pantalla.getBoundingClientRect().bottom + 76, behavior: "smooth" }), ESPERA_DIBUJO);
+  }).observe(dicho, { childList: true, characterData: true, subtree: true });
+}
+
 export function abrirSala({ titulo, slot = 1, pausar = () => {}, alArmar = () => {} }) {
   const pantalla = $("pantalla");
+  mostrarExplicacion();
   const titular = titulo.toUpperCase();
   let mundo = null, maquina = null, enLaMaquina = false;
   let caja = ubicarPantalla();
@@ -178,9 +192,12 @@ export function abrirSala({ titulo, slot = 1, pausar = () => {}, alArmar = () =>
     const e = encuadreDeLaPantalla();
     return instantaneo ? (mundo.colocar(e.pos, e.mira), Promise.resolve()) : mundo.viajar(e.pos, e.mira, 1600);
   }
-  let esperaTamano = 0;
+  let esperaTamano = 0, avisando = false;
   addEventListener("resize", () => {
+    if (avisando) return;
     caja = ubicarPantalla();
+    // el juego mide su dibujo antes de que la pantalla cambie de tamaño: al girar el teléfono quedaba con la medida vieja
+    avisando = true; dispatchEvent(new Event("resize")); avisando = false;
     clearTimeout(esperaTamano);
     esperaTamano = setTimeout(() => { if (mundo) { armarMaquina(); if (enLaMaquina) encuadrar(true); } }, 120);
   });

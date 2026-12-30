@@ -51,7 +51,8 @@ export function crearCruce({ mundo, antes = () => {}, alVolver = () => {} }) {
 
 /* ---------- los paneles: registro arcade y atril de papel ---------- */
 function montarPaneles({ juego, guia }) {
-  const html = `
+  // sin juego (algunas paradas de 10° todavía no lo tienen), solo va el panel de la guía
+  const html = (juego ? `
 <section class="registro" id="registro" hidden aria-labelledby="regTitulo">
   <h2 id="regTitulo">${juego.titulo}</h2>
   <p>Escribe tu nombre para encender el portal. Con él se guardan tu progreso y ${juego.tarjeta}.</p>
@@ -64,7 +65,7 @@ function montarPaneles({ juego, guia }) {
     <button class="btn" id="regSeguir">Seguir caminando</button>
     <button class="btn encender" id="regEncender">Encender el portal</button>
   </div>
-</section>
+</section>` : "") + `
 <section class="guia" id="panelGuia" hidden aria-labelledby="guiaTitulo">
   <h2 id="guiaTitulo">La guía del taller</h2>
   <p>Trae las misiones, las preguntas y la rúbrica de ${guia.nombre}. Puedes leerla en pantalla o guardarla en PDF para imprimirla.</p>
@@ -108,12 +109,13 @@ function pintarLibroDelAtril(x, w, h, { grado, nombre, acento, hondo, dibujo }) 
 /*
   crearRincon(mundo, opciones): mundo puede ser null (vista ligera); entonces los botones van directo a las páginas.
   opciones:
-    juego: { x, z, semi, losa, titulo, destino, giro, tarjeta }   titulo va en el letrero y en el registro
+    juego: { x, y, z, semi, losa, titulo, destino, giro, tarjeta }   titulo va en el letrero y en el registro; null si la parada no tiene juego
     guia:  { x, z, destino, grado, nombre, acento, hondo, dibujo(ctx, cx, cy, ancho, alto) }
     vistas: { mostrar(vista), recorrer(inicio), avisar(texto), ocultarGlobo(), cruzar(destino, {puerta, velo}) }
 */
 export function crearRincon(mundo, { juego, guia, vistas }) {
-  juego = { semi: 1.25, losa: 1.9, giro: -Math.PI / 2, tarjeta: "tu tarjeta", ...juego };
+  const hayJuego = !!juego;
+  juego = hayJuego ? { semi: 1.25, losa: 1.9, giro: -Math.PI / 2, tarjeta: "tu tarjeta", ...juego } : null;
   guia = { acento: "#4A9B2E", hondo: "#2F6E1C", ...guia };
   montarPaneles({ juego, guia });
   const encendido = { valor: 0, meta: 0 };
@@ -138,7 +140,7 @@ export function crearRincon(mundo, { juego, guia, vistas }) {
   function construirPortal() {
     const { M, malla, escena } = mundo, R = juego.semi, lado = R * Math.SQRT2;
     // el rincón se asienta en una terraza a la altura del agua: la losa tiene un zócalo hondo para que no cuelgue en las pendientes
-    const g = new THREE.Group(); g.position.set(juego.x, 0, juego.z); g.rotation.y = juego.giro; escena.add(g);
+    const g = new THREE.Group(); g.position.set(juego.x, juego.y || 0, juego.z); g.rotation.y = juego.giro; escena.add(g);
     const noche = M("#0B1A33", { roughness: 0.5 }), acero = M("#1a2233", { metalness: 0.6, roughness: 0.35 });
     // losa en rombo, con su borde de neón: el piso ya anuncia el cambio de mundo
     const losa = new THREE.Group(); losa.rotation.y = Math.PI / 4; g.add(losa);
@@ -199,8 +201,8 @@ export function crearRincon(mundo, { juego, guia, vistas }) {
     malla(new THREE.BoxGeometry(0.5, 0.125, 0.02), [M("#1B3A6B"), M("#1B3A6B"), M("#1B3A6B"), M("#1B3A6B"), new THREE.MeshStandardMaterial({ map: placa, emissive: "#ffffff", emissiveMap: placa, emissiveIntensity: 0.25 }), M("#1B3A6B")], 0, 0.75, 0.09, g);
   }
 
-  if (mundo) { construirPortal(); construirAtril(); }
-  const recordado = JUGADOR.leer();
+  if (mundo) { if (hayJuego) construirPortal(); construirAtril(); }
+  const recordado = hayJuego && JUGADOR.leer();
   if (recordado) { $("regNombre").value = recordado.nombre || ""; $("regGrupo").value = recordado.grupo || ""; }
 
   // dónde queda de pie el estudiante frente a cada cosa
@@ -218,16 +220,17 @@ export function crearRincon(mundo, { juego, guia, vistas }) {
   };
 
   // lo que se mira cabe entero en el espacio que deja libre el panel de abajo, en celular y en computador
-  function encuadrarSobrePanel(panel, medio, normal, { alto, ancho, cerca, elevacion = 0 }) {
-    const libre = 1 - Math.min(0.72, ($(panel).getBoundingClientRect().height + 24) / innerHeight);
-    const tanMedio = Math.tan(THREE.MathUtils.degToRad(mundo.camara.fov / 2)), aspecto = innerWidth / innerHeight;
+  function encuadrarSobrePanel(panel, medio, normal, { alto, ancho, cerca, elevacion = 0 }, ms = 900) {
+    // con los paneles acoplados el lienzo ya mide solo lo que queda libre
+    const libre = mundo.atmosfera ? 1 : 1 - Math.min(0.72, ($(panel).getBoundingClientRect().height + 24) / innerHeight);
+    const tanMedio = Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)), aspecto = mundo.camara.aspect;
     const distancia = Math.max(cerca, alto / (libre * 2 * tanMedio), ancho / (2 * tanMedio * aspecto));
     const ojo = medio.clone().addScaledVector(normal, distancia); ojo.y += distancia * elevacion;
     // se inclina la mirada para que lo mirado quede en el centro de la parte libre, arriba del panel
-    return mundo.viajar(ojo, medio.clone().setY(medio.y - distancia * (1 - libre) * tanMedio), 900);
+    return mundo.viajar(ojo, medio.clone().setY(medio.y - distancia * (1 - libre) * tanMedio), ms);
   }
-  const encuadrarPortal = () => encuadrarSobrePanel("registro", portalJuego.centro.clone().setY(portalJuego.centro.y + 0.25), portalJuego.normal,
-    { alto: ALTO_RINCON, ancho: ANCHO_RINCON, cerca: 8 });
+  const encuadrarPortal = ms => encuadrarSobrePanel("registro", portalJuego.centro.clone().setY(portalJuego.centro.y + 0.25), portalJuego.normal,
+    { alto: ALTO_RINCON, ancho: ANCHO_RINCON, cerca: 8 }, ms);
   function abrirRegistro() {
     if (!portalJuego) { location.href = juego.destino; return; }
     vistas.mostrar("registro"); vistas.ocultarGlobo(); $("regError").textContent = "";
@@ -247,10 +250,12 @@ export function crearRincon(mundo, { juego, guia, vistas }) {
   }
   function abrirGuia() {
     if (!mundo) { location.href = guia.destino; return; }
-    vistas.mostrar("guia"); vistas.ocultarGlobo();
+    vistas.mostrar("guia"); vistas.ocultarGlobo(); encuadrarAtril();
+  }
+  function encuadrarAtril(ms) {
     // el atril se ve un poco desde arriba, para que se lea el libro abierto
     const y = mundo.alturaLocal(guia.x, guia.z), haciaElCentro = new THREE.Vector3(-guia.x, 0, -guia.z).normalize();
-    encuadrarSobrePanel("panelGuia", new THREE.Vector3(guia.x, y + 0.85, guia.z), haciaElCentro, { alto: ALTO_ATRIL, ancho: ANCHO_ATRIL, cerca: 1.6, elevacion: 0.8 });
+    encuadrarSobrePanel("panelGuia", new THREE.Vector3(guia.x, y + 0.85, guia.z), haciaElCentro, { alto: ALTO_ATRIL, ancho: ANCHO_ATRIL, cerca: 1.6, elevacion: 0.8 }, ms);
   }
   // desde otro panel de la estación: el estudiante aparece frente al portal y se abre el registro
   function irAlPortal() {
@@ -258,10 +263,12 @@ export function crearRincon(mundo, { juego, guia, vistas }) {
     vistas.recorrer({ ...frenteAlPortal(), ms: 1 }).then(abrirRegistro);
   }
 
-  $("regEncender").onclick = encenderPortal;
-  ["regNombre", "regGrupo"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") encenderPortal(); }));
+  if (hayJuego) {
+    $("regEncender").onclick = encenderPortal;
+    ["regNombre", "regGrupo"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") encenderPortal(); }));
+  }
   // al cerrar el formulario o la guía, el estudiante queda de pie frente a lo que estaba mirando, no donde quedó la cámara
-  $("regSeguir").onclick = () => vistas.recorrer({ ...frenteAlPortal(), ms: 700 });
+  if (hayJuego) $("regSeguir").onclick = () => vistas.recorrer({ ...frenteAlPortal(), ms: 700 });
   $("guiaSeguir").onclick = () => vistas.recorrer({ ...frenteAlAtril(), ms: 700 });
   $("guiaLeer").onclick = () => vistas.cruzar(guia.destino, { puerta: atrilComoPuerta(), velo: "papel" });
   $("guiaPdf").onclick = () => { dejarNota({ destino: "guia-pdf" }); vistas.cruzar(guia.destino, { puerta: atrilComoPuerta(), velo: "papel" }); };
@@ -269,20 +276,23 @@ export function crearRincon(mundo, { juego, guia, vistas }) {
   return {
     get portal() { return portalJuego; },
     abrirRegistro, abrirGuia, irAlPortal,
+    // cuando cambia el espacio libre, la estación pide volver a encuadrar lo que se está mirando
+    reencuadrar(vista, ms) { if (vista === "registro" && portalJuego) encuadrarPortal(ms); if (vista === "guia") encuadrarAtril(ms); },
     // lo que el recorrido necesita saber: dónde ofrecer cada acción, qué estorba y a qué altura se pisa
     lugares: [
-      { id: "juego", x: juego.x + Math.sin(juego.giro) * 1.6, z: juego.z + Math.cos(juego.giro) * 1.6, radio: 2.0, texto: "Encender el portal del juego", accion: abrirRegistro },
+      ...(hayJuego ? [{ id: "juego", x: juego.x + Math.sin(juego.giro) * 1.6, z: juego.z + Math.cos(juego.giro) * 1.6, radio: 2.0, texto: "Encender el portal del juego", accion: abrirRegistro }] : []),
       { id: "guia", x: guia.x, z: guia.z, radio: 1.7, texto: "Abrir la guía", accion: abrirGuia }
     ],
     circulos: [
-      [juego.x, juego.z, 0.6],
-      [juego.x + Math.cos(juego.giro) * 1.55, juego.z - Math.sin(juego.giro) * 1.55, 0.2],
-      [juego.x - Math.cos(juego.giro) * 1.55, juego.z + Math.sin(juego.giro) * 1.55, 0.2],
+      ...(hayJuego ? [
+        [juego.x, juego.z, 0.6],
+        [juego.x + Math.cos(juego.giro) * 1.55, juego.z - Math.sin(juego.giro) * 1.55, 0.2],
+        [juego.x - Math.cos(juego.giro) * 1.55, juego.z + Math.sin(juego.giro) * 1.55, 0.2]] : []),
       [guia.x, guia.z, 0.5]
     ],
-    piso: (x, z) => Math.abs(x - juego.x) + Math.abs(z - juego.z) < juego.losa * Math.SQRT2 ? ALTO_LOSA : null,
+    piso: (x, z) => hayJuego && Math.abs(x - juego.x) + Math.abs(z - juego.z) < juego.losa * Math.SQRT2 ? ALTO_LOSA + (juego.y || 0) : null,
     // la estación lo llama al cambiar de vista
-    mostrar(vista) { $("registro").hidden = vista !== "registro"; $("panelGuia").hidden = vista !== "guia"; },
+    mostrar(vista) { if (hayJuego) $("registro").hidden = vista !== "registro"; $("panelGuia").hidden = vista !== "guia"; },
     // al volver con Atrás, el portal se apaga
     apagar() { encendido.meta = 0; pintarLetrero(""); },
     // por qué puerta se llega: la del juego, el atril o la que la estación diga (su portal a la ronda)

@@ -40,3 +40,18 @@ button,input{font:inherit}
 
 .aviso{position:fixed;left:50%;transform:translateX(-50%);top:calc(60px + env(safe-area-inset-top,0px));background:#0B1A33;border:1.5px solid #FFA24A;color:#fff;
   border-radius:10px;padding:10px 16px;z-index:30;max-width:calc(100vw - 24px);font-size:15px}
+
+/* la pista por pasos (3d/pista.js) */
+.fpedir{margin-top:8px;border:1.5px dashed rgba(255,162,74,.8);border-radius:10px;background:none;color:#FFD9B0;padding:6px 12px;min-height:40px;font-size:14px;font-weight:600;cursor:pointer;text-align:left}
+.fpedir:focus-visible{outline:3px solid #7CFF4F;outline-offset:2px}
+
+/* en celular el botón de entregar no se pierde al deslizar, y si hay un solo control se queda con él */
+@media (max-width:860px){
+  #fPanel>.ovrow{position:sticky;bottom:-12px;z-index:4;margin:10px -10px -10px!important;padding:8px 10px 14px;background:#0B1A33;border-radius:0 0 11px 11px}
+  #fPanel>.ovrow .btn-main{width:100%}
+  #fPanel.revisado>.fine{display:none}
+  #fPanel:not(.revisado)>.fine:not(:has(.prow:nth-child(2))){position:sticky;bottom:54px;z-index:3;margin:8px -10px 0;padding:8px 10px 2px;background:#0B1A33;border-top:1px solid rgba(51,224,214,.35)}
+}
+
+/* "Cambiar de jugador" y "Docente" medían 19 px de alto: difíciles de tocar */
+@media (pointer:coarse){ .linkbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 8px} }

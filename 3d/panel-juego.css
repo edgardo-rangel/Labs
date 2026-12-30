@@ -1,0 +1,52 @@
+/* El panel del encargo en los juegos: misión, pista, casillas con botones y tablero de figuras.
+   Lo comparten los juegos de Tales, Oro, Cocina, Porro y Giro, y los cinco de 10° que usan juego10.js. */
+  .fmision{border:1.5px solid rgba(51,224,214,.5);border-radius:12px;padding:12px 14px;background:rgba(51,224,214,.07);width:100%}
+  .fmision .fq{font-family:var(--serif);font-weight:700;font-size:21px;color:#fff;line-height:1.25}
+  .fmision .fp{margin-top:6px;font-size:14.5px;color:#DDE8F7;line-height:1.5}
+  .fmision .fquien{color:#9FB3D1}
+  .fmision .fpista{margin-top:8px;display:inline-block;border:1.5px dashed rgba(255,162,74,.8);border-radius:10px;padding:6px 10px;color:#FFD9B0;font-size:14.5px}
+  .fmision .fpista b{color:#FFA24A}
+  .fmedidor{width:100%;margin-top:8px;font-size:14.5px;color:#DDE8F7}
+  .fmedidor .mtxt b{color:#fff;font-size:16px}
+  .fmedidor .mok{color:#7CFF4F;font-weight:700} .fmedidor .mmeta{color:#C38BFF}
+  .mbar{position:relative;height:14px;margin-top:8px;border-radius:999px;background:linear-gradient(90deg,rgba(255,90,74,.35),rgba(124,255,79,.35) 39%,rgba(124,255,79,.35) 39%,rgba(255,90,74,.35));border:1px solid rgba(255,255,255,.2)}
+  .mbar i{position:absolute;top:-5px;width:4px;height:24px;margin-left:-2px;border-radius:2px}
+  .mbar .mphi{background:#C38BFF;box-shadow:0 0 8px #C38BFF}
+  .mbar .mnow{background:#FFA24A;box-shadow:0 0 8px #FFA24A;width:8px;margin-left:-4px}
+  .mbar .mnow.ok{background:#7CFF4F;box-shadow:0 0 10px #7CFF4F}
+  .fadj.prows{display:flex;flex-direction:column;align-items:stretch;gap:10px;width:100%}
+  .prow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .prow label{color:#fff;font-weight:700;font-size:15px}
+  .pctl{display:flex;align-items:center;gap:8px}
+  .pctl input{width:120px;min-height:46px;border-radius:10px;border:2px solid #FFA24A;background:#081329;color:#fff;font-size:20px;font-weight:700;text-align:center;font-family:var(--sans)}
+  .pctl input::placeholder{color:#FFA24A}
+  .pctl input:focus{outline:none;box-shadow:0 0 0 3px rgba(255,162,74,.45)}
+  .pctl .btn{min-width:46px;min-height:46px;font-size:22px;padding:0 !important}
+  .pctl .pu{color:#9FB3D1;font-weight:700;min-width:22px}
+  @media(max-width:560px){ .prow{flex-direction:column;align-items:stretch} .pctl{justify-content:center} .fmision .fq{font-size:19px} }
+
+  /* juego: las unidades de cocina son largas (porciones, dientes), el campo se encoge en celular */
+  @media(max-width:560px){
+    .pctl{width:100%}
+    .pctl input{width:0;flex:1 1 0;min-width:0}
+    .pctl .pu{flex:none}
+    .pctl .pu{font-size:13px}
+  }
+/* tablero de figuras del porro */
+  /* las pantallas del juego ocupan su propio alto (la calle es baja y el resultado no cabe encima) */
+  #bStage:has(.overlay:not(.hide)) #bcv{display:none}
+  #bStage .overlay{position:static;min-height:300px}
+  #bStage .overlay.hide{display:none}
+  .bpanel .fhead #bSelTxt b{color:#33E0D6}
+  .bpanel .fhead .btn{min-height:40px;padding:6px 12px !important;font-size:13.5px}
+  .bfigs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .bfig{display:flex;flex-direction:column;align-items:center;gap:0;min-width:78px;min-height:96px;padding:4px 6px 6px;border-radius:12px;cursor:grab;touch-action:none;
+    border:1.5px solid rgba(255,162,74,.65);background:rgba(255,162,74,.08);color:#EEF4FF;font-family:inherit;user-select:none;-webkit-user-select:none}
+  .bfig:hover{box-shadow:0 0 14px rgba(255,162,74,.55)}
+  .bfig:active{cursor:grabbing;background:rgba(255,162,74,.2)}
+  .bfig canvas{width:48px;height:48px;pointer-events:none}
+  .bfig .nm{font-size:11.5px;font-weight:700;line-height:1.15;text-align:center;max-width:92px}
+  .bfig .fr{font-size:13px;font-weight:800;color:#FFA24A}
+  .bghost{position:fixed;left:0;top:0;width:60px;height:60px;pointer-events:none;z-index:50;border-radius:12px;background:rgba(11,26,51,.85);border:2px solid #FFA24A;box-shadow:0 0 18px rgba(255,162,74,.7)}
+  .bghost canvas{width:60px;height:60px}
+  @media(max-width:420px){ .bfig{min-width:66px;min-height:88px;padding:3px 4px 5px} .bfig .nm{font-size:10.5px;max-width:74px} }

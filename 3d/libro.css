@@ -26,6 +26,13 @@ button,input{font:inherit}
 .btn:focus-visible,.volver:focus-visible{outline:3px solid var(--naranja);outline-offset:2px}
 .folio{background:#ffffffe6;color:var(--marino);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600;min-width:118px;text-align:center}
 
+/* en celular, siempre dos filas: con tres, los botones tapaban el final de la página (medirLibro reserva 124 px) */
+@media screen and (max-width:599px){
+  body:not(.plano) .mandos{display:grid;grid-template-columns:1fr 1fr}
+  body:not(.plano) .mandos .btn{padding:8px 6px;white-space:nowrap}
+  #adelante{order:-1} #atras{order:-2}
+}
+
 /* el libro: dos páginas en el computador, una en el celular. La escena 3D se arma a su medida */
 #libro{position:fixed;z-index:10;display:flex;perspective:2200px;opacity:0;transition:opacity .45s ease}
 #libro.abierto{opacity:1}
@@ -55,6 +62,10 @@ button,input{font:inherit}
 .campo{display:flex;flex-wrap:wrap;gap:.5em 1.4em;margin:.6em 0}
 .campo label{font-weight:700;color:var(--marino);display:flex;align-items:center;gap:.4em;flex:1 1 9em;min-width:0;font-size:.95em}
 .pagina input[type=text]{flex:1;min-width:3.5em;border:none;border-bottom:1.5px dotted #a9b2bb;background:var(--acento-campo);padding:.25em .3em;font-size:1em;color:var(--tinta);min-height:32px}
+.campo label.abierta{display:block;flex:1 1 100%}
+.abierta textarea,.abierta .renglones{display:block;width:100%;box-sizing:border-box;margin-top:.3em;min-height:3.4em;resize:none;overflow:hidden;border:none;border-bottom:1.5px dotted #a9b2bb;border-radius:6px 6px 0 0;
+  background:var(--acento-campo);padding:.35em .45em;font:400 1em/1.4 inherit;font-family:inherit;color:var(--tinta);white-space:pre-wrap}
+.abierta textarea:focus{outline:none;border-bottom-color:var(--acento);background:var(--acento-foco)}
 .pagina input[type=text]:focus{outline:none;border-bottom-color:var(--acento);background:var(--acento-foco)}
 table{width:100%;border-collapse:collapse;font-size:.92em;margin-top:.6em}
 th{background:var(--acento);color:#fff;text-align:left;padding:.45em .55em;font-size:.92em}
@@ -85,6 +96,14 @@ td input[type=text]{width:100%}
 .mati-final img{width:4.5em;height:auto;flex:none}
 .mati-final b{font-family:var(--serif);color:var(--morado);display:block}
 
+/* en teléfonos angostos las tablas de cuatro columnas no cabían y la página se corría hacia un lado */
+@media screen and (max-width:430px){
+  .pagina table{font-size:.8em}
+  .pagina th,.pagina td{padding:.4em .28em;hyphens:auto}
+  .pagina th{font-size:1em}
+  .pagina td input[type=text]{min-width:0}
+}
+
 /* vista sin 3D y para imprimir: todas las páginas, una debajo de otra */
 body.plano{overflow:auto;background:#e9e3d2}
 body.plano #libro{position:static;display:block;opacity:1;perspective:none;max-width:720px;margin:70px auto 100px;padding:0 12px}
@@ -108,6 +127,7 @@ body.plano .portada{height:auto;min-height:640px}
   .todas .pagina .sub{margin-top:-1mm}
   .etiqueta{margin-top:2mm}
   .campo{margin:1mm 0;gap:1mm 6mm}
+  .abierta .renglones{height:auto!important;min-height:12mm;background:repeating-linear-gradient(#fff 0 5.6mm,#b9c0c8 5.6mm 5.8mm)}
   .pagina input[type=text]{min-height:0;padding:.5mm .3em;background:transparent}
   table{margin-top:1.5mm;font-size:9pt}
   th,td{padding:.8mm 2mm}

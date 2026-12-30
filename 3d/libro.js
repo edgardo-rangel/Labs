@@ -22,12 +22,23 @@ export function abrirLibro({ clave, slot = 1, piso = { color: "#8BD46A", tinta: 
 
   // lo que la pareja escribe se guarda en este equipo
   const notas = almacen(clave);
-  const campos = PAGINAS.flatMap(p => [...p.querySelectorAll("input")]);
+  // una pregunta de pensar no cabe en un renglón corto: su campo pasa a ser un cuadro de varias líneas, debajo de la pregunta.
+  // El orden de los campos no cambia, así que lo ya escrito sigue en su lugar
+  const LARGO_PREGUNTA = 25, ABIERTA = /¿|por qué|en una frase|respuesta|conclu|descubri|lo que |cálculos|encontramos/i;
+  PAGINAS.forEach(p => p.querySelectorAll(".campo label").forEach(l => {
+    const c = l.querySelector('input[type="text"]'), t = l.textContent.trim();
+    if (!c || l.querySelectorAll("input").length > 1 || !ABIERTA.test(t) || (t.length < LARGO_PREGUNTA && !/respuesta|conclu|cálculos|encontramos|frase/i.test(t)) || (c.nextSibling && c.nextSibling.textContent.trim())) return;
+    const a = document.createElement("textarea"); a.rows = 2; for (const k of c.attributes) if (k.name !== "type") a.setAttribute(k.name, k.value);
+    l.classList.add("abierta"); c.replaceWith(a);
+  }));
+  const campos = PAGINAS.flatMap(p => [...p.querySelectorAll("input, textarea")]);
+  const crecer = c => { if (c.tagName === "TEXTAREA") { c.style.height = "auto"; c.style.height = c.scrollHeight + 2 + "px"; } };
   const guardadas = notas.leer() || {};
   campos.forEach((c, i) => {
     if (c.type === "checkbox") c.checked = !!guardadas[i]; else c.value = guardadas[i] || "";
     c.addEventListener(c.type === "checkbox" ? "change" : "input", () => {
       guardadas[i] = c.type === "checkbox" ? c.checked : c.value;
+      crecer(c);
       if (!notas.guardar(guardadas)) console.warn("LIVIMA: este navegador no deja guardar lo escrito en la guía");
     });
   });
@@ -35,8 +46,11 @@ export function abrirLibro({ clave, slot = 1, piso = { color: "#8BD46A", tinta: 
   let dosPaginas = innerWidth >= 760, actual = 0, pasando = false;   // actual: la primera página visible
   // copia de una página para la hoja que gira o para imprimir, con lo que la pareja ya escribió
   function clonar(p) {
-    const copia = p.cloneNode(true), originales = p.querySelectorAll("input");
-    copia.querySelectorAll("input").forEach((c, i) => { c.value = originales[i].value; c.checked = originales[i].checked; c.tabIndex = -1; });
+    const copia = p.cloneNode(true), originales = p.querySelectorAll("input, textarea");
+    copia.querySelectorAll("input, textarea").forEach((c, i) => {
+      if (c.tagName === "TEXTAREA") { const r = document.createElement("div"); r.className = "renglones"; r.textContent = originales[i].value; r.style.height = originales[i].style.height; c.replaceWith(r); return; }
+      c.value = originales[i].value; c.checked = originales[i].checked; c.tabIndex = -1;
+    });
     return copia;
   }
   const vacia = () => { const v = document.createElement("article"); v.className = "pagina vacia"; return v; };
@@ -53,7 +67,7 @@ export function abrirLibro({ clave, slot = 1, piso = { color: "#8BD46A", tinta: 
       $("caraDer").replaceChildren(PAGINAS[actual]);
       $("folio").textContent = actual === 0 ? "Portada" : `Página ${actual} de ${TOTAL - 1}`;
     }
-    marcarLargas();
+    marcarLargas(); document.querySelectorAll(".cara textarea").forEach(crecer);
     $("atras").disabled = actual === 0;
     $("adelante").disabled = siguiente(actual) >= TOTAL;
   }
@@ -103,7 +117,7 @@ export function abrirLibro({ clave, slot = 1, piso = { color: "#8BD46A", tinta: 
   $("adelante").onclick = () => pasar(true);
   $("atras").onclick = () => pasar(false);
   addEventListener("keydown", e => {
-    if (e.target.closest("input")) return;
+    if (e.target.closest("input, textarea")) return;
     if (e.key === "ArrowRight" || e.key === "PageDown") pasar(true);
     if (e.key === "ArrowLeft" || e.key === "PageUp") pasar(false);
   });
