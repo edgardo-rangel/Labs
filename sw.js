@@ -4,11 +4,12 @@
 // fuerza la descarga de los 19 de entrada, para no pesar el primer uso). Con internet
 // siempre se descarga la version mas reciente; sin internet se usa la copia guardada.
 
-const CACHE_NAME = "livima-v124";
+const CACHE_NAME = "livima-v125";
 
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./version.js",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png",
@@ -19,6 +20,7 @@ const APP_SHELL = [
 // otro tipo de peticiones (imagenes externas, fuentes, etc.) y aplicarles la
 // estrategia de cache-primero-luego-actualiza.
 const SIMULADORES = [
+  "cartelera.html",
   "01-mapa-de-color-colegio-oculto.html",
   "01-colegio-oculto-3d.html",
   "01-colegio-oculto-juego.html",
@@ -137,7 +139,11 @@ const SIMULADORES = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
+    caches.open(CACHE_NAME).then((cache) => {
+      // la portada 2D se guarda aparte: si falla la descarga, la app igual se instala
+      cache.add("./cartelera.html").catch((error) => console.warn("LIVIMA: la portada 2D se guardara al abrirla", error));
+      return cache.addAll(APP_SHELL);
+    })
   );
   self.skipWaiting();
 });
@@ -159,6 +165,7 @@ function esCascaron(pathname) {
   return (
     pathname === "/" ||
     pathname.endsWith("/index.html") ||
+    pathname.endsWith("/version.js") ||
     pathname.endsWith("/manifest.json") ||
     pathname.endsWith("/icon-192.png") ||
     pathname.endsWith("/icon-512.png") ||

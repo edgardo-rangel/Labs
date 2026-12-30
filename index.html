@@ -2,6 +2,7 @@
 <html lang="es-CO">
 <head>
 <meta charset="utf-8">
+<script src="version.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LIVIMA, la ronda en 3D</title>
 <meta name="theme-color" content="#10284D">
@@ -1900,7 +1901,7 @@ function iniciar(){
       malla(new THREE.BoxGeometry(4,0.2,2.2),M("#8A6A44"),0,1.6,0,g);
       [[-1.6,-0.9],[1.6,-0.9],[-1.6,0.9],[1.6,0.9]].forEach(([x,z])=>malla(new THREE.BoxGeometry(0.15,1.6,0.15),M("#6E4E2E"),x,0.8,z,g));
       malla(new THREE.CylinderGeometry(1.5,1.7,1.4,8),M("#EFE6D2"),0,0.7,6,g);
-      sombrero(g,0,1.42,6,1.15);
+      sombrero(g,0,1.42,6,1.15).children.forEach(o=>{ if(o.geometry && o.geometry.type==="TorusGeometry") o.userData.libre=true; });   // el ala ya es sólida: los aros, al girar, tapaban el malecón
       const tx=document.createElement("canvas"); tx.width=512; tx.height=64; const cx=tx.getContext("2d");
       cx.fillStyle="#F0DAAE"; cx.fillRect(0,0,512,64); cx.fillStyle="#2b2724";
       for(let k=0;k<16;k++){ const x0=k*32+16; cx.beginPath(); cx.moveTo(x0,6); cx.lineTo(x0+13,32); cx.lineTo(x0,58); cx.lineTo(x0-13,32); cx.closePath(); cx.fill(); }
