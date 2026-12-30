@@ -149,6 +149,7 @@ export function abrirLibro({ clave, slot = 1, piso = { color: "#8BD46A", tinta: 
   }
   let caja = null;
   function ubicarLibro() {
+    if (document.body.classList.contains("plano")) return;   // sin 3D la guía ya está completa, una página bajo otra: reacomodarla se llevaría una página
     dosPaginas = innerWidth >= 760; normalizar();
     caja = medirLibro();
     Object.assign(libro.style, { left: caja.x + "px", top: caja.y + "px", width: caja.w + "px", height: caja.h + "px" });
