@@ -567,7 +567,7 @@ function iniciar(){
   const escena=$("escena"), cv=$("cv");
   const esCel=window.innerWidth<700 || (navigator.deviceMemory && navigator.deviceMemory<=4);
   let ligera=esCel, calidad=null, imagen=null;
-  const {avisar,botonConDosDedos}=PIEZAS, estado={sensibilidad:"normal"}; let franja=null;
+  const {avisar,botonConDosDedos}=PIEZAS, estado={sensibilidad:"normal"};
 
   let renderer;
   try{ renderer=new THREE.WebGLRenderer({canvas:cv,antialias:!esCel,powerPreference:"high-performance"}); }
@@ -1225,7 +1225,7 @@ function iniciar(){
     if(R.pose) R.pose(R,t);
   }
   // el guía del grado: espera en una parada y camina por el sendero hasta la siguiente
-  const guia={R:null,u:0,u0:0,u1:0,ini:0,dur:0,largo:1,sentido:1};
+  const guia={R:null,u:0,largo:1};
   let uParada=[];
   function prepararGuia(gid){
     const quien={g6:"mati",g8:"yine",g10:"arte"}[gid];
@@ -1233,28 +1233,15 @@ function iniciar(){
     guia.R=PERSONAJES[quien]||(PERSONAJES[quien]=crearPersonaje(quien)); guia.R.raiz.visible=true; guia.R.raiz.rotation.y=0;
     const N=600, pts=[]; for(let i=0;i<=N;i++) pts.push(curvaCamino.getPointAt(i/N));
     uParada=P.map(p=>{ let mejor=0, dMin=Infinity; pts.forEach((q,i)=>{ const d=Math.hypot(q.x-p.x,q.z-(p.z+alCamino(ESCALA_PARADA))); if(d<dMin){ dMin=d; mejor=i; } }); return mejor/N; });
-    guia.largo=curvaCamino.getLength(); guia.u=guia.u0=guia.u1=uParada[0]; guia.dur=0;
-  }
-  // devuelve cuánto tarda el recorrido (en milisegundos), para que la cámara lo acompañe
-  function guiaIrA(i){
-    const u1=uParada[i], dist=Math.abs(u1-guia.u)*guia.largo; if(!(dist>0.5)) return 0;
-    const seg=Math.min(5,Math.max(1.6,dist/9));
-    Object.assign(guia,{u0:guia.u,u1,ini:performance.now(),dur:seg*1000,sentido:Math.sign(u1-guia.u)});
-    return seg*1000;
+    guia.largo=curvaCamino.getLength(); guia.u=uParada[0];
   }
   animados.push((t,dt)=>{
     const R=guia.R; if(!R || !curvaCamino || andar.on) return;
-    let vel=0;
-    if(guia.dur){
-      const k=Math.min(1,(performance.now()-guia.ini)/guia.dur), e=k*k*(3-2*k), antes=guia.u;
-      guia.u=guia.u0+(guia.u1-guia.u0)*e; vel=Math.abs(guia.u-antes)*guia.largo/Math.max(dt,0.008);
-      if(k>=1){ guia.dur=0; R.saludoHasta=t+(mueve?2.9:2.3); }
-    }
-    const p=curvaCamino.getPointAt(guia.u), tg=curvaCamino.getTangentAt(guia.u);
+    const p=curvaCamino.getPointAt(guia.u);
     R.raiz.position.set(p.x,altura(p.x,p.z)+0.1,p.z);
-    const meta=guia.dur?Math.atan2(tg.x*guia.sentido,tg.z*guia.sentido):0;   // al caminar mira hacia donde va; al esperar, hacia quien lo observa
-    let giro=meta-R.raiz.rotation.y; giro=Math.atan2(Math.sin(giro),Math.cos(giro)); R.raiz.rotation.y+=giro*Math.min(1,dt*7);
-    animarPersonaje(R,t,dt,vel);
+    let giro=-R.raiz.rotation.y;   // mira hacia quien lo observa
+    giro=Math.atan2(Math.sin(giro),Math.cos(giro)); R.raiz.rotation.y+=giro*Math.min(1,dt*7);
+    animarPersonaje(R,t,dt,0);
   });
 
   /* ---------- vida en la ronda: vecinos que pasean, un pescador, peces que saltan y mariposas ---------- */
@@ -1575,7 +1562,7 @@ function iniciar(){
       animados.push((t,dt)=>{
         if(enVuelo<0){   // quieta en la orilla; si alguien se acerca, alza vuelo
           gz.rotation.y=k*2.1+Math.sin(t*0.4+k)*0.3; descanso-=dt;
-          if(descanso<=0 && ((cercaDe(controls.target) && camera.position.distanceTo(casa)<70) || (guia.R && guia.dur && cercaDe(guia.R.raiz.position)))){ enVuelo=0; alas.forEach(a=>a.visible=true); }
+          if(descanso<=0 && ((cercaDe(controls.target) && camera.position.distanceTo(casa)<70))){ enVuelo=0; alas.forEach(a=>a.visible=true); }
           return; }
         enVuelo+=dt/9; const s=Math.min(1,enVuelo), arco=Math.sin(Math.PI*s), x=casa.x+arco*26*lado;
         gz.position.set(x,casa.y+arco*9,rioZ(x)+dzCasa*(1-arco*0.7)); gz.rotation.y=(Math.cos(Math.PI*s)*lado>0)?0:Math.PI;
@@ -1664,8 +1651,6 @@ function iniciar(){
     astas.forEach(a=>{ const e=est && est.paradas[P.indexOf(a.p)]; a.grupo.visible=!!e; if(!e) return;
       a.estado=e; a.meta=ASTA_BAJO+(ASTA_ALTO-ASTA_BAJO)*Math.min(1,e.niveles/10); a.remate.visible=e.gano; pintarBandera(a); });
   }
-  const textoProgreso=i=>{ const a=astas.find(q=>q.p===P[i]); if(!a || !a.grupo.visible) return ""; const e=a.estado;
-    return e.record!=null?(e.record?" Tu récord aquí: "+e.record+".":""):e.gano?" Ya ganaste la insignia de este juego.":e.niveles?" Llevas "+e.niveles+" de 10 niveles del juego.":""; };
   let gidActual="g6";
   window.addEventListener("pageshow",()=>{ if(capa) aplicarProgreso(); });
   const matPaja=(()=>{ const cn=document.createElement("canvas"); cn.width=256; cn.height=128; const x=cn.getContext("2d"); x.fillStyle="#C4A460"; x.fillRect(0,0,256,128);
@@ -2474,7 +2459,7 @@ function iniciar(){
     return {pos:new THREE.Vector3(p.x+5,p.y+(angosto?30:22),p.z+(angosto?36:28)),tgt};
   }
   function seleccionar(i){
-    seleccion=i; lugarSel=-1; pasSel=false; if(i<0 && franja) franja.ocultar();
+    seleccion=i; lugarSel=-1; pasSel=false;
   }
   // Junta las piezas quietas de cada parada y de los lugares fijos: el mapa pasa de unos 2.000 dibujos por cuadro a unos 600.
   let fijosJuntos=false, gentes=[], turnoGente=0;
@@ -2553,24 +2538,16 @@ function iniciar(){
   window.MAPA={
     progreso:aplicarProgreso,
     entrar,
-    cargarGrado(gid){ const aPie=andar.on; if(andar.bici) bajarBici(); if(aPie && guia.R) guia.R.raiz.visible=false; franja.ocultar(); construirGrado(gid); if(aPie) empezarAndar({x:andar.pos.x,z:andar.pos.z,yaw:andar.yaw}); else window.MAPA.verTodo(); },
-    volar(i){ seleccionar(i); mostrarParada(i); const v=vistaDe(i), ms=guiaIrA(i); volarA(v.pos,v.tgt,ms||1200); if(ms) vuelo.seguir=true; },
-    volarPasaporte(){ seleccionar(-1); pasSel=true; mostrarPasaporte(); const v=vistaPas(); volarA(v.pos,v.tgt); },
+    cargarGrado(gid){ const aPie=andar.on; if(andar.bici) bajarBici(); if(aPie && guia.R) guia.R.raiz.visible=false; construirGrado(gid); if(aPie) empezarAndar({x:andar.pos.x,z:andar.pos.z,yaw:andar.yaw}); else window.MAPA.verTodo(); },
     cruzarPasaporte,
-    volarLugar(i){ seleccionar(-1); lugarSel=i; mostrarLugar(i); const v=vistaLugar(i); volarA(v.pos,v.tgt); },
+    volarLugar(i){ seleccionar(-1); lugarSel=i; const l=window.LUGARES[i]; avisar(l.nombre+". "+l.mirada,10); const v=vistaLugar(i); volarA(v.pos,v.tgt); },
     verTodo(){ seleccionar(-1); const v=vistaGeneral(); volarA(v.pos,v.tgt); }
   };
-  /* la franja de abajo dice qué hay en el lugar elegido; la escena se encoge para que nada quede tapado */
-  franja=DIBUJO.crearFranja({escena,alMedir:ajustar});
+  // los ajustes se acoplan a un lado o abajo y la escena usa el resto
+  (DIBUJO.medirPaneles||DIBUJO.crearFranja)({escena,alMedir:ajustar});   // un equipo con la v126 guardada puede traer una vez el mapa.js anterior, que medía con crearFranja
   DIBUJO.acoplarHoja({lienzo:cv,alMedir:ajustar});
-  const soltarSeleccion=()=>{ seleccion=-1; lugarSel=-1; pasSel=false; }, alMapa=()=>window.MAPA.verTodo();
-  const iniciales=t=>t.charAt(0).toLowerCase()+t.slice(1);
-  function mostrarParada(i){ const p=P[i]; franja.mostrar({clave:"parada"+gidActual+i,titulo:p.expo?p.lugar:"Parada "+p.n+": "+p.tit,parrafos:[p.dice+textoProgreso(i)],volver:alMapa,cerrar:soltarSeleccion,
-    acciones:[{texto:p.expo?"Entrar a "+iniciales(p.lugar):"Entrar a esta expedición",fuerte:true,hacer:()=>entrar(i)},{texto:"Caminar desde aquí",hacer:()=>caminarA(p.portalPos)}]}); }
-  function mostrarPasaporte(){ franja.mostrar({clave:"pasaporte",titulo:"Mi pasaporte",parrafos:["Aquí ves los sellos que has ganado en los juegos."],volver:alMapa,cerrar:soltarSeleccion,
-    acciones:[{texto:"Abrir mi pasaporte",fuerte:true,hacer:cruzarPasaporte},{texto:"Caminar desde aquí",hacer:()=>caminarA(pasPortal.disco.getWorldPosition(new THREE.Vector3()))}]}); }
-  const ANDAR_LUGAR={0:["Cruzar el puente a pie",()=>empezarAndar({x:PUENTE.x+6.85,z:PUENTE.pasarela.fines[1]+2.4,yaw:Math.PI})],1:["Cruzar en el planchón",()=>{ const b=barcos[1]; empezarAndar({x:b.x,z:b.rampas[0][1]+1,yaw:Math.PI}); }],5:["Montar en bicicleta",()=>{ empezarAndar({x:BICIS.x-1,z:BICIS.z-3.6,yaw:0}); const q=bicis.find(q=>!q.monta && q.x===q.casa[0]); if(q) montarBici(q); }]};
-  function mostrarLugar(i){ const l=window.LUGARES[i], a=ANDAR_LUGAR[i]; franja.mostrar({clave:"lugar"+i,titulo:l.nombre,parrafos:[l.dice],mira:l.mirada,volver:alMapa,cerrar:soltarSeleccion,acciones:a?[{texto:a[0],fuerte:true,hacer:a[1]}]:[]}); }
+  // con un lugar elegido, "Caminar" empieza ahí: en el puente, en el planchón o en una bicicleta
+  const ANDAR_LUGAR={0:()=>empezarAndar({x:PUENTE.x+6.85,z:PUENTE.pasarela.fines[1]+2.4,yaw:Math.PI}),1:()=>{ const b=barcos[1]; empezarAndar({x:b.x,z:b.rampas[0][1]+1,yaw:Math.PI}); },5:()=>{ empezarAndar({x:BICIS.x-1,z:BICIS.z-3.6,yaw:0}); const q=bicis.find(q=>!q.monta && q.x===q.casa[0]); if(q) montarBici(q); }};
   const conDedo=!!(window.matchMedia && matchMedia("(hover:none) and (pointer:coarse)").matches);
   try{ const v=localStorage.getItem("livima_sensibilidad"); if({suave:1,normal:1,rapida:1}[v]) estado.sensibilidad=v; }catch(e){ console.warn("Se usa la sensibilidad normal:",e); }
   const FACTOR_MIRADA={suave:0.65,normal:1,rapida:1.5};
@@ -2652,9 +2629,10 @@ function iniciar(){
   const soltarMirada=e=>{ if(mirando && e.pointerId===mirando.id){ mirando=null; cv.style.cursor=""; } };
   cv.addEventListener("pointerup",soltarMirada); cv.addEventListener("pointercancel",soltarMirada);
 
-  // toque o clic sobre una parada (sin arrastre)
+  // toque o clic sobre una parada (sin arrastre): entra de una vez, sin panel intermedio
   const ray=new THREE.Raycaster(); if(FLUIDEZ) ray.layers.enable(FLUIDEZ.CAPA_OCULTA); const ptr=new THREE.Vector2(); let abajo=null;
-  cv.addEventListener("pointerdown",e=>{ abajo={x:e.clientX,y:e.clientY,t:performance.now()}; });
+  // un segundo dedo es un pellizco para acercar, no un toque: no debe abrir la expedición
+  cv.addEventListener("pointerdown",e=>{ abajo=e.isPrimary===false?null:{x:e.clientX,y:e.clientY,t:performance.now()}; });
   let ultimoToque=null;
   // dos toques sobre el terreno: ese punto pasa a ser el centro de giro
   function centrarEn(e){
@@ -2668,7 +2646,7 @@ function iniciar(){
   }
   cv.addEventListener("pointerup",e=>{
     if(!abajo) return; const mov=Math.hypot(e.clientX-abajo.x,e.clientY-abajo.y), dur=performance.now()-abajo.t; abajo=null;
-    if(mov>8||dur>600||andar.on||!$("hoja").hidden) return;
+    if(mov>8||dur>600||andar.on||cruzando||!$("hoja").hidden) return;
     DIBUJO.sinEco();
     const ahora=performance.now();
     if(ultimoToque && ahora-ultimoToque.t<400 && Math.hypot(e.clientX-ultimoToque.x,e.clientY-ultimoToque.y)<30){ ultimoToque=null; if(centrarEn(e)) return; }
@@ -2676,15 +2654,15 @@ function iniciar(){
     const r=cv.getBoundingClientRect(); ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
     ray.setFromCamera(ptr,camera);
     const hpas=ray.intersectObjects([pasG],true)[0];
-    if(hpas){ if(pasSel && (hpas.object===pasPortal.disco||hpas.object===pasPortal.marco)) cruzarPasaporte(); else window.MAPA.volarPasaporte(); return; }
+    if(hpas){ cruzarPasaporte(); return; }
     const hp=ray.intersectObjects(portales.map(o=>o.pg),true).find(h=>portalDe.has(h.object));
-    if(hp){ const i=portalDe.get(hp.object); if(seleccion===i) window.MAPA.entrar(i); else { window.MAPA.volar(i); } return; }
+    if(hp){ entrar(portalDe.get(hp.object)); return; }
     let hit=null;
     if(!hit) hit=ray.intersectObjects(gruposParada,true).find(h=>paradaDe.has(h.object));
-    if(hit){ const i=paradaDe.get(hit.object); window.MAPA.volar(i); return; }
+    if(hit){ entrar(paradaDe.get(hit.object)); return; }
     const hl=ray.intersectObjects(gruposLugar,true).find(h=>lugarDe.has(h.object));
     if(hl){ const i=lugarDe.get(hl.object); window.MAPA.volarLugar(i); return; }
-    if(franja.clave){ franja.ocultar(); soltarSeleccion(); }   // tocar el paisaje cierra la franja
+    seleccionar(-1);   // tocar el paisaje suelta lo elegido
   });
 
   // pantalla completa, con respaldo para iPhone
@@ -2889,7 +2867,6 @@ function iniciar(){
     for(let r=0;r<26;r+=0.7) for(let a=0;a<(r?16:1);a++){ const x=x0+Math.cos(a*Math.PI/8)*r, z=z0+Math.sin(a*Math.PI/8)*r; if(sirve(x,z)){ andar.pos.x=x; andar.pos.z=z; return; } }
   }
   const DISTANCIA_PORTAL=9;
-  function caminarA(p){ empezarAndar({x:p.x,z:p.z+DISTANCIA_PORTAL,yaw:Math.PI}); }
   function empezarAndar(desde){
     if(cruzando) return;
     if(!andar.pos) andar.pos=new THREE.Vector3();
@@ -2897,7 +2874,7 @@ function iniciar(){
     else { const q=guia.R.raiz.position; andar.pos.set(q.x,0,q.z+1.5); andar.yaw=Math.PI/2; }   // arranca junto al guía, mirando río abajo, hacia las paradas
     prepararCajas(); ubicarLibre(); andar.pos.y=sueloEn(andar.pos.x,andar.pos.z,sueloAndar(andar.pos.x,andar.pos.z)); andar.ojoY=andar.pos.y; andar.vx=andar.vz=0; andar.pitch=-0.12; andar.rumbo=andar.yaw; andar.cerca=-1; andar.alt=0; andar.vy=0; andar.on=true;
     vuelo=null; seleccionar(-1); pulsadas.clear(); controls.enabled=false;
-    franja.ocultar(); avisar(conDedo||escena.classList.contains("tactil")?"Pon el pulgar a la izquierda y muévelo para caminar. Arrastra a la derecha para mirar.":"Camina con W, A, S, D o las flechas, salta con la barra espaciadora y mira con el ratón.",7);
+    avisar(conDedo||escena.classList.contains("tactil")?"Pon el pulgar a la izquierda y muévelo para caminar. Arrastra a la derecha para mirar.":"Camina con W, A, S, D o las flechas, salta con la barra espaciadora y mira con el ratón.",7);
     pintarAndar(); ajustar(); guardarAndar();
   }
   function salirAndar(){
@@ -2917,7 +2894,7 @@ function iniciar(){
   }
   // tras tocar un botón el foco vuelve al mapa: así la barra espaciadora salta en vez de volver a pulsar el botón
   const palanca=DIBUJO.crearPalanca({escena,lienzo:cv,palanca:$("palanca"),activa:()=>andar.on && !cruzando,mover:(x,y)=>{ andar.palX=x; andar.palY=y; }});
-  botonConDosDedos($("bAndar"),()=>{ if(andar.on) salirAndar(); else empezarAndar(); cv.focus({preventScroll:true}); });
+  botonConDosDedos($("bAndar"),()=>{ if(andar.on) salirAndar(); else (ANDAR_LUGAR[lugarSel]||empezarAndar)(); cv.focus({preventScroll:true}); });
   botonConDosDedos($("bVista"),()=>{ andar.tercera=!andar.tercera; pintarAndar(); guardarAndar(); avisar(andar.tercera?"Ves a tu explorador desde atrás.":"Ves con los ojos de tu explorador.",3); cv.focus({preventScroll:true}); });
   botonConDosDedos($("bSalto"),saltar,{alBajar:true}); botonConDosDedos($("bBajar"),()=>{ bajarBici(); cv.focus({preventScroll:true}); });
   botonConDosDedos($("bEntrar"),cruzarCercano);
@@ -3109,11 +3086,7 @@ function iniciar(){
     const real=reloj.getDelta(), dt=Math.min(0.05,real), t=reloj.elapsedTime;
     if(vuelo){
       const u=Math.min(1,(performance.now()-vuelo.ini)/vuelo.dur), e=u<0.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
-      if(vuelo.seguir && guia.dur){
-        const q=guia.R.raiz.position, angosto=camera.aspect<0.9, a=Math.min(1,u/0.25), b=Math.max(0,(u-0.7)/0.3), sa=a*a*(3-2*a), sb=b*b*(3-2*b);
-        v3.set(q.x+5,q.y+(angosto?14:10),q.z+(angosto?25:17)); camera.position.lerpVectors(vuelo.p0,v3,sa).lerp(vuelo.p1,sb);
-        v3.set(q.x,q.y+3,q.z); controls.target.lerpVectors(vuelo.t0,v3,sa).lerp(vuelo.t1,sb);
-      } else { camera.position.lerpVectors(vuelo.p0,vuelo.p1,e); controls.target.lerpVectors(vuelo.t0,vuelo.t1,e); }
+      camera.position.lerpVectors(vuelo.p0,vuelo.p1,e); controls.target.lerpVectors(vuelo.t0,vuelo.t1,e);
       if(u>=1) vuelo=null;
     }
     controls.target.x=Math.max(-LIM,Math.min(LIM,controls.target.x)); controls.target.z=Math.max(-LIM,Math.min(LIM,controls.target.z)); controls.target.y=Math.max(0,Math.min(600,controls.target.y));
@@ -3158,7 +3131,7 @@ function iniciar(){
   cuadro();
   setTimeout(()=>$("cargando").classList.add("listo"),250);
   try{ const g=JSON.parse(sessionStorage.getItem(CLAVE_ANDAR)||"null"); if(g && g.g===gidActual) empezarAndar(g); }catch(e){}
-  window.__mundo={camino:()=>curvaCamino,animados,avenida:avenidaZ,barcos,bicis,get transito(){ return transito; },montarBici,bajarBici,viaPuente,PUENTE,BICIS,rioZ,altura,sembrado:lejosDeTodo,darPaso,pasoAndar,sueloEn,sueloAndar,chocaEn,transitable,prepararCajas,franja,renderer,sol,vecinos:VECINOS,get calidad(){ return calidad; },guia,scene,camera,controls,andar,cajas:()=>[cajasFijas,cajasGrado],get P(){ return P; },get portales(){ return portales; }};
+  window.__mundo={camino:()=>curvaCamino,animados,avenida:avenidaZ,barcos,bicis,get transito(){ return transito; },montarBici,bajarBici,viaPuente,PUENTE,BICIS,rioZ,altura,sembrado:lejosDeTodo,darPaso,pasoAndar,sueloEn,sueloAndar,chocaEn,transitable,prepararCajas,renderer,sol,vecinos:VECINOS,get calidad(){ return calidad; },guia,scene,camera,controls,andar,cajas:()=>[cajasFijas,cajasGrado],get P(){ return P; },get portales(){ return portales; }};
 }
 </script>
 </body>
