@@ -12,10 +12,10 @@ const nuevoResorte = (x = 0) => ({ x, v: 0 });
 
 // lo que hace cada quien mientras espera
 const GESTOS = {
-  mati: ["lupa", "lupa", "explicar", "cintura"], yine: ["medir", "medir", "explicar", "pensar", "cintura"], arte: ["pintar", "pintar", "pintar", "mostrar"],
+  mati: ["lupa", "lupa", "explicar", "cintura"], yine: ["medir", "medir", "explicar", "pensar", "cintura"], arte: ["trazar", "trazar", "explicar", "cintura"],
   gente: ["cintura", "reloj", "estirar", "pensar", "explicar"], sombrero: ["sombrero", "cintura", "explicar", "pensar"]
 };
-const DURACION = { lupa: 4.6, medir: 4.2, pintar: 6.5, explicar: 3.4, cintura: 4.8, pensar: 4.4, mostrar: 3.6, reloj: 2.6, estirar: 3.2, sombrero: 2.4 };
+const DURACION = { lupa: 4.6, medir: 4.2, pintar: 6.5, trazar: 5.6, explicar: 3.4, cintura: 4.8, pensar: 4.4, mostrar: 3.6, reloj: 2.6, estirar: 3.2, sombrero: 2.4 };
 
 export function crearMovimiento(THREE) {
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ABAJO = V(0, -1, 0);
@@ -50,7 +50,7 @@ export function crearMovimiento(THREE) {
   }
   // lleva la muñeca hacia un punto medido desde el torso; w es cuánto se aparta de lo que el brazo venía haciendo
   function brazo(b, x, y, z, w, codo = [0.5, -0.8, -0.35]) {
-    if (w < 0.002) return; const l1 = Math.abs(b.codo.position.y), l2 = 0.2, S = b.hombro.position;
+    if (w < 0.002) return; const l1 = Math.abs(b.codo.position.y), l2 = b.mano ? Math.abs(b.mano.position.y) : 0.2, S = b.hombro.position;
     d.set(x, y, z).sub(S); const l = limitar(d.length(), 0.08, l1 + l2 - 0.004); d.normalize(); const a = (l1 * l1 - l2 * l2 + l * l) / (2 * l), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)); polo.set(codo[0] * b.lado, codo[1], codo[2]); polo.addScaledVector(d, -polo.dot(d)).normalize();
     E.copy(d).multiplyScalar(a).addScaledVector(polo, h); F.copy(d).multiplyScalar(l).sub(E).normalize(); q0.setFromUnitVectors(ABAJO, E.normalize()); q1.setFromUnitVectors(ABAJO, F.applyQuaternion(qInv.copy(q0).invert())); b.hombro.quaternion.slerp(q0, w); b.codo.quaternion.slerp(q1, w);
   }
@@ -61,6 +61,7 @@ export function crearMovimiento(THREE) {
     lupa(R, w, s) { const x = Math.sin(s * 1.5) * 0.09; brazo(R.bD, -0.08 + x, 0.445 + Math.sin(s * 2.1) * 0.02, 0.31, w, [0.8, -0.6, -0.1]); mano(R.bD, -0.25, 0, 0, w); R.torso.rotation.x += 0.15 * w; R.cabeza.rotation.y += (-0.12 - x * 1.6) * w; R.cabeza.rotation.x += 0.1 * w; brazo(R.bI, 0.2, 0.09, 0.08, w * 0.9, [1, -0.1, -0.5]); },
     medir(R, w, s) { brazo(R.bD, -0.27, 0.49, 0.35, w, [0.7, -0.7, 0]); mano(R.bD, 0.05, 0, Math.sin(s * 1.3) * 0.22, w); R.cabeza.rotation.z -= 0.14 * w; R.cabeza.rotation.y -= 0.2 * w; R.torso.rotation.y += 0.16 * w; if (R.ojos.length > 1 && s > 0.7 && s < 3.3) R.ojos[0].scale.y *= 0.2; },
     pintar(R, w, s) { const mira = suave(3.9, 4.3, s) * (1 - suave(5.0, 5.4, s)), a = s * 5.2; brazo(R.bI, 0.09, 0.26, 0.24, w, [0.7, -0.7, -0.3]); brazo(R.bD, -0.05 + Math.sin(a) * 0.035 * (1 - mira) - mira * 0.09, 0.37 + Math.cos(a * 0.5) * 0.03 + mira * 0.05, 0.29, w, [0.9, -0.5, -0.1]); mano(R.bD, 0.35 + Math.sin(a + 0.6) * 0.18 * (1 - mira), 0, 0, w); R.cabeza.rotation.x += 0.27 * w * (1 - mira * 1.2); R.torso.rotation.x += 0.05 * w; },
+    trazar(R, w, s) { const a = s * 2.4, x = Math.sin(a) * 0.1, y = Math.sin(a * 2) * 0.055; brazo(R.bD, -0.06 + x, 0.47 + y, 0.36, w, [0.9, -0.5, -0.1]); mano(R.bD, -0.15 + y * 2, 0, x * 1.5, w); R.torso.rotation.y += x * 0.35 * w; R.cabeza.rotation.y += -x * 0.9 * w; R.cabeza.rotation.x += (0.03 - y * 0.6) * w; },   // dibuja un ocho en el aire
     mostrar(R, w, s) { brazo(R.bI, 0.31, 0.32, 0.27, w, [0.6, -0.8, -0.2]); mano(R.bI, 0.3, 0, 0.1, w); R.torso.rotation.y -= 0.1 * w; R.cabeza.rotation.z += 0.09 * w; R.cabeza.rotation.x -= 0.03 * Math.sin(s * 5) * w; },
     explicar(R, w, s) { const a = 0.5 + 0.5 * Math.sin(s * 2.6); brazo(R.bI, 0.25 + a * 0.08, 0.27 + a * 0.08, 0.27 - a * 0.03, w, [0.5, -0.85, -0.2]); mano(R.bI, -0.5, 0.7, 0.25 * a, w); R.torso.rotation.y += 0.08 * (a - 0.3) * w; R.cabeza.rotation.x += 0.07 * Math.max(0, Math.sin(s * 5.2)) * w; R.cabeza.rotation.z += 0.05 * w; },
     cintura(R, w) { brazo(R.bI, 0.185, 0.1, 0.07, w, [1, 0.05, -0.55]); mano(R.bI, 0, 0, 0.6, w); R.torso.rotation.x -= 0.03 * w; },
@@ -81,7 +82,13 @@ export function crearMovimiento(THREE) {
     R.cabeza.rotation.set(-(0.16 + Q.inclina) * 0.8, limitar(Q.mira || 0, -0.8, 0.8), 0); let ojo = 1; if (t > M.parpadeo) { const k = (t - M.parpadeo) / 0.17; ojo = k < 1 ? Math.max(0.1, Math.abs(k * 2 - 1)) : 1; if (k >= 1) M.parpadeo = t + entre(1.8, 5.5); } for (const e of R.ojos) e.scale.y = ojo;
   }
   // vel es la velocidad en el mundo. Opcionales en R: aire (altura del salto), mirar (punto del mundo que le llama la atención), estilo, firme (no cambia de pie), pose
+  // R.vestir: un cuerpo hecho aparte (humano.js) que sigue a este esqueleto. Se le dice qué parte manda el esqueleto en cada cuadro
   function animar(R, t, dt, vel) {
+    PIDE.todo = PIDE.pies = PIDE.gesto = 0; moverEsqueleto(R, t, dt, vel); if (!R.vestir) return;
+    if (R.montado || R.pose) PIDE.todo = 1; R.vestir(t, dt, vel / Math.max(0.05, R.raiz.scale.x), PIDE);
+  }
+  const PIDE = { todo: 0, pies: 0, gesto: 0 };
+  function moverEsqueleto(R, t, dt, vel) {
     if (R.montado) { montar(R, t); return; }
     dt = limitar(dt || 0, 0.001, 0.05); const M = estado(R, t), S = R.estilo || {}, escala = Math.max(0.05, R.raiz.scale.x), pasoCadera = S.cadera || 1;
     /* qué está haciendo: quieto, caminando, corriendo, girando o en el aire */
@@ -90,7 +97,7 @@ export function crearMovimiento(THREE) {
     const enSitio = M.v < 0.2 && Math.abs(giro) > 0.5 ? Math.min(0.6, Math.abs(giro) * 0.24) : 0, ritmo = Math.max(M.v, enSitio);   // para girar parado da pasitos
     M.m += ((ritmo > 0.14 ? 1 : 0) - M.m) * (1 - Math.exp(-dt * 9)); const m = R.andar = M.m, quieto = 1 - m, corre = suave(1.9, 3.1, M.v), sprint = suave(4.8, 6.6, M.v);
     const largo = (ritmo < 1.8 ? 1.06 * Math.pow(Math.max(ritmo, 0.2) / 1.3, 0.6) : 1.29 * Math.pow(ritmo / 1.8, 0.72)) * (S.paso || 1), dura = mezcla(0.62, 0.31 - 0.04 * sprint, corre), avance = largo * limitar(M.v / Math.max(ritmo, 0.01), 0, 1);
-    const altoAire = (R.aire || 0) / escala, aire = suave(0.01, 0.16, altoAire); if (M.aire > 0.02 && altoAire <= 0.001) M.amortigua.v += 1.1; M.aire = altoAire; const cede = resorte(M.amortigua, 0, 13, dt);
+    const altoAire = (R.aire || 0) / escala, aire = suave(0.01, 0.16, altoAire); PIDE.todo = aire; PIDE.pies = enSitio > 0 ? 1 : 0; if (M.aire > 0.02 && altoAire <= 0.001) M.amortigua.v += 1.1; M.aire = altoAire; const cede = resorte(M.amortigua, 0, 13, dt);
     M.p = (M.p + dt * ritmo / largo * (1 - aire * 0.85)) % 1; R.fase = M.p * TAU; const f = M.p * TAU, c = Math.cos(f), medio = Math.cos(f - Math.PI * dura);   // medio: 1 cuando todo el peso va en el pie izquierdo
     M.cansancio += ((corre > 0.5 ? 1 : 0) - M.cansancio) * (1 - Math.exp(-dt * (corre > 0.5 ? 0.25 : 0.12)));
 
@@ -140,7 +147,7 @@ export function crearMovimiento(THREE) {
     if (ws > 0) { M.gesto = null; M.gestoDesde = t + entre(2.5, 5); const a = Math.sin(t * 9.5), b = S.baston ? R.bI : R.bD; brazo(b, b.lado * (0.31 + a * 0.045), 0.71, 0.15, ws, [0.9, -0.5, -0.05]); mano(b, 0, 0, a * 0.35, ws); R.cabeza.rotation.z -= 0.1 * ws; T.rotation.z += 0.05 * ws; }
     else if (S.baston) return;
     else if (!M.gesto && quieto > 0.95 && t > M.gestoDesde) { const L = GESTOS[R.guia] || (S.sombrero ? GESTOS.sombrero : GESTOS.gente), n = L[Math.floor(Math.random() * L.length)]; M.gesto = { n, ini: t, fuera: 1 }; }
-    if (M.gesto) { const G = M.gesto, s = t - G.ini, D = DURACION[G.n]; if (quieto < 0.95 || aire > 0) G.fuera = Math.max(0, G.fuera - dt * 5); const w = suave(0, 0.6, s) * (1 - suave(D - 0.65, D, s)) * G.fuera; HACER[G.n](R, w, s); if (s > D || G.fuera <= 0) { M.gesto = null; M.gestoDesde = t + entre(3, 8); } }
+    if (M.gesto) { const G = M.gesto, s = t - G.ini, D = DURACION[G.n]; if (quieto < 0.95 || aire > 0) G.fuera = Math.max(0, G.fuera - dt * 5); const w = suave(0, 0.6, s) * (1 - suave(D - 0.65, D, s)) * G.fuera; HACER[G.n](R, w, s); PIDE.gesto = w; if (s > D || G.fuera <= 0) { M.gesto = null; M.gestoDesde = t + entre(3, 8); } }
   }
   return { animar, GESTOS };
 }

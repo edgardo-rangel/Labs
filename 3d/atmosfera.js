@@ -17,6 +17,8 @@ export const HORAS = {
     rayos: { densidad: 0.003, alto: 3, color: "#FFFFFF", tope: 0.06 }, grado: { sombra: [0.98, 1.0, 1.03], luz: [1.01, 1.01, 1.0], contraste: 1.08, saturacion: 1.08, vineta: 0.08 } },
   atardecer: { arriba: "#3A6BB0", abajo: "#F8BC80", sol: "#FFB878", fuerzaSol: 3.5, cieloLuz: "#C3D2EA", sueloLuz: "#8F7A4E", fuerzaCielo: 0.8, dirSol: [0.62, 0.4, -0.62], exposicion: 1.04, brilloCielo: 0.86, niebla: [130, 600],
     rayos: { densidad: 0.0085, alto: 4.2, color: "#FFC890", tope: 0.2 }, grado: { sombra: [0.96, 1.0, 1.04], luz: [1.04, 1.01, 0.95], contraste: 1.12, saturacion: 1.08, vineta: 0.14 } },
+  anochecer: { arriba: "#28407E", abajo: "#EFA27E", sol: "#FFA684", fuerzaSol: 1.9, cieloLuz: "#A9B9EC", sueloLuz: "#7A6A70", fuerzaCielo: 0.95, dirSol: [0.58, 0.3, -0.66], exposicion: 1.2, brilloCielo: 0.72, niebla: [110, 560],
+    rayos: { densidad: 0.007, alto: 3.4, color: "#FFB79A", tope: 0.14 }, grado: { sombra: [0.95, 0.99, 1.1], luz: [1.04, 1.0, 0.97], contraste: 1.06, saturacion: 1.08, vineta: 0.16 } },
   noche: { arriba: "#0B2148", abajo: "#2A4372", sol: "#A9BCFF", fuerzaSol: 1.0, cieloLuz: "#8FA6DA", sueloLuz: "#3A4560", fuerzaCielo: 0.4, dirSol: [0.4, 0.75, 0.4], exposicion: 1.3, brilloCielo: 0.4, niebla: [150, 560],
     rayos: { densidad: 0.004, alto: 5, color: "#9FB4F0", tope: 0.08 }, grado: { sombra: [0.94, 0.99, 1.1], luz: [1.02, 1.0, 0.98], contraste: 1.05, saturacion: 1.05, vineta: 0.18 } }
 };

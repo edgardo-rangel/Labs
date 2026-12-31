@@ -6,7 +6,28 @@ import { crearCabeza } from "./cabezas.js";
 const talleres = new Map();   // un solo juego de telas y materiales por página
 export const esGuia = quien => ["mati", "yine", "arte"].includes(quien);
 
+// El guía de cuerpo entero (humano.js). El objeto que devuelve tiene los mismos huesos de siempre, así que el mapa y las estaciones lo manejan igual;
+// el cuerpo llega un momento después. Si tarda, mientras tanto se ve el guía anterior; si no llega, se queda ese.
+const ESPERA_CUERPO_MS = 2500, RED_LENTA_MBPS = 3;
 export function crearGuia(THREE, quien, { unir, ligera = false } = {}) {
+  ligera = ligera || matchMedia("(pointer: coarse)").matches;   // en un celular o una tableta, siempre el cuerpo liviano
+  const red = navigator.connection; if (red && (red.saveData || /2g|3g/.test(red.effectiveType || "") || red.downlink < RED_LENTA_MBPS)) ligera = true;   // con internet lento también
+  const grupo = () => new THREE.Group(), raiz = grupo(), cuerpo = grupo(), hueso = (padre, x, y, z) => { const o = grupo(); o.position.set(x, y, z); padre.add(o); return o; }; raiz.add(cuerpo);
+  const cadera = hueso(cuerpo, 0, 0.8, 0), torso = hueso(cadera, 0, 0.06, 0), cabeza = hueso(torso, 0, 0.65, 0), R = { raiz, cuerpo, cadera, torso, cabeza, ojos: [{ scale: { y: 1 } }, { scale: { y: 1 } }], fase: 0, andar: 0, saludoHasta: 0, desfase: quien.length, guia: quien };
+  for (const [l, s] of [["I", 1], ["D", -1]]) { const hombro = hueso(torso, s * 0.18, 0.44, 0), codo = hueso(hombro, 0, -0.22, 0), mano = hueso(codo, 0, -0.2, 0), muslo = hueso(cadera, s * 0.085, -0.02, 0), rodilla = hueso(muslo, 0, -0.36, 0), tobillo = hueso(rodilla, 0, -0.34, 0), punta = hueso(tobillo, 0, -0.06, 0.1); R["b" + l] = { hombro, codo, mano, lado: s }; R["p" + l] = { muslo, rodilla, tobillo, punta }; }
+  const PROPIAS = ["cuerpo", "cadera", "torso", "cabeza", "ojos", "bI", "bD", "pI", "pD", "plomada"], nuevas = Object.fromEntries(PROPIAS.map(k => [k, R[k]])); let suplente = null;
+  const ponerAnterior = () => { if (suplente) return; suplente = crearGuiaAnterior(THREE, quien, { unir, ligera }); cuerpo.removeFromParent(); raiz.add(suplente.cuerpo); for (const k of PROPIAS) R[k] = suplente[k]; delete R.mov; };
+  const quitarAnterior = () => { if (!suplente) return; suplente.cuerpo.removeFromParent(); suplente.cuerpo.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); raiz.add(cuerpo); Object.assign(R, nuevas); suplente = null; };
+  const reloj = setTimeout(ponerAnterior, ESPERA_CUERPO_MS);
+  R.listo = import("./humano.js").then(async H => {
+    const info = await H.pedirCuerpo(quien, ligera); clearTimeout(reloj); quitarAnterior(); const m = H.medidas(info); cadera.position.y = m.cadera; torso.position.y = m.torso - m.cadera; cabeza.position.y = m.cabeza - m.torso;
+    for (const [b, p, s] of [[R.bI, R.pI, 1], [R.bD, R.pD, -1]]) { b.hombro.position.set(s * m.hombro, 0.44, 0); b.codo.position.y = -m.brazo; b.mano.position.y = -m.antebrazo; p.muslo.position.x = s * m.muslo; p.rodilla.position.y = -m.pierna; p.tobillo.position.y = -m.canilla; }
+    delete R.mov; const h = H.crearHumano(info, R, { unir, ligera }); h.vestir(0, 0.016, 0, { todo: 0, pies: 0, gesto: 0 }); cuerpo.add(h.raiz); R.humano = h; R.vestir = h.vestir; return R;
+  }).catch(error => { clearTimeout(reloj); console.warn("LIVIMA: se usa el guía anterior", error); R.vestir = null; ponerAnterior(); return R; });
+  return R;
+}
+
+function crearGuiaAnterior(THREE, quien, { unir, ligera = false } = {}) {
   const clave = ligera ? "ligera" : "completa"; if (!talleres.has(clave)) talleres.set(clave, crearGente(THREE, { unir, vueltiao: null, detalle: ligera ? 0.6 : 1 }));
   const G = talleres.get(clave), cabeza = crearCabeza(THREE, quien, { ligera }), V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;
   const oscuro = (c, f = 0.72) => "#" + new THREE.Color(c).multiplyScalar(f).getHexString();

@@ -75,13 +75,13 @@ function figura(R) {
 
 /* ---------- el tránsito: una sola ruta cerrada. Cada quien guarda distancia, cede el paso y frena si hay alguien en la vía ---------- */
 const FLOTA = [["carro", { tipo: "corto", color: "#F2C230", taxi: true }], ["moto", "#C9302C"], ["carro", { tipo: "sedan", color: "#E9EBEC" }], ["moto", "#1F4F9E"], ["moto", "#1E1F22"], ["carro", { tipo: "campero", color: "#7E1F26" }], ["moto", "#2F8A4A"], ["carro", { tipo: "sedan", color: "#2B4C7E" }], ["carro", { tipo: "corto", color: "#F2C230", taxi: true }], ["moto", "#D9701A"], ["carro", { tipo: "campero", color: "#3B4045" }], ["moto", "#C9302C"], ["carro", { tipo: "corto", color: "#1F8A8A" }]];
-const ESCALA_CARRO = 1.8, ESCALA_MOTO = 2.2, FRENO = 14, ARRANQUE = 5, SEPARACION = 3.2, MIRA_ADELANTE = 9;
+const ESCALA_CARRO = 2.45, ESCALA_MOTO = 2.45, FRENO = 16, ARRANQUE = 6, SEPARACION = 4.4, MIRA_ADELANTE = 12;   // carros y motos, a la misma escala de la gente
 export function crearTransito({ escena, ruta, via, cede, personas, peatones }) {   // cede: { desde, hasta, cruce: [x, z] }, tramo de la ruta (0 a 1) que espera a que pase el otro carril
   const m = materiales(), curva = new THREE.CatmullRomCurve3(ruta.map(p => V(p[0], 0, p[1])), true, "centripetal"); curva.arcLengthDivisions = 900; const largo = curva.getLength(), N = 900, tabla = curva.getSpacedPoints(N);
   const en = (s, r) => { const u = ((s % largo) + largo) % largo / largo * N, i = Math.floor(u); return r.lerpVectors(tabla[i], tabla[(i + 1) % (N + 1)], u - i); };
   const grupo = new THREE.Group(); grupo.userData.suelto = true; escena.add(grupo);
   const gente = personas.map(figura), autos = FLOTA.map(([clase, d], k) => { const g = clase === "carro" ? carro(d) : moto(d), esCarro = clase === "carro"; g.scale.setScalar(esCarro ? ESCALA_CARRO : ESCALA_MOTO); if (!esCarro && gente.length) g.add(gente[k % gente.length].clone()); g.userData.suelto = true; g.traverse(o => { o.userData.suelto = true; }); grupo.add(g);
-    return { g, esCarro, s: largo * k / FLOTA.length, v: 0, tope: esCarro ? 11 + k % 3 : 13 + k % 3, medio: esCarro ? 3.9 : 2.1, ruedas: g.userData.ruedas, giro: 0, x: 0, z: 0, y: 0, rumbo: 0 }; });
+    return { g, esCarro, s: largo * k / FLOTA.length, v: 0, tope: esCarro ? 13 + k % 3 : 15 + k % 3, medio: esCarro ? 5.3 : 2.4, ruedas: g.userData.ruedas, giro: 0, x: 0, z: 0, y: 0, rumbo: 0 }; });
   const hacerRuedas = (r, w, n, cuantas) => rueda(r, w, n).map((geo, k) => { const q = new THREE.InstancedMesh(geo, k ? m.cromo : m.caucho, cuantas); q.castShadow = !k; q.frustumCulled = false; q.userData.suelto = true; grupo.add(q); return q; });
   const deCarro = hacerRuedas(0.31, 0.2, 7, autos.filter(a => a.esCarro).length * 4), deMoto = hacerRuedas(R_MOTO, 0.11, 9, autos.filter(a => !a.esCarro).length * 2);
   const p = V(), a = V(), b = V(), o = new THREE.Object3D(), mr = new THREE.Matrix4(), cruce = cede ? V(cede.cruce[0], 0, cede.cruce[1]) : null; let visibles = autos.length;
@@ -94,17 +94,17 @@ export function crearTransito({ escena, ruta, via, cede, personas, peatones }) {
       L.forEach((c, i) => {
         const otro = L[(i + 1) % L.length]; let libre = L.length > 1 ? ((otro.s - c.s) % largo + largo) % largo - c.medio - otro.medio - SEPARACION : 99;
         // alguien en la vía: se detiene antes de llegar
-        for (let d = c.medio; d < c.medio + MIRA_ADELANTE; d += 1.5) { en(c.s + d, p); const y = via(p.x, p.z); if (gentes.some(q => Math.hypot(q.x - p.x, q.z - p.z) < (c.esCarro ? 2.6 : 1.9) && Math.abs(q.y - y) < 3)) { libre = Math.min(libre, d - c.medio - 1.2); break; } }
+        for (let d = c.medio; d < c.medio + MIRA_ADELANTE; d += 1.5) { en(c.s + d, p); const y = via(p.x, p.z); if (gentes.some(q => Math.hypot(q.x - p.x, q.z - p.z) < (c.esCarro ? 3.4 : 2.1) && Math.abs(q.y - y) < 3)) { libre = Math.min(libre, d - c.medio - 1.2); break; } }
         if (cruce) { const u = c.s / largo; if (u > cede.desde && u < cede.hasta && L.some(q => q !== c && q.g.visible && (q.s / largo > cede.hasta + 0.02 || q.s / largo < cede.desde - 0.1) && Math.hypot(q.x - cruce.x, q.z - cruce.z) < 13)) libre = Math.min(libre, (cede.hasta - u) * largo - 1); }
         const meta = Math.max(0, Math.min(c.tope, libre * 1.3)); c.v += Math.max(-FRENO * dt, Math.min(ARRANQUE * dt, meta - c.v)); if (libre <= 0.05) c.v = 0; const paso = c.v * dt; c.s = (c.s + paso) % largo; c.giro += paso / (c.esCarro ? 0.31 * ESCALA_CARRO : R_MOTO * ESCALA_MOTO);
-        const e = c.esCarro ? 2.2 : 1.4; en(c.s + e, a); en(c.s - e, b); a.y = via(a.x, a.z); b.y = via(b.x, b.z); const rumbo = Math.atan2(a.x - b.x, a.z - b.z), dr = Math.atan2(Math.sin(rumbo - c.rumbo), Math.cos(rumbo - c.rumbo)); c.rumbo = rumbo;
+        const e = c.esCarro ? 3.2 : 1.55; en(c.s + e, a); en(c.s - e, b); a.y = via(a.x, a.z); b.y = via(b.x, b.z); const rumbo = Math.atan2(a.x - b.x, a.z - b.z), dr = Math.atan2(Math.sin(rumbo - c.rumbo), Math.cos(rumbo - c.rumbo)); c.rumbo = rumbo;
         c.x = (a.x + b.x) / 2; c.z = (a.z + b.z) / 2; c.y = (a.y + b.y) / 2; c.g.position.set(c.x, c.y, c.z); c.g.rotation.set(-Math.atan2(a.y - b.y, Math.hypot(a.x - b.x, a.z - b.z)), rumbo, c.esCarro ? 0 : Math.max(-0.35, Math.min(0.35, -dr / Math.max(dt, 0.01) * 0.25)), "YXZ"); c.g.updateMatrix();
         for (const q of c.ruedas) { o.position.set(...q); o.rotation.set(c.giro, 0, 0); o.updateMatrix(); mr.multiplyMatrices(c.g.matrix, o.matrix); if (c.esCarro) { deCarro.forEach(x => x.setMatrixAt(ic, mr)); ic++; } else { deMoto.forEach(x => x.setMatrixAt(im, mr)); im++; } }
       });
       deCarro.forEach(q => { q.count = ic; q.instanceMatrix.needsUpdate = true; }); deMoto.forEach(q => { q.count = im; q.instanceMatrix.needsUpdate = true; });
     },
     // el que camina no atraviesa un carro: solo frena cuando va hacia él
-    choca(x0, z0, x, z, y) { for (const c of autos) { if (!c.g.visible || Math.abs(c.y - y) > 3.2) continue; const fx = Math.sin(c.rumbo), fz = Math.cos(c.rumbo); for (const d of c.esCarro ? [-2.5, 0, 2.5] : [0]) { const cx = c.x + fx * d, cz = c.z + fz * d, r = c.esCarro ? 2.3 : 1.7, n = Math.hypot(x - cx, z - cz); if (n < r && n < Math.hypot(x0 - cx, z0 - cz)) return true; } } return false; }
+    choca(x0, z0, x, z, y) { for (const c of autos) { if (!c.g.visible || Math.abs(c.y - y) > 3.2) continue; const fx = Math.sin(c.rumbo), fz = Math.cos(c.rumbo); for (const d of c.esCarro ? [-3.5, 0, 3.5] : [0]) { const cx = c.x + fx * d, cz = c.z + fz * d, r = c.esCarro ? 2.9 : 1.9, n = Math.hypot(x - cx, z - cz); if (n < r && n < Math.hypot(x0 - cx, z0 - cz)) return true; } } return false; }
   };
 }
 

@@ -81,7 +81,7 @@ export function crearCabeza(THREE, quien = "mati", { ligera = false } = {}) {
     const perf = [[0.043, -0.2], [0.038, -0.18], [0.035, -0.155], [0.035, -0.125], [0.038, -0.09], [0.042, -0.06], [0.044, -0.03]].map(p => new THREE.Vector2(...p));
     const g = new THREE.LatheGeometry(new THREE.SplineCurve(perf).getPoints(16), 28), p = g.attributes.position, col = [], c = new THREE.Color();
     for (let i = 0; i < p.count; i++) { c.copy(cPiel).lerp(cSombra, 0.25 + 0.45 * suave(-0.165, -0.105, p.getY(i))); col.push(c.r, c.g, c.b); }
-    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); const cu = poner(g, matPiel); cu.position.z = -0.012; cu.scale.set(R.cuello, 1, R.cuello);
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); const cu = poner(g, matPiel); cu.position.z = -0.012; cu.scale.set(R.cuello, 1, R.cuello); cu.name = "cuello";
   }
 
   /* orejas: un disco ovalado con borde, pliegue y hueco */
