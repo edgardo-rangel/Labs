@@ -579,7 +579,7 @@ function iniciar(){
   const camera=new THREE.PerspectiveCamera(45,1,0.5,2600);
   const vistaGeneral=()=> camera.aspect<0.9
     ? {pos:new THREE.Vector3(178,150,34), tgt:new THREE.Vector3(8,0,22)}
-    : {pos:new THREE.Vector3(20,118,158), tgt:new THREE.Vector3(19,0,2)};
+    : {pos:new THREE.Vector3(20,150,152), tgt:new THREE.Vector3(19,0,8)};
   const VISTA_INICIAL=vistaGeneral();
   camera.position.copy(VISTA_INICIAL.pos);
   const controls=new OrbitControls(camera,cv);
@@ -598,7 +598,15 @@ function iniciar(){
   const rioZ=x=>14*Math.sin(x/26)+6*Math.sin(x/11+1.3)-10;
   // el cauce mide 34 unidades: la orilla de la ronda no se movió, creció hacia la de enfrente. rioZ marca el borde hondo de este lado
   const ANCHO_CAUCE=20, rioLejos=(x,z)=>{ const d=z-rioZ(x); return d>=0?d:Math.max(0,-d-ANCHO_CAUCE); }, rioCentro=x=>rioZ(x)-ANCHO_CAUCE/2, orillaZ=(x,dz)=>rioZ(x)+(dz<0?dz-ANCHO_CAUCE:dz);
-  const avenidaZ=x=>{ let s=0; for(let k=-34;k<=34;k+=4) s+=rioZ(x+k); return s/18+62; };
+  const avenidaZ=x=>{ let s=0; for(let k=-34;k<=34;k+=4) s+=rioZ(x+k); return s/18+68; };   // el eje de la calzada; el andén del lado del río queda a 12,4 de aquí
+  /* la calzada y sus andenes van a nivel de lado a lado, como una vía de verdad; el terreno se acomoda a los lados.
+     El eje se guarda en una tabla porque la altura del suelo se consulta miles de veces */
+  const EJE_AVENIDA={desde:-150,largo:300}, ejeAvenida=Array.from({length:EJE_AVENIDA.largo+2},(_,k)=>avenidaZ(EJE_AVENIDA.desde+k));
+  function nivelarAvenida(x,z,h){
+    const u=x-EJE_AVENIDA.desde; if(u<0||u>=EJE_AVENIDA.largo||z<25||z>105) return h;
+    const k=Math.floor(u), eje=ejeAvenida[k]+(ejeAvenida[k+1]-ejeAvenida[k])*(u-k), d=Math.abs(z-eje); if(d>24) return h;
+    const w=(1-suave(13.5,24,d))*(1-suave(128,146,Math.abs(x))); return h*(1-w)+alturaBase(x,eje)*w;
+  }
   const suave=(a,b,v)=>{ const t=Math.min(1,Math.max(0,(v-a)/(b-a))); return t*t*(3-2*t); };
   function alturaBase(x,z){
     const d=rioLejos(x,z);
@@ -610,8 +618,8 @@ function iniciar(){
   // ocho lugares fijos en la orilla: 6° usa siete paradas y la ExpoLIVIMA; 8° y 10°, seis paradas y la ExpoLIVIMA
   const SLOTS=[-78,-52,-26,0,26,52,78,104].map(x=>{ const z=rioZ(x)+19; return {x,z,h:Math.max(0.5,alturaBase(x,z))}; });
   // lugares reales de la ronda, entre las paradas
-  const PUENTE={x:-98,zc:rioCentro(-98),torre:30,lateral:21,medio:4.3,y:0}; Object.assign(PUENTE,{z0:PUENTE.zc-51,z1:PUENTE.zc+51}); PUENTE.fines=[PUENTE.z0-21,avenidaZ(PUENTE.x)-3.4];
-  const ESCALERA=11; PUENTE.pasarela={centro:6.85,medio:1.3,fines:[PUENTE.z0-ESCALERA,PUENTE.z1+ESCALERA]};   // los pasos peatonales, por fuera de los cables
+  const PUENTE={x:-99.2,zc:rioCentro(-99.2),torre:30,lateral:21,medio:6.2,y:0}; Object.assign(PUENTE,{z0:PUENTE.zc-51,z1:PUENTE.zc+51}); PUENTE.fines=[PUENTE.z0-21,avenidaZ(PUENTE.x)-7.6];
+  const ESCALERA=11; PUENTE.pasarela={centro:PUENTE.medio+3.2,medio:1.6,fines:[PUENTE.z0-ESCALERA,PUENTE.z1+ESCALERA]};   // los pasos peatonales, por fuera de los cables
   const BICIS={x:-14,z:rioZ(-14)+49.5}, SENDERO_LEJOS=-14.5;   // el parqueadero de bicicletas y el sendero de la otra orilla
   const PLANCHONES=[{x:-39,color:"#1F6B8A",techo:"#C9302C"},{x:13,color:"#F4C542",techo:"#1F6B8A",numero:34},{x:65,color:"#2F6E1C",techo:"#D9701A"}];
   const PLAZA={x:13, z:rioZ(13)+42, r:9}; PLAZA.h=Math.max(0.5,alturaBase(PLAZA.x,PLAZA.z));
@@ -622,16 +630,17 @@ function iniciar(){
   function altura(x,z){
     let h=alturaBase(x,z);
     for(const p of SLOTS){ const d=Math.hypot(x-p.x,z-p.z); if(d<12){ const w=1-suave(7,12,d); h=h*(1-w)+p.h*w; } }
+    if(RONDA) h=nivelarAvenida(x,z,h);
     const dq=Math.hypot(x-PAS.x,z-PAS.z); if(dq<PAS.r+5){ const w=1-suave(PAS.r,PAS.r+5,dq); h=h*(1-w)+PAS.h*w; }
     const dp=Math.hypot(x-PLAZA.x,z-PLAZA.z); if(dp<PLAZA.r+5){ const w=1-suave(PLAZA.r,PLAZA.r+5,dp); h=h*(1-w)+PLAZA.h*w; }
     return h;
   }
 
-  const GLORIETA_LEJOS={x:PUENTE.x,z:PUENTE.fines[0]-16}, GLORIETA_ESTE={x:113,z:avenidaZ(113)};
+  const GLORIETA_LEJOS={x:PUENTE.x,z:PUENTE.fines[0]-20}, GLORIETA_ESTE={x:108,z:avenidaZ(108)};
   // la calzada del puente: pasa por encima del malecón y baja con rampas hasta la avenida y hasta la otra orilla
   const PASO_LIBRE=5.5; PUENTE.y=Math.max(...[24,27,30,33].map(z=>altura(PUENTE.x,z)))+PASO_LIBRE;
   const viaPuente=z=>{ const u=(z-PUENTE.zc)/51; if(Math.abs(u)<=1) return PUENTE.y+1.1*(1-u*u); const [a,b]=u<0?[PUENTE.z0,PUENTE.fines[0]]:[PUENTE.z1,PUENTE.fines[1]], t=Math.min(1,(z-a)/(b-a)), w=0.6*t+0.4*suave(0,1,t); return PUENTE.y+(altura(PUENTE.x,b)+0.1-PUENTE.y)*w; };
-  const altoPaso=z=>{ const cae=(z0,z1)=>{ const t=Math.min(1,Math.max(0,(z-z0)/(z1-z0))), h=Math.max(altura(PUENTE.x-6.85,z1),altura(PUENTE.x+6.85,z1))+0.12, a=viaPuente(z0)+0.2; return a+(h-a)*t; }, [a,b]=PUENTE.pasarela.fines; return z<PUENTE.z0?cae(PUENTE.z0,a):z>PUENTE.z1?cae(PUENTE.z1,b):viaPuente(z)+0.2; };
+  const altoPaso=(z,x)=>{ const lado=x<PUENTE.x?-1:1, cae=(z0,z1)=>{ const t=Math.min(1,Math.max(0,(z-z0)/(z1-z0))), h=altura(PUENTE.x+lado*PUENTE.pasarela.centro,z1)+0.12, a=viaPuente(z0)+0.2; return a+(h-a)*t; }, [a,b]=PUENTE.pasarela.fines; return z<PUENTE.z0?cae(PUENTE.z0,a):z>PUENTE.z1?cae(PUENTE.z1,b):viaPuente(z)+0.2; };
   PUENTE.pasarela.alto=altoPaso;
   const terrGeo=new THREE.PlaneGeometry(TAM,TAM,220,220); terrGeo.rotateX(-Math.PI/2);
   const pos=terrGeo.attributes.position, colores=[];
@@ -752,7 +761,7 @@ function iniciar(){
       if(d<9.6) continue;
       if(Math.abs(z0-(rioZ(x0)+(viva?31.3:28.5)))<(viva?5.8:3.2) && Math.abs(x0)<120) continue;
       if(viva && (enObra(x0,z0,0) || Math.hypot((x0-MUELLE.x)/4.3,(z0-rioZ(MUELLE.x)-14.6)/3.9)<1.05 || Math.abs(x0-MUELLE.x)<2.4 && Math.abs(z0-rioZ(MUELLE.x)-7)<4.4)) continue;
-      if(viva && z0>avenidaZ(x0)-7.4 && z0<avenidaZ(x0)+56) continue;
+      if(viva && z0>avenidaZ(x0)-12.6 && z0<avenidaZ(x0)+98) continue;
       if(viva && z0>rioZ(x0) && z0<rioZ(x0)+28 && [-65,-13,39,91].some(m=>Math.abs(m-x0)<2.1)) continue;                       // el camino queda limpio
       if(Math.hypot(x0-PLAZA.x,z0-PLAZA.z)<PLAZA.r+1 || Math.hypot(x0-PAS.x,z0-PAS.z)<PAS.r+(RONDA?2.9:1)) continue;
       let enParada=false; for(const p of SLOTS){ if(Math.hypot(x0-p.x,z0-p.z)<10.5){ enParada=true; break; } } if(enParada) continue;
@@ -901,8 +910,8 @@ function iniciar(){
   let nArb=0, intentos=0;
   // lo que ocupan el puente con sus rampas, la glorieta de la otra orilla, los embarcaderos y las bicicletas
   function enObra(x,z,margen){
-    if(Math.abs(x-PUENTE.x)<8.4+margen && z>PUENTE.fines[0]-16-margen && z<avenidaZ(PUENTE.x)) return z<PUENTE.fines[0] || z>PUENTE.z1-1 || z<PUENTE.z0+1 || margen>0;
-    if(Math.hypot(x-PUENTE.x,z-GLORIETA_LEJOS.z)<8.5+margen*2 || Math.hypot(x-GLORIETA_ESTE.x,z-GLORIETA_ESTE.z)<8+margen) return true;
+    if(Math.abs(x-PUENTE.x)<11.8+margen && z>PUENTE.fines[0]-20-margen && z<avenidaZ(PUENTE.x)) return z<PUENTE.fines[0] || z>PUENTE.z1-1 || z<PUENTE.z0+1 || margen>0;
+    if(Math.hypot(x-PUENTE.x,z-GLORIETA_LEJOS.z)<15+margen*2 || Math.hypot(x-GLORIETA_ESTE.x,z-GLORIETA_ESTE.z)<15+margen) return true;
     if(Math.abs(x-BICIS.x)<6.6+margen && Math.abs(z-BICIS.z)<3.1+margen) return true;
     if(z<rioZ(x) && Math.abs(rioLejos(x,z)+SENDERO_LEJOS)<2.2) return true;
     return PLANCHONES.some(p=>Math.abs(x-p.x)<2.8+margen && rioLejos(x,z)<(z>rioZ(x)?30:14));
@@ -910,7 +919,7 @@ function iniciar(){
   const alCamino=e=>!viva?9.5:e>1.3?13.8:13.4, caminoFijo=SLOTS.map(p=>new THREE.Vector3(p.x,0,p.z+(viva?12.7:9.5)));   // el malecón pasa por detrás de las bases, que en 8° y 10° son más grandes
   function lejosDeTodo(x,z){
     if(rioLejos(x,z)<(z<rioZ(x)?18.5:13) || enObra(x,z,4)) return false;
-    if(viva && z>avenidaZ(x)-8 && z<avenidaZ(x)+56) return false;
+    if(viva && z>avenidaZ(x)-13 && z<avenidaZ(x)+98) return false;
     for(const p of SLOTS){ if(Math.hypot(x-p.x,z-p.z)<15) return false; }
     for(const q of caminoFijo){ if(Math.hypot(x-q.x,z-q.z)<6) return false; }
     for(const p of SLOTS){ if(x>p.x-12 && x<p.x+18 && z>p.z && z<p.z+46) return false; }   // despejar la vista de la cámara hacia cada parada
@@ -933,7 +942,7 @@ function iniciar(){
     plantar("ceiba",-119,rioZ(-119)+41,1.0); plantar("campano",116,rioZ(116)+36,1.0);
     let t=0; while(puestos.length<165 && t<9000){ t++;
       const x=(viva.azar()-0.5)*(TAM-14), z=(viva.azar()-0.5)*(TAM-14); if(!lejosDeTodo(x,z)) continue;
-      const otra=z<rioZ(x); if(!otra && z>avenidaZ(x)-9-viva.azar()*3) continue;   // la ciudad queda en la misma margen de la ronda; enfrente todo es verde
+      const otra=z<rioZ(x); if(!otra && z>avenidaZ(x)-14-viva.azar()*3) continue;   // la ciudad queda en la misma margen de la ronda; enfrente todo es verde
       if(!otra && z>rioZ(x)+32 && viva.azar()<0.45) continue;
       const v=viva.azar(), e=otra?(v<0.2?"campano":v<0.72?"mango":v<0.9?"roble":"guayacan"):(v<0.3?"campano":v<0.45?"ceiba":v<0.8?"mango":v<0.93?"roble":"guayacan"), s=0.85+viva.azar()*0.35;
       if(!cabe(x,z,viva.especies[e].copaR*s) || [PLAZA,PAS].some(q=>Math.hypot(x-q.x,z-q.z)<q.r+viva.especies[e].copaR*s+3) || (Math.abs(x-PLAZA.x)<13 && z>PLAZA.z && z<PLAZA.z+26)) continue; plantar(e,x,z,s); }
@@ -942,9 +951,9 @@ function iniciar(){
     // miradores de madera sobre el agua, con su entrada de ladrillo
     MIRADORES.forEach(x=>{ const zr=rioZ(x), zm=zr+9.6, g=viva.mirador(); g.position.set(x,Math.max(0.75,altura(x,zr+12.4)+0.05),zm); scene.add(g); });
     // heliconias en eras junto al malecón y juncos en la orilla
-    const H=[], F=[], J=[]; for(let k=0;k<78;k++){ const x=-112+k*3+viva.azar()*2, lado=k%2?1:-1, z=rioZ(x)+31.7+lado*(lado>0?5.2:6.4)+viva.azar()*0.9; if(enObra(x,z,1.5) || Math.abs(x-PUENTE.x)<9) continue; if(lado<0 && SLOTS.some(p=>Math.hypot(x-p.x,z-p.z)<14)) continue; if(Math.hypot(x-PLAZA.x,z-PLAZA.z)<PLAZA.r+2||Math.hypot(x-PAS.x,z-PAS.z)<PAS.r+3||MIRADORES.some(m=>Math.abs(m-x)<2.6&&lado<0)||(k%7>3)) continue;
+    const H=[], F=[], J=[]; for(let k=0;k<78;k++){ const x=-112+k*3+viva.azar()*2, lado=k%2?1:-1, z=rioZ(x)+31.7+lado*(lado>0?5.2:6.4)+viva.azar()*0.9; if(enObra(x,z,1.5) || Math.abs(x-PUENTE.x)<12.6) continue; if(lado<0 && SLOTS.some(p=>Math.hypot(x-p.x,z-p.z)<14)) continue; if(Math.hypot(x-PLAZA.x,z-PLAZA.z)<PLAZA.r+2||Math.hypot(x-PAS.x,z-PAS.z)<PAS.r+3||MIRADORES.some(m=>Math.abs(m-x)<2.6&&lado<0)||(k%7>3)) continue;
       for(let j=0;j<4;j++){ const px=x+(viva.azar()-0.5)*2.4, pz=z+(viva.azar()-0.5)*1.1, y=altura(px,pz)-0.05; H.push({x:px,y,z:pz,s:0.75+viva.azar()*0.4}); if(j<2) F.push({x:px+0.2,y:y+0.35,z:pz,s:0.8+viva.azar()*0.25}); } }
-    for(let k=0;k<900 && J.length<330;k++){ const x=(viva.azar()-0.5)*(TAM-6), z=orillaZ(x,(viva.azar()<0.5?1:-1)*(7.4+viva.azar()*2.3)); if((z>rioZ(x)&&SLOTS.some(p=>Math.hypot(x-p.x,z-p.z)<14))||Math.abs(x-PUENTE.x)<9||Math.abs(x-MUELLE.x)<8||PLANCHONES.some(p=>Math.abs(x-p.x)<6)||(z>rioZ(x)&&MIRADORES.some(m=>Math.abs(m-x)<5))||Math.sin(x*0.35)+Math.sin(x*0.13+z)<-0.1) continue; J.push({x,y:altura(x,z)-0.15,z,s:0.7+viva.azar()*0.6}); }
+    for(let k=0;k<900 && J.length<330;k++){ const x=(viva.azar()-0.5)*(TAM-6), z=orillaZ(x,(viva.azar()<0.5?1:-1)*(7.4+viva.azar()*2.3)); if((z>rioZ(x)&&SLOTS.some(p=>Math.hypot(x-p.x,z-p.z)<14))||Math.abs(x-PUENTE.x)<12.6||Math.abs(x-MUELLE.x)<8||PLANCHONES.some(p=>Math.abs(x-p.x)<6)||(z>rioZ(x)&&MIRADORES.some(m=>Math.abs(m-x)<5))||Math.sin(x*0.35)+Math.sin(x*0.13+z)<-0.1) continue; J.push({x,y:altura(x,z)-0.15,z,s:0.7+viva.azar()*0.6}); }
     viva.sembrar(scene,"heliconia",H); viva.sembrar(scene,"florHeliconia",F); viva.sembrar(scene,"junco",J).hojas.castShadow=false;
   }
   while(!viva && nArb<NARB && intentos<6000){
@@ -986,7 +995,7 @@ function iniciar(){
   let flores=null, nFlores=0;
   {
     const o=new THREE.Object3D(), k=new THREE.Color();
-    const libreDeObras=x=>!(Math.abs(x-PUENTE.x)<9 || Math.abs(x-MUELLE.x)<9 || PLANCHONES.some(pl=>Math.abs(x-pl.x)<7));
+    const libreDeObras=x=>!(Math.abs(x-PUENTE.x)<12.6 || Math.abs(x-MUELLE.x)<9 || PLANCHONES.some(pl=>Math.abs(x-pl.x)<7));
     // piedras redondeadas por el río, en la orilla y sueltas en el potrero
     const piedraGeo=new THREE.SphereGeometry(1,12,9); { const p=piedraGeo.attributes.position, v=new THREE.Vector3();
       for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i); const n=1+0.2*Math.sin(v.x*3.1+1)*Math.cos(v.z*2.7)+0.11*Math.sin(v.y*5.3+v.x*4.1); p.setXYZ(i,v.x*n,v.y*n*0.6,v.z*n); } piedraGeo.computeVertexNormals(); }
@@ -1062,7 +1071,7 @@ function iniciar(){
     }
     const caminoGeo=new THREE.BufferGeometry(); caminoGeo.setAttribute("position",new THREE.Float32BufferAttribute(cv3,3)); caminoGeo.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2)); caminoGeo.setIndex(idx); caminoGeo.computeVertexNormals();
     const caminoM=new THREE.Mesh(caminoGeo,matCamino); caminoM.receiveShadow=true; if(!viva) capa.add(caminoM);
-    if(viva){ const F=[]; for(let i=1;i<24;i++){ const t=i/24, p=curva.getPointAt(t), tg=curva.getTangentAt(t), x=p.x-tg.z*3.5, z=p.z+tg.x*3.5; F.push([x,altura(x,z)-0.06,z]); } for(let x=-108;x<=112;x+=20){ const z=avenidaZ(x)-7.1; F.push([x,altura(x,z)-0.06,z]); } viva.faroles(capa,F,bombMat,altura); }
+    if(viva){ const F=[]; for(let i=1;i<24;i++){ const t=i/24, p=curva.getPointAt(t), tg=curva.getTangentAt(t), x=p.x-tg.z*3.5, z=p.z+tg.x*3.5; if(Math.abs(x-PUENTE.x)<12.6) continue; F.push([x,altura(x,z)-0.06,z]); } for(let x=-80;x<=90;x+=17){ const z=avenidaZ(x)-viva.AVENIDA.borde-0.7; if(Math.hypot(x-PLAZA.x,z-PLAZA.z)<PLAZA.r+3 || Math.hypot(x-PAS.x,z-PAS.z)<PAS.r+1.5) continue; F.push([x,altura(x,z)-0.06,z]); } viva.faroles(capa,F,bombMat,altura,2.2); }
     for(let i=1;i<(viva?0:24);i++){
       const t=i/24, p=curva.getPointAt(t), tg=curva.getTangentAt(t), x=p.x-tg.z*(viva?3.5:2.6), z=p.z+tg.x*(viva?3.5:2.6), y=altura(x,z);
       malla(new THREE.CylinderGeometry(0.06,0.1,2.7,8),M("#2f2a26",{metalness:0.5,roughness:0.5}),x,y+1.35,z,capa); malla(new THREE.CylinderGeometry(0.17,0.22,0.22,8),M("#2f2a26",{metalness:0.5,roughness:0.5}),x,y+0.11,z,capa);
@@ -1278,7 +1287,7 @@ function iniciar(){
     // dos caminantes van y vienen por el sendero
     // por el andén de la avenida van y vienen dos más
     if(gente) [8,9].forEach((k,j)=>{ const R=nuevo(k), PASO=j?2.1:3.3; let x=j?30:-60, sentido=j?-1:1, lado=sentido;
-      animados.push((t,dt)=>{ if(!R.raiz.visible) return; const v=llevarPaso(R,t,dt,PASO); lado+=(sentido-lado)*Math.min(1,dt*1.5); x+=sentido*dt*v; if(x>108) sentido=-1; if(x<-84) sentido=1; const z=avenidaZ(x)-5.2+lado*0.6, z2=avenidaZ(x+sentido)-5.2+lado*0.6;
+      animados.push((t,dt)=>{ if(!R.raiz.visible) return; const v=llevarPaso(R,t,dt,PASO); lado+=(sentido-lado)*Math.min(1,dt*1.5); x+=sentido*dt*v; if(x>90) sentido=-1; if(x<-82) sentido=1; const z=avenidaZ(x)-9.8+lado, z2=avenidaZ(x+sentido)-9.8+lado;
         R.raiz.position.set(x,altura(x,z)+0.18,z); orientar(R,t,dt,Math.atan2(sentido,z2-z)); animarPersonaje(R,t,dt,v); }); });
     (gente?[3,5,6,7]:[3,5]).forEach((k,j)=>{ const R=nuevo(k), PASO=gente?[10.5,2.9,3.2,2.7][j]:3.1; let u=gente?[0.2,0.72,0.46,0.58][j]:j?0.72:0.2, sentido=j%2?-1:1, lado=sentido;
       animados.push((t,dt)=>{ if(!curvaCamino || !R.raiz.visible) return;
@@ -1393,14 +1402,17 @@ function iniciar(){
   if(viva && gente){
     const g=new THREE.Group(); scene.add(g); g.userData.aPie=true; const recta=(a,b)=>new THREE.CatmullRomCurve3([0,0.33,0.66,1].map(u=>new THREE.Vector3(a[0]+(b[0]-a[0])*u,0,a[1]+(b[1]-a[1])*u)));
     const X=PUENTE.x, zA=avenidaZ(X), [zF]=PUENTE.fines, C=GLORIETA_LEJOS, E=GLORIETA_ESTE;
-    const disco=(c,alza)=>{ const geo=new THREE.RingGeometry(2.1,7.6,48,6); geo.rotateX(-Math.PI/2); geo.translate(c.x,0,c.z); const p=geo.attributes.position; for(let i=0;i<p.count;i++) p.setY(i,altura(p.getX(i),p.getZ(i))+alza); geo.computeVertexNormals(); const m=viva.matAsfalto.clone(); m.map=null; m.color.set("#55565a"); malla(geo,m,0,0,0,g).castShadow=false; malla(new THREE.CylinderGeometry(2.1,2.3,0.6,28),viva.matSardinel,c.x,altura(c.x,c.z)+0.15,c.z,g); };
-    disco(C,0.12); disco(E,0.24); g.add(viva.malecon(recta([X,zF+0.4],[X,C.z+6.6]),altura,{medio:4,muestras:14,alza:0.1,material:viva.matAsfalto,paso:8,bordes:false}),viva.malecon(recta([X,PUENTE.fines[1]-1.5],[X,zA-1]),altura,{medio:4.2,muestras:12,alza:0.24,material:viva.matAsfalto,paso:8.4,bordes:false}));
-    viva.sembrar(g,"heliconia",[C,E].flatMap(c=>[0,1,2,3,4].map(k=>({x:c.x+Math.cos(k*1.256)*0.9,y:altura(c.x,c.z)+0.4,z:c.z+Math.sin(k*1.256)*0.9,s:0.9}))));
+    const disco=(c,alza)=>{ const geo=new THREE.RingGeometry(4.4,14,56,8); geo.rotateX(-Math.PI/2); geo.translate(c.x,0,c.z); const p=geo.attributes.position; for(let i=0;i<p.count;i++) p.setY(i,altura(p.getX(i),p.getZ(i))+alza); geo.computeVertexNormals(); const m=viva.matAsfalto.clone(); m.map=null; m.color.set("#55565a"); malla(geo,m,0,0,0,g).castShadow=false; malla(new THREE.CylinderGeometry(4.4,4.7,0.6,36),viva.matSardinel,c.x,altura(c.x,c.z)+0.15,c.z,g); };
+    // el andén que rodea cada glorieta, abierto por donde entra la vía
+    const rodear=(c,entrada)=>{ const ABERTURA=0.6, geo=new THREE.RingGeometry(14,18,56,3,entrada+ABERTURA,Math.PI*2-ABERTURA*2); geo.rotateX(-Math.PI/2); geo.translate(c.x,0,c.z); const p=geo.attributes.position, u=geo.attributes.uv; for(let i=0;i<p.count;i++){ const x=p.getX(i), z=p.getZ(i); p.setY(i,altura(x,z)+0.27); u.setXY(i,x/4.2,z/4.2); } geo.computeVertexNormals(); malla(geo,viva.matLadrillo,0,0,0,g).castShadow=false;
+      const borde=[]; for(let k=0;k<=56;k++){ const a=entrada+ABERTURA+(Math.PI*2-ABERTURA*2)*k/56, x=c.x+Math.cos(a)*14, z=c.z-Math.sin(a)*14; borde.push(new THREE.Vector3(x,altura(x,z)+0.2,z)); } malla(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(borde),112,0.2,6),viva.matSardinel,0,0,0,g).castShadow=false; };
+    disco(C,0.12); disco(E,0.24); rodear(C,-Math.PI/2); rodear(E,Math.PI); g.add(viva.malecon(recta([X,zF+0.4],[X,C.z+12]),altura,{medio:5.9,muestras:14,alza:0.1,material:viva.matAsfalto,paso:8,bordes:false}),viva.malecon(recta([X,PUENTE.fines[1]-1.5],[X,zA-2]),altura,{medio:6.1,muestras:12,alza:0.24,material:viva.matAsfalto,paso:12.2,bordes:false}));
+    viva.sembrar(g,"heliconia",[C,E].flatMap(c=>[0,1,2,3,4,5,6].map(k=>({x:c.x+Math.cos(k*0.9)*2.4,y:altura(c.x,c.z)+0.4,z:c.z+Math.sin(k*0.9)*2.4,s:1.15}))));
     const ruta=[], anillo=(c,r,a0,a1,n)=>{ for(let i=0;i<=n;i++){ const a=a0+(a1-a0)*i/n; ruta.push([c.x+Math.cos(a)*r,c.z+Math.sin(a)*r]); } };
-    for(let x=E.x-14;x>X+12;x-=9) ruta.push([x,avenidaZ(x)-1.7]); ruta.push([X+6.6,avenidaZ(X+6.6)-1.9],[X+3,zA-4.4]);   // por la derecha hasta el puente
-    for(let z=zA-10;z>C.z+10;z-=9) ruta.push([X+1.95,z]); anillo(C,5,0.95,-Math.PI-0.95,9);
-    for(let z=C.z+10;z<zA-7;z+=9) ruta.push([X-1.95,z]); ruta.push([X-1.6,zA-3.4],[X+1.8,zA+0.8]);
-    for(let x=X+9;x<E.x-9;x+=9) ruta.push([x,avenidaZ(x)+1.7]); anillo(E,5,2.2,-2.2,8);
+    for(let x=E.x-19;x>X+18;x-=9) ruta.push([x,avenidaZ(x)-3.6]); ruta.push([X+12,avenidaZ(X+12)-3.6],[X+7.2,zA-5],[X+3.9,zA-8],[X+3,zA-11.5]);   // por la derecha hasta el puente
+    for(let z=zA-15;z>C.z+16;z-=9) ruta.push([X+2.95,z]); anillo(C,9.4,1.0,-Math.PI-1.0,11);
+    for(let z=C.z+16;z<zA-12;z+=9) ruta.push([X-2.95,z]); ruta.push([X-2.3,zA-5.5],[X+2.6,zA+1.6],[X+9.5,avenidaZ(X+9.5)+3.5]);
+    for(let x=X+18;x<E.x-15;x+=9) ruta.push([x,avenidaZ(x)+3.6]); anillo(E,9.4,2.5,-2.5,11);
     const figuras=[8,2,3,6].map(k=>{ const R=gente.persona({...gente.REPARTO[k],vueltiao:false,mochila:null,morral:null,gorra:null,bajo:gente.REPARTO[k].bajo==="falda"?undefined:gente.REPARTO[k].bajo}); R.montado={cadera:[0.93,-0.26],pies:[[0.2,0.37,0.02],[-0.2,0.37,0.02]],manos:[0.35,1.03,0.25],inclina:0.04}; mueve&&mueve.animar(R,0,0.016,0);
       const casco=new THREE.Mesh(new THREE.SphereGeometry(0.165,20,14,0,Math.PI*2,0,2.05),new THREE.MeshStandardMaterial({color:["#E9EBEC","#C9302C","#1E1F22","#F2C230"][[8,2,3,6].indexOf(k)],roughness:0.25})); casco.position.set(0,0.045,-0.01); casco.scale.set(0.95,1.05,1.1); casco.rotation.x=-0.42; R.cabeza.add(casco); return R; });
     const via=(x,z)=>{ const h=altura(x,z)+0.12; return Math.abs(x-X)<PUENTE.medio && z>zF && z<PUENTE.fines[1]?Math.max(h,viaPuente(z)+0.05):h; };
@@ -1408,11 +1420,11 @@ function iniciar(){
       peatones:()=>{ const l=VECINOS.filter(R=>R.raiz.visible).map(R=>R.raiz.position); if(andar.on) l.push(andar.pos); return l; }});
     animados.push((t,dt)=>transito.mover(t,dt));
     // el sendero de la otra orilla une la glorieta con los embarcaderos
-    const S=[]; for(let x=X+5;x<=PLANCHONES[2].x+14;x+=8) S.push(new THREE.Vector3(x,0,orillaZ(x,SENDERO_LEJOS))); S.shift(); S.unshift(new THREE.Vector3(X+6.6,0,C.z+2.6),new THREE.Vector3(X+12.5,0,C.z+13),new THREE.Vector3(X+14,0,C.z+32),new THREE.Vector3(X+14,0,PUENTE.z0+10)); g.add(viva.malecon(new THREE.CatmullRomCurve3(S),altura,{medio:1.7,muestras:260,alza:0.09,material:viva.matConcreto,paso:4,bordes:false}));
+    const S=[]; for(let x=X+9;x<=PLANCHONES[2].x+14;x+=8) S.push(new THREE.Vector3(x,0,orillaZ(x,SENDERO_LEJOS))); S.shift(); S.unshift(new THREE.Vector3(X+16,0,C.z+3),new THREE.Vector3(X+18,0,C.z+15),new THREE.Vector3(X+17,0,C.z+34),new THREE.Vector3(X+16.5,0,PUENTE.z0+10)); g.add(viva.malecon(new THREE.CatmullRomCurve3(S),altura,{medio:1.7,muestras:260,alza:0.09,material:viva.matConcreto,paso:4,bordes:false}));
     // de las escaleras al malecón, a la avenida y al sendero de la otra orilla
     { const [lejos,cerca]=PUENTE.pasarela.fines, tramo=l=>g.add(viva.malecon(new THREE.CatmullRomCurve3(l.map(q=>new THREE.Vector3(q[0],0,q[1]))),altura,{medio:1.5,muestras:22,alza:0.1,material:viva.matConcreto,paso:4,bordes:false}));
-      for(const s of [-1,1]){ const x=X+s*6.85; tramo([[x,cerca-0.4],[x,cerca+3],[x,avenidaZ(x)-6.7]]); const m=X+s*13; tramo([[x,cerca+1.4],[X+s*10.4,cerca+0.4],[m,cerca-5],[m,rioZ(m)+34]]); }
-      tramo([[X+6.85,lejos+0.4],[X+7.6,lejos-2.4],[X+12.6,lejos-3]]); tramo([[X-6.85,lejos+0.4],[X-7,lejos-6],[X-6,C.z+5.6]]); }
+      for(const s of [-1,1]){ const x=X+s*PUENTE.pasarela.centro; tramo([[x,cerca-0.4],[x,cerca+1.6],[x,avenidaZ(x)-viva.AVENIDA.borde]]); const m=X+s*15.6; tramo([[x,cerca+1.2],[X+s*13,cerca+0.4],[m,cerca-5],[m,rioZ(m)+34]]); }
+      tramo([[X+9.4,lejos+0.4],[X+10.6,lejos-2.4],[X+16.6,lejos-3]]); tramo([[X-9.4,lejos+0.4],[X-10,lejos-5],[X-11.5,C.z+12.4]]); }
     marcarLugar(g,0);
   }
 
@@ -1504,7 +1516,7 @@ function iniciar(){
     let x0=40; "MONTERÍA".split("").forEach((l,k)=>{ c2.fillStyle=cols[k%cols.length]; c2.fillText(l,x0,98); x0+=c2.measureText(l).width+12; });
     const tx=new THREE.CanvasTexture(cnv); tx.colorSpace=THREE.SRGBColorSpace;
     const cartel=malla(new THREE.PlaneGeometry(10,1.76),new THREE.MeshStandardMaterial({map:tx,transparent:true,side:THREE.DoubleSide,roughness:0.6}),0,1.9,PLAZA.r-1.4,g);
-    cartel.castShadow=false; cartel.scale.setScalar(1.25); if(viva){ cartel.visible=false; const L=viva.letras(cols); L.position.set(0,0.28,PLAZA.r-1.15); L.scale.setScalar(1.12); g.add(L); }
+    cartel.castShadow=false; cartel.scale.setScalar(1.25); if(viva){ cartel.visible=false; const L=viva.letras(cols); L.position.set(0,0.28,PLAZA.r-1.15); L.scale.setScalar(1.6); g.add(L); }
     marcarLugar(g,2);
   })();
 
@@ -1706,7 +1718,7 @@ function iniciar(){
     // cartel de frente al camino
     const cnv=document.createElement("canvas"); cnv.width=1024; cnv.height=300; pintarCartel(cnv,p,G);
     const tex=new THREE.CanvasTexture(cnv); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=4; carteles.push({cnv,p,G,tex});
-    const cartel=new THREE.Group(); cartel.position.set(-R*0.5,0.8,R*0.8);   // alto: se pasa por debajo caminando o en bicicleta
+    const cartel=new THREE.Group(); cartel.position.set(p.x===SLOTS[0].x?-R*0.05:-R*0.5,0.8,R*0.8);   // el de la primera parada va corrido, para no meterse en el paso peatonal del puente; alto: se pasa por debajo caminando o en bicicleta
     cartel.rotation.y=0.3; cartel.scale.setScalar(1.45); g.add(cartel);
     [-2.3,2.3].forEach(x=>malla(new THREE.CylinderGeometry(0.11,0.13,4.2,10),M("#3b3530"),x,1.5,-0.32,cartel));
     malla(new THREE.BoxGeometry(5.4,1.66,0.12),M(tinta),0,2.95,-0.12,cartel);
@@ -2547,7 +2559,7 @@ function iniciar(){
   (DIBUJO.medirPaneles||DIBUJO.crearFranja)({escena,alMedir:ajustar});   // un equipo con la v126 guardada puede traer una vez el mapa.js anterior, que medía con crearFranja
   DIBUJO.acoplarHoja({lienzo:cv,alMedir:ajustar});
   // con un lugar elegido, "Caminar" empieza ahí: en el puente, en el planchón o en una bicicleta
-  const ANDAR_LUGAR={0:()=>empezarAndar({x:PUENTE.x+6.85,z:PUENTE.pasarela.fines[1]+2.4,yaw:Math.PI}),1:()=>{ const b=barcos[1]; empezarAndar({x:b.x,z:b.rampas[0][1]+1,yaw:Math.PI}); },5:()=>{ empezarAndar({x:BICIS.x-1,z:BICIS.z-3.6,yaw:0}); const q=bicis.find(q=>!q.monta && q.x===q.casa[0]); if(q) montarBici(q); }};
+  const ANDAR_LUGAR={0:()=>empezarAndar({x:PUENTE.x+PUENTE.pasarela.centro,z:PUENTE.pasarela.fines[1]+2.4,yaw:Math.PI}),1:()=>{ const b=barcos[1]; empezarAndar({x:b.x,z:b.rampas[0][1]+1,yaw:Math.PI}); },5:()=>{ empezarAndar({x:BICIS.x-1,z:BICIS.z-3.6,yaw:0}); const q=bicis.find(q=>!q.monta && q.x===q.casa[0]); if(q) montarBici(q); }};
   const conDedo=!!(window.matchMedia && matchMedia("(hover:none) and (pointer:coarse)").matches);
   try{ const v=localStorage.getItem("livima_sensibilidad"); if({suave:1,normal:1,rapida:1}[v]) estado.sensibilidad=v; }catch(e){ console.warn("Se usa la sensibilidad normal:",e); }
   const FACTOR_MIRADA={suave:0.65,normal:1,rapida:1.5};
@@ -2769,7 +2781,7 @@ function iniciar(){
     const h=altura(x,z);
     if(viva && enMuelle(x,z)) return Math.max(h,1.0);
     if(enPuente(x,z)){ const v=viaPuente(z)+0.2; if(v<=pies+ESCALON || v<h+ESCALON) return Math.max(h,v); }
-    if(enPaso(x,z)){ const v=altoPaso(z); if(v<=pies+ESCALON || v<h+ESCALON) return Math.max(h,v); }
+    if(enPaso(x,z)){ const v=altoPaso(z,x); if(v<=pies+ESCALON || v<h+ESCALON) return Math.max(h,v); }
     for(const b of barcos){ if(enBarco(b,x,z)) return CUBIERTA; if(Math.abs(x-b.x)<2.3) for(const n of [0,1]){ const [a,c]=b.rampas[n]; if((z-a)*(z-c)<=0) return Math.max(h,b.alto(z,n)); } }
     return h;
   }
@@ -2810,7 +2822,7 @@ function iniciar(){
   function prepararCajas(){
     if(!cajasFijas){ cajasFijas=[]; cajasDe(pasG,cajasFijas); gruposLugar.forEach(g=>{ if(!g.userData.aPie) cajasDe(g,cajasFijas); });   // el puente (lugar 0) se cruza a pie
       andar.palmas.forEach(([x,z])=>cajasFijas.push([x,z,1,0,0.4,0.4,-99,99]));
-      for(const s of [-1,1]) for(const l of [-1,1]) cajasFijas.push([PUENTE.x+l*(PUENTE.medio+0.65),PUENTE.zc+s*PUENTE.torre,1,0,0.55,0.75,-9,viaPuente(PUENTE.zc+30)+11]); }   // las columnas de las torres
+      for(const s of [-1,1]) for(const l of [-1,1]) cajasFijas.push([PUENTE.x+l*(PUENTE.medio+0.8),PUENTE.zc+s*PUENTE.torre,1,0,0.75,1.0,-9,viaPuente(PUENTE.zc+30)+21]); }   // las columnas de las torres
     if(capaDeCajas!==capa){ cajasGrado=[]; if(capa) cajasDe(capa,cajasGrado); capaDeCajas=capa; }
   }
   // distancia de un punto al rectángulo de una pieza; 0 si está dentro
@@ -2824,7 +2836,7 @@ function iniciar(){
   }
   const GRUESO_PUENTE=1.1, MURO_VISIBLE=0.9;
   function chocaPaso(x,z,pies){
-    if(!enPaso(x,z,RADIO_CUERPO)) return false; const v=altoPaso(z), P=PUENTE.pasarela, escalera=z<PUENTE.z0 || z>PUENTE.z1, d=Math.abs(Math.abs(x-PUENTE.x)-P.centro);
+    if(!enPaso(x,z,RADIO_CUERPO)) return false; const v=altoPaso(z,x), P=PUENTE.pasarela, escalera=z<PUENTE.z0 || z>PUENTE.z1, d=Math.abs(Math.abs(x-PUENTE.x)-P.centro);
     if(pies>v-ESCALON-0.02) return d>P.medio-RADIO_CUERPO+0.1 && v-altura(x,z)>MURO_VISIBLE;   // el pasamanos
     return escalera?v-altura(x,z)>MURO_VISIBLE:v-0.8<pies+ALTO_CUERPO;
   }
