@@ -13,76 +13,35 @@
 </script>
 <script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
 <link rel="stylesheet" href="3d/estacion.css">
+<link rel="stylesheet" href="3d/paneles.css">
 <style>
   /* color del grado y estilos de la consola y del taller: lo común está en 3d/estacion.css */
   :root{ --acento:#4A9B2E; --acento-hondo:#2f6f1c; }
-  .consola{gap:6px}
-  .consola .grupo,.piezas .grupo{background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:4px 10px 6px;min-width:0}
-  .consola .grupo>span,.piezas .grupo>span{display:block;font-size:13px;font-weight:700;color:var(--marino);margin-bottom:3px}
-  .consola .seg,.piezas .seg{display:flex;flex-wrap:wrap}
-  .consola .seg button,.piezas .seg button{flex:1;min-height:36px;padding:4px 6px;font-size:13.5px}
-  .colores{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-  .color{width:30px;height:30px;border-radius:50%;border:3px solid #fff;outline:1.5px solid var(--linea);cursor:pointer;padding:0}
-  .color[aria-pressed="true"]{outline:3px solid var(--marino)}
-  .colores input[type=range]{flex:1;min-width:90px;min-height:28px}
-  .colores label{font-size:12.5px;color:var(--gris);font-weight:600}
-  .geo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid var(--acento);border-radius:10px;padding:5px 8px}
-  .geo div{text-align:center}
-  .geo b{display:block;font:700 19px Georgia,serif;color:var(--marino);line-height:1.1}
-  .geo small{font-size:11.5px;color:var(--gris)}
-  .reto{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#FFF6EA;border:1.5px solid #F0C9A0;border-radius:10px;padding:4px 10px;font-size:13px;color:var(--tinta)}
-  .reto b{color:#9a4a0f}
-  .reto p{margin:0;flex:1 1 100%}
-  .reto label{display:flex;align-items:center;gap:6px;font-weight:600}
-  .reto input{width:74px;min-height:44px;border:1.5px solid #E0B080;border-radius:8px;padding:2px 6px;font-size:15px;text-align:center}
-  .lectura{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:5px 10px;font-size:13.5px}
-  .lectura.bien{border-color:var(--acento);background:#EEF6E7}
-  .consola input[type=text]{width:100%;min-height:38px;border:1.5px solid var(--linea);border-radius:9px;padding:5px 10px;font-size:15px}
-  .consola label.nombre{display:block;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:4px 10px 6px}
-  .consola label.nombre span{display:block;font-size:13px;font-weight:700;color:var(--marino);margin-bottom:3px}
-  .ficha{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid #1F8A8A;border-radius:10px;padding:6px 12px;font-size:14px}
-  @media (max-width:759px){
-    .consola,.piezas{gap:3px}
-    .consola .grupo,.piezas .grupo{padding:2px 8px 4px}
-    .consola .grupo>span{display:none}
-    .consola .seg button,.piezas .seg button{min-height:32px;font-size:12.5px;padding:2px 4px}
-    .color{width:26px;height:26px}
-    .geo{padding:3px 6px}
-    .geo b{font-size:16px}
-    .geo small{font-size:10.5px}
-    .reto{padding:6px 10px;font-size:14px}
-    .reto input{width:66px}
-    #grupoCapas>span,#grupoAgujero>span,#grupoPiezas .grupo>span{display:block!important;font-size:12.5px}
-    .lectura,.ficha{font-size:12.5px;padding:3px 9px}
-    .consola .btn,.piezas .btn{min-height:38px;padding:4px 8px;font-size:13.5px}
-    .fila{gap:4px}
-    .fila .btn{flex:1 1 30%}
-    .fila.par{flex-wrap:nowrap}
-    .consola label.nombre:not(.pedir){display:none}
-    .consola .lectura{display:none}
-    .consola .dos{display:flex;gap:3px}
-    .consola .dos .grupo{flex:1 1 auto}
-    .consola .dos .grupo:first-child{flex:3 1 0}
-    .consola .dos .grupo:last-child{flex:4 1 0}
-    .consola .dos .seg button{padding:2px 1px}
-    .colores{flex-wrap:nowrap;gap:4px}
-    .colores label{display:none}
-    .colores input[type=range]{min-width:60px}
-    .reto label{display:flex;align-items:center;gap:3px}
-  }
-  .consola .dos{display:contents}
-  @media (max-width:759px){ .consola .dos{display:flex} }
-  /* en pantallas anchas los controles van en una columna a la derecha */
-  @media (min-width:760px){
-    #panelConsola,#panelPiezas{left:auto;right:max(12px,env(safe-area-inset-right,0px));transform:none;top:calc(60px + env(safe-area-inset-top,0px));bottom:auto;
-      width:310px;max-height:calc(100vh - 72px);overflow:auto;gap:6px}
-    #panelConsola .fila,#panelPiezas .fila{flex-direction:column;align-items:stretch;gap:6px}
-    #panelConsola .fila.par,#panelPiezas .fila.par{flex-direction:row}
-    #panelConsola .fila.par .btn{flex:1}
-    #panelConsola .btn,#panelPiezas .btn{min-height:38px;font-size:14px;padding:6px 10px}
-  }
-  .ligera{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;background:#e9eef3;padding:calc(64px + env(safe-area-inset-top,0px)) 12px 0}
-  .ligera canvas{height:auto;border-radius:16px;border:1.5px solid #c9d3c4;background:#FBFAF6}
+  .consola,.piezas{gap:6px} .consola .etapas{flex-wrap:nowrap}
+  .grupo{min-width:0} .grupo>span{display:block;font-size:13.5px;font-weight:700;color:var(--marino);margin-bottom:3px}
+  .grupo .seg{display:flex} .grupo .seg button{flex:1;padding:6px 4px;font-size:15px}
+  .lectura{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid var(--acento);border-radius:10px;padding:6px 12px;font-size:14.5px;line-height:1.35}
+  .lectura small{display:block;color:var(--gris);font-size:13px} .lectura.bien{background:#EEF6E7}
+  .consola>.fila,.piezas>.fila{position:sticky;bottom:0;z-index:2;background:var(--papel);padding:4px 0;margin-bottom:-4px}
+  .fila.par{flex-wrap:nowrap} .btn:disabled{opacity:.55;cursor:default}
+  .colores{display:flex;gap:8px;flex-wrap:wrap}
+  .color{width:44px;height:44px;border-radius:50%;border:4px solid #fff;outline:1.5px solid var(--linea);cursor:pointer;padding:0}
+  .color[aria-pressed="true"]{outline:3px solid var(--marino)} .color:focus-visible{outline:3px solid var(--accion);outline-offset:2px}
+  .control{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;font-size:14px;font-weight:700;color:var(--marino)} .control input{width:100%;min-height:36px}
+  .geo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#fff;border:1.5px solid var(--linea);border-radius:10px;padding:5px 8px;text-align:center}
+  .geo b{display:block;font:700 21px Georgia,serif;color:var(--marino);line-height:1.1} .geo small{font-size:12.5px;color:var(--gris)}
+  .reto{background:#FFF6EA;border:1.5px solid #F0C9A0;border-radius:10px;padding:7px 12px;font-size:14.5px;line-height:1.35;color:var(--tinta)} .reto p{margin:0 0 6px} .reto b{color:#9a4a0f}
+  .reto div{display:flex;gap:14px;flex-wrap:wrap} .reto label{display:flex;align-items:center;gap:6px;font-weight:600}
+  .consola .reto label input{width:72px;min-height:44px;border:1.5px solid #E0B080;border-radius:8px;padding:2px 6px;font-size:17px;text-align:center;background:#fff}
+  label.nombre{display:block} label.nombre span{display:block;font-size:13.5px;font-weight:700;color:var(--marino);margin-bottom:4px}
+  .consola input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--linea);border-radius:9px;padding:6px 10px;font-size:16px;background:#fff}
+  @media (max-width:520px){ .lectura{font-size:13.5px;padding:5px 10px} .reto{font-size:13.5px} .consola .etapas button{font-size:13.5px;padding-left:4px;padding-right:4px} }
+  @media (max-width:350px){ .consola .etapas button{font-size:13px;padding-left:2px;padding-right:2px} .fila .btn{font-size:14px;padding:6px} .color{width:40px;height:40px} .colores{gap:5px} }
+  @media (max-width:520px) and (max-height:600px){ .lectura small{display:none} .consola{gap:4px} .reto p{margin-bottom:4px} }
+  .ligera{position:fixed;inset:0;background:linear-gradient(#5D9AD0,#F0DDB4 52%,#5C9A43 52%,#3F7A33)}
+  .ligera canvas{position:absolute;box-sizing:border-box;border:7px solid #A9804F;border-radius:14px;background:#22343B;box-shadow:0 8px 20px #0005}
+  #panelRecorrido.dibujo{left:12px!important;right:12px!important;width:auto!important;transform:none!important;pointer-events:auto!important}
+  #panelRecorrido.dibujo .fila{display:flex;height:auto!important;width:auto!important} #panelRecorrido.dibujo .btn{position:static;flex:1 1 40%;box-shadow:none}
 </style>
 </head>
 <body>
@@ -107,7 +66,7 @@
 <div class="ligera" id="ligera" hidden></div>
 
 <header class="hud">
-  <a class="volver" href="index.html">Volver a la ronda</a>
+  <a class="volver" href="index.html#g6" aria-label="Volver a la ronda">Volver<span class="largo">&nbsp;a la ronda</span></a>
 </header>
 
 <div class="globo" id="globo" role="status" hidden>
@@ -118,44 +77,35 @@
 
 <!-- la consola del espirógrafo gigante -->
 <div class="barra consola" id="panelConsola" hidden>
-  <div class="grupo" id="grupoCapas"><span>Capas</span><div class="seg" role="group" aria-label="Capas" id="capas"></div></div>
-  <div class="dos" id="grupoPiezas">
-    <div class="grupo"><span>Aro (dientes)</span><div class="seg" role="group" aria-label="Aro" id="aros"></div></div>
-    <div class="grupo"><span>Engranaje (dientes)</span><div class="seg" role="group" aria-label="Engranaje" id="engranajes"></div></div>
+  <div class="etapas" role="group" aria-label="Pasos de la consola">
+    <button type="button" data-etapa="elige" aria-pressed="true">1. Elige</button><button type="button" data-etapa="gira" aria-pressed="false">2. Gira</button><button type="button" data-etapa="color" aria-pressed="false">3. Color</button><button type="button" data-etapa="siembra" aria-pressed="false">4. Siembra</button>
   </div>
-  <div class="grupo" id="grupoAgujero"><span>Agujero del lápiz</span><div class="seg" role="group" aria-label="Agujero" id="agujeros"></div></div>
-  <div class="grupo" id="grupoColor"><span>Color y velocidad</span>
-    <div class="colores" id="colores"><label for="velocidad">Velocidad</label><input type="range" id="velocidad" min="1" max="5" step="1"></div>
-  </div>
-  <div class="geo" id="geo" aria-live="polite">
-    <div><b id="gMcd">2</b><small>MCD</small></div><div><b id="gPet">27</b><small>pétalos</small></div>
-    <div><b id="gVue">22</b><small>vueltas</small></div><div><b id="gAng">13,3°</b><small>entre pétalos</small></div>
-  </div>
-  <div class="reto" id="reto"><p id="retoTexto"><b>Antes de girar:</b> ¿cuántos pétalos saldrán?</p>
-    <label>Pétalos <input type="number" id="retoPet" min="1" max="99" inputmode="numeric"></label>
-    <label>Vueltas <input type="number" id="retoVue" min="1" max="99" inputmode="numeric"></label>
-  </div>
-  <p class="lectura" id="lectura" aria-live="polite"></p>
-  <label class="nombre" id="grupoNombre" for="nombreFlor"><span>Nombre de tu flor</span><input type="text" id="nombreFlor" maxlength="24" placeholder="Nombre de tu flor (ej: Flor del Sinú)"></label>
-  <div class="fila par" id="filaGirar">
-    <button class="btn principal" id="btnGirar">Girar</button>
-    <button class="btn" id="btnReiniciar">Borrar la capa</button>
-  </div>
-  <div class="fila">
-    <button class="btn" id="btnSembrar">Sembrar mi flor</button>
-    <button class="btn" id="btnDescargar">Descargar</button>
-    <button class="btn" id="btnQuitar" hidden>Quitar la última flor sembrada</button>
-    <button class="btn" data-recorrer>Seguir caminando</button>
-  </div>
+  <div class="grupo" data-en="elige"><span>Aro: cuántos dientes tiene</span><div class="seg" role="group" aria-label="Aro" id="aros"></div></div>
+  <div class="grupo" data-en="elige"><span>Engranaje: cuántos dientes tiene</span><div class="seg" role="group" aria-label="Engranaje" id="engranajes"></div></div>
+  <div class="grupo" data-en="elige"><span>Agujero del lápiz, del centro al borde</span><div class="seg" role="group" aria-label="Agujero" id="agujeros"></div></div>
+  <div class="reto" id="reto" data-en="gira"><p id="retoTexto"></p><div>
+    <label>Pétalos <input type="text" id="retoPet" maxlength="3" inputmode="numeric" autocomplete="off" placeholder="?"></label>
+    <label>Vueltas <input type="text" id="retoVue" maxlength="3" inputmode="numeric" autocomplete="off" placeholder="?"></label></div></div>
+  <div class="geo" id="geo" data-en="gira"><div><b id="gMcd"></b><small>MCD</small></div><div><b id="gPet"></b><small>pétalos</small></div><div><b id="gVue"></b><small>vueltas</small></div></div>
+  <p class="lectura" id="lectura" data-en="gira" aria-live="polite"></p>
+  <div class="grupo" data-en="color"><span>Color de la capa</span><div class="colores" id="colores"></div></div>
+  <div class="grupo" data-en="color"><span>Capas: una flor sobre otra</span><div class="seg" role="group" aria-label="Capas" id="capas"></div></div>
+  <label class="control" data-en="color">Velocidad <input type="range" id="velocidad" min="1" max="5" step="1"></label>
+  <label class="nombre" for="nombreFlor" data-en="siembra"><span>Nombre de tu flor</span><input type="text" id="nombreFlor" maxlength="24" autocomplete="off" placeholder="Ej: Flor del Sinú"></label>
+  <p class="lectura" id="lecturaSiembra" data-en="siembra"></p>
+  <div class="fila par" data-en="elige"><button type="button" class="btn principal" id="btnListo">Poner a girar</button></div>
+  <div class="fila par" data-en="gira"><button type="button" class="btn" id="btnGirar">Girar</button><button type="button" class="btn principal" id="btnContar">Contar los pétalos</button></div>
+  <div class="fila par" data-en="color"><button type="button" class="btn" id="btnBorrar">Borrar esta capa</button><button type="button" class="btn principal" id="btnTrazar">Trazar la capa</button></div>
+  <div class="fila par" data-en="siembra"><button type="button" class="btn" id="btnDescargar">Descargar</button><button type="button" class="btn" id="btnQuitar" hidden>Quitar la última</button><button type="button" class="btn principal" id="btnSembrar">Sembrar mi flor</button></div>
 </div>
 
 <!-- el taller de impresión: las piezas reales -->
 <div class="barra piezas" id="panelPiezas" hidden>
-  <div class="grupo"><span>Piezas impresas</span><div class="seg" role="group" aria-label="Pieza" id="listaPiezas"></div></div>
-  <p class="ficha" id="ficha" aria-live="polite"></p>
-  <div class="fila">
-    <button class="btn" id="btnStl">Descargar el archivo de impresión</button>
-    <button class="btn principal" data-recorrer>Seguir caminando</button>
+  <div class="grupo"><span>Pieza</span><div class="seg" role="group" aria-label="Pieza" id="listaPiezas"></div></div>
+  <p class="lectura" id="ficha" aria-live="polite"></p>
+  <div class="fila par">
+    <button type="button" class="btn" id="btnStl">Bajar el archivo STL</button>
+    <button type="button" class="btn principal" id="btnImprimir">Ver cómo se imprime</button>
   </div>
 </div>
 
@@ -166,20 +116,34 @@
     <button class="btn" id="btnSalto" hidden>Saltar</button>
     <button class="btn principal" id="btnAccion">Ir a la consola</button>
   </div>
+  <div class="fila" id="lugaresDibujo" hidden>
+    <button class="btn principal" id="dibujoConsola">Usar el espirógrafo</button>
+    <button class="btn" id="dibujoPiezas">Ver las piezas</button>
+    <a class="btn" href="07-jardin-de-las-espirales-juego.html">Ir al juego</a>
+    <a class="btn" href="07-jardin-de-las-espirales-guia.html">Abrir la guía</a>
+  </div>
 </div>
 
 <noscript><p style="padding:80px 16px">Esta estación necesita JavaScript. Abre la versión clásica: 07-el-jardin-de-las-espirales.html</p></noscript>
 
 <script type="module">
 import { THREE, hayWebGL, almacen, crearMundo, construirRonda, pisoDeParada, ALTO_PISO_PARADA, crearPortal, personajes, crearRecorrido } from "./3d/livima3d.js";
+import { mergeGeometries as unir } from "./3d/three.addons.min.js";
 import { texturaLetrero, conLuz, totemDeParada } from "./3d/piezas.js";
 import { crearRincon, crearCruce, rumboHacia } from "./3d/rincon.js";
-import { latir, crearMision, porEtapas } from "./3d/mision.js";
+import { latir, crearMision } from "./3d/mision.js";
+import { HORAS, crearImagen } from "./3d/atmosfera.js";
+import { crearCalidad } from "./3d/calidad.js";
+import { segunColor, materia, relieveDe } from "./3d/materiales.js";
+import { azarFijo, variar, repetir, sembrarPalmas, ponerPiedras } from "./3d/repetidos.js";
+import { botonConDosDedos, avisar, cabeza, crearPaneles, despejarVista, crearAjustes, ofrecerDibujada, recuerdaDibujada, abrirVersion } from "./3d/paneles.js";
+import { crearFisica } from "./3d/fisica.js";
+import { crearAcceso } from "./3d/accesos.js";
+import { contexto } from "./3d/sonido.js";
 
 const $ = id => document.getElementById(id);
-const TAU = Math.PI * 2;
-const NAVY = "#1B3A6B";
-
+const TAU = Math.PI * 2, NAVY = "#1B3A6B";
+const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
 /* ---------- las piezas del espirógrafo: las mismas del simulador clásico y del archivo de impresión ---------- */
 // holesMm: distancia real de cada agujero al centro del engranaje; radiusMm: su radio
 const ENGRANAJES = {
@@ -197,144 +161,198 @@ const fraccionAgujero = c => ENGRANAJES[c.n].holesMm[c.h - 1] / ENGRANAJES[c.n].
 // velocidad del engranaje alrededor del aro, en radianes por segundo
 const VELOCIDADES = [2, 4, 8, 14, 24];
 
+// los mismos colores, más claros: así se ven sobre la pizarra
+const EN_PIZARRA = { "#4A9B2E": "#93E66F", "#1F8A8A": "#55E3DC", "#1B3A6B": "#86B6FF", "#D9701A": "#FFAA55", "#6B3FA0": "#CDA3FF", "#C0392B": "#FF8576" };
 let capas = [nuevaCapa(54, 24, 2, COLORES[0])], activa = 0, girando = false, nombreFlor = "", velocidad = 3, prediccion = null;
 function nuevaCapa(R, n, h, color) { return { R, n, h, color, theta: 0, hecha: false }; }
 const capaActiva = () => capas[activa];
-const esPrimeraFlor = c => c.R === 54 && c.n === 24 && !sembradas.length;
 const capaMasGrande = () => Math.max(...capas.map(c => c.R));
 
-/* ---------- el trazo: un lienzo que cubre el espirógrafo gigante y se pega al piso como textura ---------- */
+/* ---------- el trazo: un lienzo que cubre el espirógrafo gigante y se pega a la pizarra como textura ---------- */
 const DIENTE = 0.0444;              // metros de radio por cada diente: el aro de 90 mide 4 m de radio
-const LADO_TRAZO = 1024, METROS_LIENZO = 8.9, PX = LADO_TRAZO / METROS_LIENZO;
-const lienzoTrazo = document.createElement("canvas"); lienzoTrazo.width = lienzoTrazo.height = LADO_TRAZO;
+const LADO_TRAZO = 1024, METROS_LIENZO = 8.9, PX = LADO_TRAZO / METROS_LIENZO, ANCHO_TRAZO = 0.052;
+const nuevoLienzo = lado => { const c = document.createElement("canvas"); c.width = c.height = lado; return c; };
+const lienzoTrazo = nuevoLienzo(LADO_TRAZO), lienzoResalte = nuevoLienzo(LADO_TRAZO);
 // el punto del lápiz relativo al centro del aro, en metros (las mismas cuentas del clásico)
 function puntoLapiz(c, th) {
   const Rr = c.R * DIENTE, rr = c.n * DIENTE, d = rr * fraccionAgujero(c), k = (Rr - rr) / rr;
   return [(Rr - rr) * Math.cos(th) + d * Math.cos(k * th), (Rr - rr) * Math.sin(th) - d * Math.sin(k * th)];
 }
 const PASO_TRAZO = 0.02;
-function trazar(ctx, c, desde, hasta, escala, centro) {
+function trazar(ctx, c, desde, hasta, escala, centro, { color = EN_PIZARRA[c.color], ancho = ANCHO_TRAZO } = {}) {
   if (hasta <= desde) return;
-  ctx.strokeStyle = c.color; ctx.lineWidth = Math.max(3, escala * 0.04); ctx.lineCap = ctx.lineJoin = "round";
+  ctx.strokeStyle = color; ctx.lineWidth = Math.max(2, escala * ancho); ctx.lineCap = ctx.lineJoin = "round";
   ctx.beginPath();
   let [x, y] = puntoLapiz(c, desde); ctx.moveTo(centro + x * escala, centro + y * escala);
   for (let t = desde + PASO_TRAZO; t < hasta + PASO_TRAZO / 2; t += PASO_TRAZO) { [x, y] = puntoLapiz(c, Math.min(t, hasta)); ctx.lineTo(centro + x * escala, centro + y * escala); }
   ctx.stroke();
 }
 function repintarTrazo() {
-  const ctx = lienzoTrazo.getContext("2d");
-  ctx.clearRect(0, 0, LADO_TRAZO, LADO_TRAZO);
-  capas.forEach(c => trazar(ctx, c, 0, c.theta, PX, LADO_TRAZO / 2));
-  if (texTrazo) texTrazo.needsUpdate = true;
+  const ctx = lienzoTrazo.getContext("2d"); ctx.clearRect(0, 0, LADO_TRAZO, LADO_TRAZO);
+  capas.forEach(c => trazar(ctx, c, 0, c.theta, PX, LADO_TRAZO / 2)); if (texTrazo) texTrazo.needsUpdate = true;
 }
-// la flor sola, sobre papel: para sembrarla, descargarla y la vista ligera
-function dibujarFlor(c2, { conPiezas = false } = {}) {
-  const ctx = c2.getContext("2d"), L = c2.width, escala = L / (2 * capaMasGrande() * DIENTE + 0.5);   // la flor llena la hoja: se mide con el aro más grande en uso
-  ctx.fillStyle = "#FBFAF6"; ctx.fillRect(0, 0, L, L);
-  if (conPiezas) {
-    const c = capaActiva(), Rr = c.R * DIENTE * escala, rr = c.n * DIENTE * escala;
-    ctx.strokeStyle = "#9fac98"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(L / 2, L / 2, Rr, 0, TAU); ctx.stroke();
-    capas.forEach(k => trazar(ctx, k, 0, k.theta, escala, L / 2));
-    const cx = L / 2 + (Rr - rr) * Math.cos(c.theta), cy = L / 2 + (Rr - rr) * Math.sin(c.theta), [px, py] = puntoLapiz(c, c.theta);
-    ctx.fillStyle = "rgba(31,138,138,.15)"; ctx.strokeStyle = ENGRANAJES[c.n].color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = c.color; ctx.beginPath(); ctx.arc(L / 2 + px * escala, L / 2 + py * escala, 6, 0, TAU); ctx.fill();
-  } else capas.forEach(k => trazar(ctx, k, 0, k.theta, escala, L / 2));
+// la flor sobre papel, con sus colores de siempre: para descargarla
+function dibujarFlor(c2) {
+  const ctx = c2.getContext("2d"), L = c2.width, escala = L / (2 * capaMasGrande() * DIENTE + 0.5);
+  ctx.fillStyle = "#FBFAF6"; ctx.fillRect(0, 0, L, L); capas.forEach(k => trazar(ctx, k, 0, k.theta, escala, L / 2, { color: k.color, ancho: 0.04 }));
 }
-const lienzoLigera = document.createElement("canvas"); lienzoLigera.width = lienzoLigera.height = 560;
+
+/* ---------- contar los pétalos ----------
+   La punta del pétalo m sale cuando el lápiz queda más lejos del centro: cada n/R de vuelta. Alrededor del aro
+   las puntas quedan parejas, una por cada paquete de dientes del tamaño del MCD. */
+const POR_VEZ = 18;
+const conteo = { van: 0, pasos: 0, porPaso: 1, reloj: 0, corre: false, fin: false };
+function ordenDePetalos(c) {   // de cada puesto alrededor del aro, cuál pétalo del trazo es
+  const p = petalosDe(c), v = vueltasDe(c), en = []; for (let m = 0; m < p; m++) en[(m * v) % p] = m; return en;
+}
+const radioPunta = c => (c.R - c.n + c.n * fraccionAgujero(c)) * DIENTE;
+function contarPetalos() {
+  const c = capaActiva(), p = petalosDe(c); let g = 1; while (p % g || p / g > POR_VEZ) g++;
+  Object.assign(conteo, { van: 0, pasos: p / g, porPaso: g, reloj: -0.3, corre: true, fin: false }); limpiarResalte(); pintarConsola();
+}
+function limpiarResalte() { lienzoResalte.getContext("2d").clearRect(0, 0, LADO_TRAZO, LADO_TRAZO); if (texResalte) texResalte.needsUpdate = true; ponerNumeros([]); }
+function detenerConteo() { if (!conteo.corre && !conteo.fin) return; conteo.corre = conteo.fin = false; limpiarResalte(); }
+function resaltar(ctx, c, desde, hasta, escala, centro) {   // los pétalos de esos puestos, en blanco
+  const orden = ordenDePetalos(c), medio = Math.PI * c.n / c.R;
+  for (let j = desde; j < hasta; j++) { const t = orden[j] * medio * 2; trazar(ctx, c, t - medio * 0.55, t + medio * 0.55, escala, centro, { color: "#ffffff", ancho: ANCHO_TRAZO * 1.5 }); }
+}
+function numerosDelConteo(c) {
+  const p = petalosDe(c), g = conteo.porPaso, r = radioPunta(c) + 0.3, L = [];
+  for (let k = 0; k < conteo.van; k++) { const a = TAU * (k * g + (g - 1) / 2) / p; L.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, texto: String((k + 1) * g) }); }
+  return { L, separan: TAU * r * g / p };
+}
+function avanzarConteo(dt) {
+  if (!conteo.corre) return; conteo.reloj += dt; const c = capaActiva(), cada = conteo.pasos <= 6 ? 0.5 : 0.27;
+  while (conteo.corre && conteo.reloj >= cada) {
+    conteo.reloj -= cada; const g = conteo.porPaso; resaltar(lienzoResalte.getContext("2d"), c, conteo.van * g, (conteo.van + 1) * g, PX, LADO_TRAZO / 2); if (texResalte) texResalte.needsUpdate = true;
+    conteo.van++; tono(420 * Math.pow(2, conteo.van / 15), 0, 0.16, 0.09); if (conteo.van >= conteo.pasos) { conteo.corre = false; conteo.fin = true; tono(990, 0.12, 0.3, 0.08); pintarConsola(); }
+    ponerNumeros(numerosDelConteo(c)); leerGiro();
+  }
+}
+function tono(freq, t0, dur, vol, tipo = "sine") {
+  try {
+    const audio = contexto(), o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + t0;
+    o.type = tipo; o.frequency.value = freq; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur + 0.05);
+  } catch (error) { console.warn("LIVIMA: este navegador no dejó sonar el aviso", error); }
+}
+
+/* ---------- los paquetes de dientes: el MCD a la vista. El aro se parte en tantos paquetes como pétalos y el engranaje en tantos como vueltas ---------- */
+const TONOS_PAQUETE = ["#FFD35C", "#2F9E98", "#F27F5B"];
+const tonoPaquete = (i, total) => TONOS_PAQUETE[total % 2 && i === total - 1 ? 2 : i % 2];   // si son impares, el último cambia para no tocar otro igual
+const verPaquetes = () => capaActiva().hecha && !girando && vista === "consola" && etapa === "gira";
+
+/* ---------- el plano en 2D, para la versión dibujada ---------- */
+const lienzoLigera = nuevoLienzo(900);
+function pintarPlano() {
+  const x = lienzoLigera.getContext("2d"), L = lienzoLigera.width, c = capaActiva(), M = L / 2, k = L / (2 * capaMasGrande() * DIENTE + 0.95), Rr = c.R * DIENTE * k, rr = c.n * DIENTE * k, paq = verPaquetes(), p = petalosDe(c), v = vueltasDe(c);
+  x.fillStyle = "#22343B"; x.fillRect(0, 0, L, L); const arco = (cx, cy, r, a, b, tono, ancho) => { x.strokeStyle = tono; x.lineWidth = ancho; x.beginPath(); x.arc(cx, cy, r, a, b); x.stroke(); };
+  const B = 0.2 * k; if (paq) for (let i = 0; i < p; i++) arco(M, M, Rr + B / 2, TAU * (i - 0.5) / p, TAU * (i + 0.5) / p, tonoPaquete(i, p), B); else arco(M, M, Rr + B / 2, 0, TAU, "#6DB65A", B);
+  x.fillStyle = "#6DB65A"; for (let i = 0; i < c.R; i++) { const a = TAU * i / c.R; x.save(); x.translate(M + Math.cos(a) * Rr, M + Math.sin(a) * Rr); x.rotate(a); x.fillRect(-0.05 * k, -0.045 * k, 0.07 * k, 0.09 * k); x.restore(); }
+  capas.forEach(q => trazar(x, q, 0, q.theta, k, M));
+  if (conteo.corre || conteo.fin) { resaltar(x, c, 0, conteo.van * conteo.porPaso, k, M); }
+  const cx = M + (Rr - rr) * Math.cos(c.theta), cy = M + (Rr - rr) * Math.sin(c.theta), [px, py] = puntoLapiz(c, c.theta);
+  if (!conteo.corre && !conteo.fin) { x.globalAlpha = 0.35; x.fillStyle = EN_PIZARRA[ENGRANAJES[c.n].color]; x.beginPath(); x.arc(cx, cy, rr, 0, TAU); x.fill(); x.globalAlpha = 1; const g = Math.atan2(M + py * k - cy, M + px * k - cx); if (paq) for (let i = 0; i < v; i++) arco(cx, cy, rr - B / 2, g + TAU * i / v, g + TAU * (i + 1) / v, tonoPaquete(i, v), B * 0.8); else arco(cx, cy, rr, 0, TAU, "#fff", 3); }
+  x.fillStyle = "#fff"; x.beginPath(); x.arc(M + px * k, M + py * k, 11, 0, TAU); x.fill(); x.fillStyle = EN_PIZARRA[c.color]; x.beginPath(); x.arc(M + px * k, M + py * k, 8, 0, TAU); x.fill();
+  if (conteo.corre || conteo.fin) { const { L: N, separan } = numerosDelConteo(c), t = limitar(15 * L / (lienzoLigera.clientWidth || L), 26, Math.max(26, separan * k * 0.8)); x.font = `700 ${t}px system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.lineWidth = t / 4; x.strokeStyle = "#13222A"; N.forEach(e => { x.strokeText(e.texto, M + e.x * k, M + e.z * k); x.fillStyle = "#fff"; x.fillText(e.texto, M + e.x * k, M + e.z * k); }); }
+}
 
 /* ---------- la consola ---------- */
+let etapa = "elige", sinLeer = 0;
 function botones(caja, lista, texto, activo, alElegir) {
   caja.replaceChildren(...lista.map(v => {
     const b = document.createElement("button"); b.type = "button"; b.textContent = texto(v); b.setAttribute("aria-pressed", String(activo(v)));
     b.onclick = () => alElegir(v); return b;
   }));
 }
+function elegirEtapa(nueva) {
+  etapa = nueva; detenerConteo(); document.querySelectorAll("[data-etapa]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.etapa === nueva)));
+  document.querySelectorAll("#panelConsola [data-en]").forEach(e => { e.hidden = e.dataset.en !== nueva; }); pintarConsola(); latir(); if (paneles) paneles.medir();
+}
+document.querySelectorAll("[data-etapa]").forEach(b => b.onclick = () => elegirEtapa(b.dataset.etapa));
 function pintarConsola() {
-  const c = capaActiva();
-  botones($("capas"), [...capas.map((_, i) => i), ...(capas.length < MAX_CAPAS ? ["+"] : [])], v => v === "+" ? "+ Capa" : `Capa ${v + 1}`, v => v === activa, v => {
-    if (v === "+") { const u = capaActiva(); capas.push(nuevaCapa(u.R, LISTA_ENGRANAJES[(LISTA_ENGRANAJES.indexOf(u.n) + 1) % 4], 1, COLORES[capas.length % COLORES.length])); activa = capas.length - 1; }
-    else activa = v;
-    girando = false; cambioDeCapa();
+  const c = capaActiva(), p = petalosDe(c), v = vueltasDe(c), m = mcd(c.R, c.n), gira = etapa === "gira";
+  botones($("aros"), LISTA_AROS, q => q, q => q === c.R, q => { c.R = q; reiniciarCapa(); reencuadrar(500); });
+  botones($("engranajes"), LISTA_ENGRANAJES, q => q, q => q === c.n, q => { c.n = q; c.h = Math.min(c.h, ENGRANAJES[q].holesMm.length); reiniciarCapa(); });
+  botones($("agujeros"), ENGRANAJES[c.n].holesMm.map((_, i) => i + 1), q => `Agujero ${q}`, q => q === c.h, q => { c.h = q; reiniciarCapa(); });
+  botones($("capas"), [...capas.map((_, i) => i), ...(capas.length < MAX_CAPAS ? ["+"] : [])], q => q === "+" ? "Agregar otra" : `Capa ${q + 1}`, q => q === activa, q => {
+    girando = false; detenerConteo(); if (q === "+") { const u = capaActiva(); capas.push(nuevaCapa(u.R, LISTA_ENGRANAJES[(LISTA_ENGRANAJES.indexOf(u.n) + 1) % 4], 1, COLORES[capas.length % COLORES.length])); activa = capas.length - 1; } else activa = q;
+    pintarConsola(); guardar();
   });
-  botones($("aros"), LISTA_AROS, v => v, v => v === c.R, v => { c.R = v; reiniciarCapa(); if (mundo && vista === "consola") encuadrarConsola(500); });
-  botones($("engranajes"), LISTA_ENGRANAJES, v => v, v => v === c.n, v => { c.n = v; c.h = Math.min(c.h, ENGRANAJES[v].holesMm.length); reiniciarCapa(); });
-  botones($("agujeros"), ENGRANAJES[c.n].holesMm.map((_, i) => i + 1), v => `Agujero ${v}`, v => v === c.h, v => { c.h = v; reiniciarCapa(); });
-  [...$("colores").querySelectorAll(".color")].forEach(b => b.remove());
-  COLORES.slice().reverse().forEach(col => {
-    const b = document.createElement("button"); b.type = "button"; b.className = "color"; b.style.background = col; b.setAttribute("aria-label", "Color " + col);
-    b.setAttribute("aria-pressed", String(col === c.color)); b.onclick = () => { c.color = col; repintarTrazo(); pintarConsola(); guardar(); };
-    $("colores").prepend(b);
-  });
+  $("colores").replaceChildren(...COLORES.map((col, i) => { const b = document.createElement("button"); b.type = "button"; b.className = "color"; b.style.background = EN_PIZARRA[col]; b.setAttribute("aria-label", ["Verde", "Turquesa", "Azul", "Naranja", "Morado", "Rojo"][i]); b.setAttribute("aria-pressed", String(col === c.color)); b.onclick = () => { c.color = col; repintarTrazo(); pintarConsola(); guardar(); }; return b; }));
   $("velocidad").value = velocidad;
-  const m = mcd(c.R, c.n), p = petalosDe(c);
   // los números se ganan: aparecen cuando la flor se cierra, no antes
-  const ver = v => c.hecha ? v : "?";
-  $("gMcd").textContent = ver(m); $("gPet").textContent = ver(p); $("gVue").textContent = ver(vueltasDe(c)); $("gAng").textContent = ver((360 / p).toFixed(1).replace(".", ",") + "°"); $("reto").hidden = c.hecha || girando;
-  $("retoTexto").innerHTML = esPrimeraFlor(c) ? `<b>Tu primera flor:</b> aro de 54 y engranaje de 24. El número más grande que divide a los dos es su MCD. ¿Cuánto da 54 entre ese número? Esos son los pétalos. ¿Y 24 entre ese número? Esas son las vueltas.` : "<b>Antes de girar:</b> divide el aro y el engranaje entre su MCD. ¿Cuántos pétalos y vueltas saldrán?";
-  $("btnGirar").textContent = girando ? "Pausar" : c.hecha ? "Girar otra vez" : c.theta > 0 ? "Seguir girando" : "Girar";
-  $("btnQuitar").hidden = !sembradas.length;
-  if (mundo) colocarPiezasGigantes();
+  $("geo").hidden = !gira || !c.hecha; $("reto").hidden = !gira || c.hecha || girando || c.theta > 0; $("lectura").hidden = !gira || !$("reto").hidden;
+  $("gMcd").textContent = m; $("gPet").textContent = p; $("gVue").textContent = v;
+  $("retoTexto").innerHTML = `<b>Antes de girar:</b> busca el número más grande que divide a ${c.R} y a ${c.n}. Es su MCD. ${c.R} ÷ MCD son los pétalos y ${c.n} ÷ MCD, las vueltas.`;
+  const b = $("btnGirar"), listo = c.hecha && !girando; b.textContent = girando ? "Pausar" : c.hecha ? "Girar otra vez" : c.theta > 0 ? "Seguir girando" : "Girar"; b.classList.toggle("principal", !c.hecha); b.disabled = conteo.corre;
+  $("btnContar").hidden = !gira || !listo; $("btnContar").disabled = conteo.corre; $("btnContar").textContent = conteo.fin ? "Contar otra vez" : "Contar los pétalos";
+  $("btnTrazar").textContent = girando ? "Pausar" : c.hecha ? "Ya está trazada" : `Trazar la capa ${activa + 1}`; $("btnTrazar").disabled = c.hecha && !girando; $("btnBorrar").textContent = capas.length > 1 ? "Quitar esta capa" : "Borrar el trazo"; $("btnBorrar").disabled = capas.length === 1 && !c.theta;
+  $("btnQuitar").hidden = etapa !== "siembra" || !sembradas.length; $("btnDescargar").hidden = etapa !== "siembra" || !!sembradas.length;
+  const lista = capas.filter(q => q.hecha); $("btnSembrar").disabled = !lista.length;
+  $("lecturaSiembra").innerHTML = !lista.length ? "Todavía no hay una flor cerrada. Ponla a girar en el paso 2." : sembradas.length ? `Tu jardín tiene <b>${sembradas.length}</b> ${sembradas.length === 1 ? "flor" : "flores"}. La que sigue tendrá ${petalosDe(lista[0])} pétalos.` : `Nacerá una flor de <b>${petalosDe(lista[0])} pétalos</b>, con tu dibujo en el centro.`;
+  leerGiro(); if (mundo) { colocarPiezasGigantes(); pintarPaquetes(); }
 }
-// en celular la lectura va en el globo de Mati para que el espirógrafo quede a la vista
-function leer(texto, bien = false) {
-  $("lectura").innerHTML = texto; $("lectura").className = "lectura" + (bien ? " bien" : "");
-  if (!panelAlLado() && vista === "consola") decirMati(texto, { segundos: bien ? 9 : 5 });
+function leerGiro() {
+  const c = capaActiva(), p = petalosDe(c), v = vueltasDe(c), m = mcd(c.R, c.n), plural = (n, uno, dos) => `${n} ${n === 1 ? uno : dos}`; let t, bien = false;
+  if (conteo.corre) t = conteo.porPaso === 1 ? `<b>${conteo.van ? `Van ${plural(conteo.van, "pétalo", "pétalos")}.` : "Empieza la cuenta."}</b><small>Se enciende uno cada vez.</small>` : `<b>${conteo.van ? `Van ${conteo.van * conteo.porPaso} pétalos.` : "Empieza la cuenta."}</b><small>Son muchos: se cuentan de a ${conteo.porPaso}.</small>`;
+  else if (c.hecha && !girando) { bien = true; t = `${veredicto ? veredicto + " " : ""}Mira los dientes: van en paquetes de ${m}. El aro tiene <b>${p}</b> paquetes y cada uno deja un pétalo; el engranaje tiene <b>${v}</b> y da ${plural(v, "vuelta", "vueltas")}.<small>${c.R} ÷ ${m} = ${p} y ${c.n} ÷ ${m} = ${v}.</small>`; }
+  else { const vueltas = Math.floor(c.theta / TAU), puntas = Math.floor(c.theta / (TAU * c.n / c.R) + 0.5); t = `<b>${girando ? "Girando" : "En pausa"}:</b> van ${plural(vueltas, "vuelta", "vueltas")} y ${plural(puntas, "pétalo", "pétalos")}.<small>La flor se cierra cuando el lápiz vuelve al punto de partida.</small>`; }
+  if ($("lectura").innerHTML !== t) $("lectura").innerHTML = t; $("lectura").classList.toggle("bien", bien);
 }
-function cambioDeCapa() {
-  const c = capaActiva();
-  leer(`Capa ${activa + 1}: aro de ${c.R}, engranaje de ${c.n}, agujero ${c.h}. ${c.hecha ? "Esta flor ya está completa." : "Predice cuántos pétalos saldrán y toca «Girar»."}`);
-  pintarConsola(); guardar();
-}
+let veredicto = "";
 function reiniciarCapa() {
-  const c = capaActiva(); c.theta = 0; c.hecha = false; girando = false; prediccion = null;
-  repintarTrazo(); cambioDeCapa();
+  const c = capaActiva(); c.theta = 0; c.hecha = false; girando = false; prediccion = null; veredicto = ""; detenerConteo();
+  repintarTrazo(); pintarConsola(); guardar();
 }
-$("btnReiniciar").onclick = reiniciarCapa;
 $("velocidad").oninput = e => { velocidad = +e.target.value; guardar(); };
-$("btnGirar").onclick = () => {
-  const c = capaActiva();
+$("btnListo").onclick = () => elegirEtapa("gira");
+function girar() {
+  const c = capaActiva(); detenerConteo();
   if (girando) { girando = false; pintarConsola(); return; }
   if (c.hecha) { c.theta = 0; c.hecha = false; repintarTrazo(); }
-  const p = +$("retoPet").value, v = +$("retoVue").value;
-  prediccion = c.theta === 0 && (p || v) ? { p, v } : prediccion;
-  girando = true; leer(prediccion ? "Girando... vamos a ver si acertaste." : "Girando: mira cómo el lápiz traza la flor."); pintarConsola();
-};
+  const p = parseInt($("retoPet").value, 10), v = parseInt($("retoVue").value, 10); if (c.theta === 0) { prediccion = p || v ? { p, v } : null; veredicto = ""; if (prediccion) predijo = true; }
+  girando = true; pintarConsola(); if (paneles) paneles.medir();
+}
+$("btnGirar").onclick = girar; $("btnTrazar").onclick = girar; $("btnContar").onclick = contarPetalos;
+$("btnBorrar").onclick = () => { if (capas.length > 1) { capas.splice(activa, 1); activa = Math.min(activa, capas.length - 1); girando = false; detenerConteo(); repintarTrazo(); pintarConsola(); guardar(); reencuadrar(500); } else reiniciarCapa(); };
+for (const id of ["retoPet", "retoVue"]) $(id).addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") girar(); });
 function terminoLaFlor() {
   const c = capaActiva(), p = petalosDe(c), v = vueltasDe(c);
-  let texto = `<b>Flor completa:</b> ${p} pétalos y ${v} vueltas del engranaje. ${c.R} ÷ ${mcd(c.R, c.n)} = ${p}.`;
   if (prediccion) {
-    const ok = (!prediccion.p || prediccion.p === p) && (!prediccion.v || prediccion.v === v);
-    texto += ok ? " <b>¡Acertaste tu predicción!</b>" : ` Predijiste ${prediccion.p || "?"} pétalos y ${prediccion.v || "?"} vueltas. El MCD de ${c.R} y ${c.n} es ${mcd(c.R, c.n)}.`;
-    prediccion = null; $("retoPet").value = ""; $("retoVue").value = "";
+    const okP = !prediccion.p || prediccion.p === p, okV = !prediccion.v || prediccion.v === v;
+    veredicto = okP && okV ? "<b>¡Acertaste!</b>" : `<b>Predijiste ${[prediccion.p ? prediccion.p + " pétalos" : "", prediccion.v ? prediccion.v + (prediccion.v === 1 ? " vuelta" : " vueltas") : ""].filter(Boolean).join(" y ")}.</b>`;
+    prediccion = null; $("retoPet").value = $("retoVue").value = "";
   }
-  leer(texto, true); pintarConsola(); guardar();
+  tono(660, 0, 0.14, 0.1); tono(990, 0.1, 0.25, 0.09); pintarConsola(); guardar(); if (paneles) paneles.medir();
 }
 
-/* ---------- el jardín: cada flor sembrada queda como un cantero alrededor de la plaza ---------- */
-let sembradas = [], ranuras = [];
-const canteros = [];
-$("btnSembrar").onclick = () => {
-  if (!capas.some(c => c.hecha)) { decirMati("Primero deja que el engranaje complete al menos una flor: toca «Girar» y espera a que se cierre.", { segundos: 6 }); return; }
-  const campo = $("nombreFlor").closest("label");
-  if (!nombreFlor && !campo.classList.contains("pedir") && !panelAlLado()) { campo.classList.add("pedir"); $("nombreFlor").focus(); decirMati("Ponle nombre a tu flor y vuelve a tocar «Sembrar mi flor».", { segundos: 6 }); return; }
-  const tope = usarLigera ? 9 : ranuras.length;
-  if (sembradas.length >= tope) { decirMati("Ya no cabe otra flor en el jardín. Quita la última que sembraste para sembrar una nueva.", { segundos: 7 }); return; }
-  sembradas.push({ nombre: nombreFlor || `Flor ${sembradas.length + 1}`, capas: capas.filter(c => c.hecha).map(({ R, n, h, color }) => ({ R, n, h, color })) });
-  guardar(); sembrarJardin(); pintarConsola();
+/* ---------- el jardín: cada flor sembrada crece alrededor de la plaza, con tantos pétalos como la del espirógrafo ---------- */
+let sembradas = [], ranuras = [], mirando = 0, viendoFlor = false;
+const canteros = [], CRECER_S = 1.6, MIRAR_MS = 2600, ALTO_TALLO = 1.5, RADIO_CENTRO = 0.4;
+$("btnSembrar").onclick = async () => {
+  if (!nombreFlor) { $("nombreFlor").focus(); decirMati("Ponle nombre a tu flor y vuelve a tocar «Sembrar mi flor».", { segundos: 6 }); return; }
+  if (sembradas.length >= (usarLigera ? 9 : ranuras.length)) { decirMati("Ya no cabe otra flor en el jardín. Quita la última que sembraste para sembrar una nueva.", { segundos: 7 }); return; }
+  sembradas.push({ nombre: nombreFlor, capas: capas.filter(c => c.hecha).map(({ R, n, h, color }) => ({ R, n, h, color })) });
+  guardar(); sembrarJardin(sembradas.length - 1); pintarConsola();
   decirMati(sembradas.length === 1
-    ? `<b>Insignia Jardinero de las Espirales.</b> Sembraste «${sembradas[0].nombre}». Cambia el aro, el engranaje o el agujero y siembra otra: así crece tu jardín.`
+    ? `<b>Insignia Jardinero de las Espirales.</b> Sembraste «${sembradas[0].nombre}». Cambia las piezas y siembra otra: así crece tu jardín.`
     : `Sembraste «${sembradas[sembradas.length - 1].nombre}». Tu jardín ya tiene ${sembradas.length} flores.`, { segundos: 9 });
+  if (mundo) await mirarFlor(sembradas.length - 1);
 };
-$("btnQuitar").onclick = () => { sembradas.pop(); guardar(); sembrarJardin(); pintarConsola(); };
+$("btnQuitar").onclick = () => { const q = sembradas.pop(); guardar(); sembrarJardin(); pintarConsola(); if (q) decirMati(`Quitaste «${q.nombre}».`, { segundos: 4 }); };
 $("nombreFlor").oninput = () => { nombreFlor = $("nombreFlor").value.trim(); guardar(); };
+async function mirarFlor(i) {   // la cámara va a ver crecer la flor y vuelve a la consola
+  const p = ranuras[i], este = ++mirando, centro = new THREE.Vector3(p.x, mundo.alturaLocal(p.x, p.z) + 1.35, p.z), hacia = new THREE.Vector3(-p.x, 6.2, -p.z).normalize();
+  viendoFlor = true; mundo.lente = LENTE_NORMAL; mundo.camara.updateProjectionMatrix(); await mundo.viajar(centro.clone().addScaledVector(hacia, 3.2), centro, 900);
+  await new Promise(r => setTimeout(r, MIRAR_MS)); if (este !== mirando) return; viendoFlor = false; if (vista === "consola") { mundo.lente = LENTE_ARRIBA; mundo.camara.updateProjectionMatrix(); reencuadrar(900); }
+}
 function lienzoDeFlor(capasFlor, lado = 512) {
-  const c2 = document.createElement("canvas"); c2.width = c2.height = lado; const ctx = c2.getContext("2d"), escala = lado / (2.1 * Math.max(54, ...capasFlor.map(k => k.R)) * DIENTE);
-  ctx.fillStyle = "#FBFAF6"; ctx.beginPath(); ctx.arc(lado / 2, lado / 2, lado / 2, 0, TAU); ctx.fill();
-  capasFlor.forEach(k => trazar(ctx, k, 0, TAU * vueltasDe(k), escala, lado / 2));
-  return c2;
+  const c2 = nuevoLienzo(lado), ctx = c2.getContext("2d"), escala = lado / (2.1 * Math.max(54, ...capasFlor.map(k => k.R)) * DIENTE);
+  ctx.fillStyle = "#FFF6D8"; ctx.fillRect(0, 0, lado, lado); capasFlor.forEach(k => trazar(ctx, k, 0, TAU * vueltasDe(k), escala, lado / 2, { color: k.color, ancho: 0.075 })); return c2;
 }
 $("btnDescargar").onclick = () => {
-  if (!capas.some(c => c.theta > 0)) { decirMati("Todavía no hay trazo. Toca «Girar» para dibujar tu flor.", { segundos: 5 }); return; }
+  if (!capas.some(c => c.theta > 0)) { decirMati("Todavía no hay trazo. Ponla a girar en el paso 2.", { segundos: 5 }); return; }
   const c2 = document.createElement("canvas"); c2.width = c2.height = 900; dibujarFlor(c2);
   const salida = document.createElement("canvas"); salida.width = 900; salida.height = 970; const ctx = salida.getContext("2d");
   ctx.drawImage(c2, 0, 0); ctx.fillStyle = NAVY; ctx.fillRect(0, 900, 900, 70); ctx.fillStyle = "#fff"; ctx.font = "700 24px Georgia, serif"; ctx.textBaseline = "middle";
@@ -349,27 +367,29 @@ function letreroDe(texto) {
     x.fillText(texto, w / 2, h / 2 - 4);
   });
 }
-function sembrarJardin() {
+let matTallo = null, geoPetalo = null, geoHoja = null;
+function sembrarJardin(nueva = -1) {
   if (!mundo) return;
-  canteros.forEach(k => { mundo.escena.remove(k.grupo); k.grupo.traverse(o => { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); }); } }); k.circulo[3] = false; });
-  canteros.length = 0;
+  canteros.forEach(k => { mundo.escena.remove(k.grupo); k.tex.dispose(); k.petalos.dispose(); fisica.solidos.splice(fisica.solidos.indexOf(k.solido), 1); }); canteros.length = 0;
+  matTallo = matTallo || new THREE.MeshStandardMaterial({ color: "#4E8A35", roughness: 0.7, side: THREE.DoubleSide });
+  if (!geoPetalo) { const f = new THREE.Shape(); f.moveTo(0, 0); f.bezierCurveTo(0.5, 0.25, 0.42, 0.85, 0, 1); f.bezierCurveTo(-0.42, 0.85, -0.5, 0.25, 0, 0); geoPetalo = new THREE.ShapeGeometry(f, 8); const p = geoPetalo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 0.22 * Math.sin(p.getY(i) * 2.6) - Math.abs(p.getX(i)) * 0.25); geoPetalo.computeVertexNormals(); geoHoja = geoPetalo.clone().scale(0.2, 0.42, 0.4); }
   sembradas.slice(0, ranuras.length).forEach((s, i) => {
-    const { x, z } = ranuras[i], grupo = new THREE.Group(); grupo.position.set(x, mundo.alturaLocal(x, z), z); mundo.escena.add(grupo);
-    const borde = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.0, 0.3, 32), mundo.M("#A8A296", { roughness: 0.95 })); borde.position.y = 0.15; grupo.add(borde);
+    const { x, z } = ranuras[i], grupo = new THREE.Group(), planta = new THREE.Group(); grupo.position.set(x, mundo.alturaLocal(x, z), z); grupo.rotation.y = Math.atan2(-x, -z); mundo.escena.add(grupo); grupo.add(planta);
+    const pieza = (g, m, a, b, c, padre = grupo) => { const q = new THREE.Mesh(g, m); q.position.set(a, b, c); q.castShadow = q.receiveShadow = true; padre.add(q); return q; };
+    pieza(new THREE.CylinderGeometry(0.52, 0.58, 0.3, 28), materia("piedra", "#B7AF9E", { metros: true }), 0, 0.12, 0); pieza(new THREE.CylinderGeometry(0.44, 0.44, 0.04, 24), materia("piedra", "#5B4630"), 0, 0.265, 0);
+    pieza(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0.25, 0], [0.05, 0.85, -0.04], [0, ALTO_TALLO, 0.04]].map(q => new THREE.Vector3(...q))), 12, 0.03, 7), matTallo, 0, 0, 0, planta);
+    for (const [a, h] of [[0.5, 0.5], [3.4, 0.86]]) { const q = pieza(geoHoja, matTallo, 0.03, h, 0, planta); q.rotation.set(0.9, a, 0, "YXZ"); }
+    const cara = new THREE.Group(); cara.position.set(0, ALTO_TALLO + 0.05, 0.08); cara.rotation.x = -0.5; planta.add(cara);
     const tex = new THREE.CanvasTexture(lienzoDeFlor(s.capas)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const flor = new THREE.Mesh(new THREE.CircleGeometry(0.86, 48), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, emissive: "#ffffff", emissiveMap: tex, emissiveIntensity: 0.06 }));
-    flor.rotation.x = -Math.PI / 2; flor.position.y = 0.305; grupo.add(flor);
-    // matas pequeñas alrededor del cantero, del color de la flor
-    const colorMata = s.capas[0] ? s.capas[0].color : "#4A9B2E";
-    for (let k = 0; k < 7; k++) { const a = k * TAU / 7, m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 0), mundo.M(k % 2 ? "#5FA845" : colorMata)); m.position.set(Math.cos(a) * 1.1, 0.12, Math.sin(a) * 1.1); grupo.add(m); }
-    const estaca = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.7, 0.05), mundo.M("#7A5230")); estaca.position.set(0, 0.35, 1.25); grupo.add(estaca);
-    const letrero = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.19, 0.03), [mundo.M(NAVY), mundo.M(NAVY), mundo.M(NAVY), mundo.M(NAVY), conLuz(letreroDe(s.nombre), 0.35), mundo.M(NAVY)]);
-    letrero.position.set(0, 0.72, 1.27); grupo.add(letrero);
-    grupo.rotation.y = Math.atan2(-x, -z);   // el letrero queda del lado de la plaza, mirando hacia ella
-    const circulo = [x, z, 1.05]; circulos.push(circulo);
-    canteros.push({ grupo, circulo });
+    const centro = pieza(new THREE.CircleGeometry(RADIO_CENTRO, 48), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, emissive: "#ffffff", emissiveMap: tex, emissiveIntensity: 0.12 }), 0, 0, 0.05, cara); centro.castShadow = false;
+    pieza(new THREE.CylinderGeometry(RADIO_CENTRO, 0.1, 0.12, 24), matTallo, 0, 0, -0.02, cara).rotation.x = Math.PI / 2;
+    const p = s.capas[0] ? petalosDe(s.capas[0]) : 9, tono = s.capas[0] ? EN_PIZARRA[s.capas[0].color] : "#93E66F", ancho = Math.min(0.42, TAU * RADIO_CENTRO / p * 1.12), azar = azarFijo(i + 5), aux = new THREE.Object3D(), petalos = new THREE.InstancedMesh(geoPetalo, new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide }), p), c = new THREE.Color();
+    for (let k = 0; k < p; k++) { const a = TAU * k / p; aux.position.set(-Math.sin(a) * RADIO_CENTRO * 0.94, Math.cos(a) * RADIO_CENTRO * 0.94, 0.02 + (k % 2) * 0.012); aux.rotation.set(0, 0, a); aux.scale.set(ancho, 0.3, 0.5); aux.updateMatrix(); petalos.setMatrixAt(k, aux.matrix); petalos.setColorAt(k, c.set(variar(tono, azar, 0.1))); } petalos.castShadow = true; cara.add(petalos);
+    pieza(new THREE.BoxGeometry(0.05, 0.5, 0.05), mundo.M("#7A5230"), 0, 0.2, 0.72); pieza(new THREE.BoxGeometry(0.75, 0.19, 0.03), [mundo.M(NAVY), mundo.M(NAVY), mundo.M(NAVY), mundo.M(NAVY), conLuz(letreroDe(s.nombre), 0.35), mundo.M(NAVY)], 0, 0.48, 0.74).rotation.x = -0.25;
+    canteros.push({ grupo, planta, tex, petalos, crece: i === nueva ? 0 : 1, solido: fisica.circulo(x, z, 0.62) }); planta.scale.setScalar(i === nueva ? 0.001 : 1);
   });
 }
+function crecerJardin(dt) { for (const k of canteros) if (k.crece < 1) { k.crece = Math.min(1, k.crece + dt / CRECER_S); const e = k.crece, s = 1 - Math.pow(1 - e, 3) * Math.cos(e * 6); k.planta.scale.set(limitar(s, 0.001, 1.1), limitar(e * 1.15, 0.001, 1) , limitar(s, 0.001, 1.1)); } }
 
 /* ---------- guardar y recuperar lo hecho ---------- */
 const guardado = almacen("livima_jardin3d");
@@ -390,36 +410,39 @@ function recuperar() {
   return true;
 }
 
-/* ---------- mensajes de Mati y avisos ---------- */
-let globoTimer = 0, avisoTimer = 0;
-const bajoLaBarra = () => `${document.querySelector(".hud").getBoundingClientRect().bottom + 8}px`;
+/* ---------- mensajes de Mati ---------- */
+let globoTimer = 0;
 function decirMati(html, { segundos = 0 } = {}) {
-  $("globoTexto").innerHTML = html; $("globo").style.top = bajoLaBarra(); $("globo").hidden = false;
-  clearTimeout(globoTimer); if (segundos) globoTimer = setTimeout(() => { $("globo").hidden = true; }, segundos * 1000);
+  $("globoTexto").innerHTML = html; $("globo").hidden = false; clearTimeout(globoTimer);
+  if (segundos) globoTimer = setTimeout(() => { $("globo").hidden = true; }, segundos * 1000);
 }
 $("globoCerrar").onclick = () => { $("globo").hidden = true; };
-function avisar(texto) {
-  $("aviso").textContent = texto; $("aviso").style.top = bajoLaBarra(); $("aviso").hidden = false;
-  clearTimeout(avisoTimer); avisoTimer = setTimeout(() => { $("aviso").hidden = true; }, 4500);
-}
 
-/* ---------- el mundo 3D o la vista ligera ---------- */
-const usarLigera = new URLSearchParams(location.search).has("ligera") || !hayWebGL();
-let mundo = null, recorrido = null, portal = null, R_MATI = null, guias = null, troncos = [];
-let rincon = null, cruce = null, texTrazo = null;
-const circulos = [], obstaculos = [];
-const Y = ALTO_PISO_PARADA;
+/* ---------- el mundo 3D o la versión dibujada ---------- */
+const pidenLigera = new URLSearchParams(location.search).has("ligera"), usarLigera = pidenLigera || !hayWebGL() || recuerdaDibujada();
+let mundo = null, recorrido = null, portal = null, R_MATI = null, guias = null, troncos = [], rincon = null, cruce = null, fisica = null, paneles = null, despeje = null, texTrazo = null, texResalte = null, predijo = false;
+const Y = ALTO_PISO_PARADA, PISO = Y + 0.05;
 // el espirógrafo gigante ocupa la plaza; la consola, a un lado; el taller de impresión, fuera de la plaza en su tarima
-const CENTRO = { x: 0, z: -0.6 };
-const CONSOLA = { x: -3.3, z: 3.5 };
-const TALLER = { x: -7.6, z: 0.6, ancho: 3.0, fondo: 2.2, giro: Math.PI / 2 };
-const PORTAL = { x: 1.8, z: 5.7 };
-const JUEGO = { x: 8.6, z: 0.2 };
-const ATRIL = { x: 7.0, z: 3.7 };
+const CENTRO = { x: 0, z: 0 }, CONSOLA = { x: -3.15, z: 4.05 }, TALLER = { x: -7.9, z: 0.4, ancho: 3.2, fondo: 2.4, giro: Math.PI / 2 };
+const PORTAL = { x: 1.8, z: 5.9 }, JUEGO = { x: 8.6, z: 0.2 }, ATRIL = { x: 7.0, z: 3.7 };
 const DESTINO_JUEGO = "07-jardin-de-las-espirales-juego.html", DESTINO_GUIA = "07-jardin-de-las-espirales-guia.html";
-const ALTO_AROS = 0.16;
-let piezasGigantes = null;   // { aros: {54: malla, ...}, engranajes: {24: grupo, ...}, lapiz }
+const ALTO_AROS = 0.17, ANCHO_ARO = 0.3, RADIO_PIZARRA = 4.42;
+let piezasGigantes = null;   // { aros, engranajes, lapiz, punta, paqAro, paqEng, numeros }
+const APOTEMA = 6 * Math.cos(Math.PI / 6), enElPiso = (x, z) => [0, 1, 2, 3, 4, 5].every(k => x * Math.sin(k * Math.PI / 3) + z * Math.cos(k * Math.PI / 3) <= APOTEMA);
 
+/* El piso: una pizarra redonda para que el trazo resalte y, alrededor, piedras acomodadas como las semillas del girasol:
+   cada una gira 137,5 grados respecto a la anterior, y de ese giro nacen las espirales */
+const GIRO_DORADO = 137.508 * Math.PI / 180;
+function pisoDelJardin() {
+  const R0 = 5.35, L = 2048, c = nuevoLienzo(L), x = c.getContext("2d"), k = L / 2 / R0, azar = azarFijo(77), tonos = ["#E3D2AC", "#C98F5E", "#8FA673"];
+  x.fillStyle = "#5C5140"; x.fillRect(0, 0, L, L); x.translate(L / 2, L / 2); const PASO = 0.0985;
+  for (let i = 1700; i < 3200; i++) { const r = PASO * Math.sqrt(i), a = i * GIRO_DORADO; if (r < RADIO_PIZARRA - 0.1 || r > R0 + 0.2) continue; x.fillStyle = variar(tonos[(i % 55) % 3], azar, 0.08); x.beginPath(); x.ellipse(Math.cos(a) * r * k, Math.sin(a) * r * k, 0.088 * k, 0.078 * k, a, 0, TAU); x.fill(); }
+  x.fillStyle = "#C9A15A"; x.beginPath(); x.arc(0, 0, (RADIO_PIZARRA + 0.05) * k, 0, TAU); x.fill(); x.fillStyle = "#22343B"; x.beginPath(); x.arc(0, 0, RADIO_PIZARRA * k, 0, TAU); x.fill();
+  x.save(); x.clip(); for (let i = 0; i < 1500; i++) { x.fillStyle = azar() < 0.5 ? "rgba(255,255,255,.022)" : "rgba(0,0,0,.05)"; x.beginPath(); x.ellipse((azar() - 0.5) * L, (azar() - 0.5) * L, 20 + azar() * 90, 3 + azar() * 9, azar() * 3, 0, TAU); x.fill(); }
+  for (let i = 8; i < 1900; i += 1) { const r = PASO * Math.sqrt(i) , a = i * GIRO_DORADO; x.fillStyle = "rgba(190,215,220,.09)"; x.beginPath(); x.arc(Math.cos(a) * r * k, Math.sin(a) * r * k, 0.018 * k, 0, TAU); x.fill(); } x.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const piso = mundo.malla(new THREE.CircleGeometry(R0, 6), new THREE.MeshStandardMaterial({ map: t, ...relieveDe(t, { fuerza: 1.1, liso: 0.6 }) }), 0, PISO + 0.004, 0); piso.rotation.x = -Math.PI / 2; piso.castShadow = false;
+}
 // un aro con dientes por dentro, o un engranaje con dientes por fuera, como las piezas impresas, en el plano XZ
 function formaDentada(radio, dientes, hondo, haciaAfuera) {
   const s = new THREE.Shape(), paso = TAU / dientes;
@@ -430,74 +453,88 @@ function formaDentada(radio, dientes, hondo, haciaAfuera) {
   s.closePath(); return s;
 }
 function construirPiezasGigantes() {
-  const { M, escena } = mundo, g = new THREE.Group(); g.position.set(CENTRO.x, Y, CENTRO.z); escena.add(g);
-  const verdePlaca = new THREE.MeshStandardMaterial({ color: "#5FA84A", roughness: 0.55 });
-  const aros = {}, engranajes = {};
+  const { M, escena } = mundo, g = new THREE.Group(); g.position.set(CENTRO.x, PISO, CENTRO.z); escena.add(g);
+  const verdePlaca = new THREE.MeshStandardMaterial({ color: "#5FA84A", roughness: 0.42 }), aros = {}, engranajes = {};
   LISTA_AROS.forEach(R => {
-    const Rr = R * DIENTE, forma = new THREE.Shape(); forma.absarc(0, 0, Rr + 0.3, 0, TAU, false);
-    const hueco = formaDentada(Rr, R, 0.06, false); forma.holes.push(new THREE.Path(hueco.getPoints()));
-    const geo = new THREE.ExtrudeGeometry(forma, { depth: ALTO_AROS, bevelEnabled: false, curveSegments: 48 }); geo.rotateX(-Math.PI / 2);
+    const Rr = R * DIENTE, forma = new THREE.Shape(); forma.absarc(0, 0, Rr + ANCHO_ARO, 0, TAU, false); forma.holes.push(new THREE.Path(formaDentada(Rr, R, 0.07, false).getPoints()));
+    const geo = new THREE.ExtrudeGeometry(forma, { depth: ALTO_AROS, bevelEnabled: false, curveSegments: 64 }); geo.rotateX(-Math.PI / 2);
     const m = new THREE.Mesh(geo, verdePlaca); m.receiveShadow = m.castShadow = true; g.add(m); aros[R] = m;
   });
   LISTA_ENGRANAJES.forEach(n => {
-    const rr = n * DIENTE, forma = formaDentada(rr - 0.05, n, 0.05, true);
-    ENGRANAJES[n].holesMm.forEach(mm => { const d = rr * mm / ENGRANAJES[n].radiusMm, h = new THREE.Path(); h.absarc(d, 0, 0.09, 0, TAU, true); forma.holes.push(h); });
-    const geo = new THREE.ExtrudeGeometry(forma, { depth: 0.03, bevelEnabled: false, curveSegments: 16 }); geo.rotateX(-Math.PI / 2);
-    const grupo = new THREE.Group(); g.add(grupo);
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: ENGRANAJES[n].color, roughness: 0.5, transparent: true, opacity: 0.45, depthWrite: false })); m.position.y = 0.025; grupo.add(m);
-    const eje = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 12), M("#FBF6EA")); eje.position.y = 0.06; grupo.add(eje);
-    engranajes[n] = grupo;
+    const rr = n * DIENTE, forma = formaDentada(rr - 0.06, n, 0.06, true); ENGRANAJES[n].holesMm.forEach(mm => { const d = rr * mm / ENGRANAJES[n].radiusMm, h = new THREE.Path(); h.absarc(d, 0, 0.09, 0, TAU, true); forma.holes.push(h); });
+    const geo = new THREE.ExtrudeGeometry(forma, { depth: 0.05, bevelEnabled: false, curveSegments: 16 }); geo.rotateX(-Math.PI / 2); const grupo = new THREE.Group(); g.add(grupo);
+    // acrílico: deja ver el trazo por debajo
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: EN_PIZARRA[ENGRANAJES[n].color], roughness: 0.15, transparent: true, opacity: 0.34, depthWrite: false })); m.position.y = 0.03; m.renderOrder = 4; m.castShadow = true; grupo.add(m);
+    const filo = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(formaDentada(rr - 0.06, n, 0.06, true).getPoints().map(q => new THREE.Vector3(q.x, 0.085, -q.y))), new THREE.LineBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.75 })); filo.renderOrder = 5; grupo.add(filo);
+    const eje = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.07, 16), materia("metal", "#D9DDE0", { roughness: 0.3, metalness: 0.8 })); eje.position.y = 0.08; grupo.add(eje); engranajes[n] = grupo;
   });
-  // el lápiz: un poste con la punta del color de la capa, que se ve desde lejos
-  const lapiz = new THREE.Group(); g.add(lapiz);
-  const palo = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.1, 10), M("#F2C14E")); palo.position.y = 0.62; lapiz.add(palo);
-  const punta = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 10), new THREE.MeshStandardMaterial({ color: "#4A9B2E", emissive: "#4A9B2E", emissiveIntensity: 0.6 }));
-  punta.rotation.x = Math.PI; punta.position.y = 0.1; lapiz.add(punta);
-  // el trazo, pegado al piso dentro del aro
-  texTrazo = new THREE.CanvasTexture(lienzoTrazo); texTrazo.colorSpace = THREE.SRGBColorSpace; texTrazo.anisotropy = 8;
-  const piso = new THREE.Mesh(new THREE.PlaneGeometry(METROS_LIENZO, METROS_LIENZO), new THREE.MeshBasicMaterial({ map: texTrazo, transparent: true, depthWrite: false }));
-  piso.rotation.x = -Math.PI / 2; piso.position.y = 0.07; piso.renderOrder = 1; g.add(piso);
-  piezasGigantes = { aros, engranajes, lapiz, punta };
+  // el lápiz: hexagonal, de madera, con la punta del color de la capa
+  const lapiz = new THREE.Group(); g.add(lapiz); const poner = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.castShadow = true; lapiz.add(m); return m; };
+  poner(new THREE.CylinderGeometry(0.075, 0.075, 0.95, 6), M("#F2C14E", { roughness: 0.4 }), 0.78); poner(new THREE.CylinderGeometry(0.075, 0.022, 0.2, 12), materia("madera", "#E3C08F"), 0.205); poner(new THREE.CylinderGeometry(0.078, 0.078, 0.09, 12), materia("metal", "#C9CED2", { metalness: 0.85, roughness: 0.3 }), 1.3); poner(new THREE.SphereGeometry(0.075, 12, 8), M("#E57A8A"), 1.36);
+  const punta = poner(new THREE.SphereGeometry(0.055, 12, 10), new THREE.MeshStandardMaterial({ color: "#fff", emissive: "#fff", emissiveIntensity: 0.75 }), 0.1);
+  // el trazo y los pétalos contados, pegados a la pizarra dentro del aro
+  const plano = (lienzo, y, orden) => { const t = new THREE.CanvasTexture(lienzo); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(METROS_LIENZO, METROS_LIENZO), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = y; m.renderOrder = orden; g.add(m); return t; };
+  texTrazo = plano(lienzoTrazo, 0.014, 1); texResalte = plano(lienzoResalte, 0.018, 2);
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: "#ffffff", emissiveIntensity: 0.04 }), paqAro = new THREE.Mesh(new THREE.BufferGeometry(), mat), paqEng = new THREE.Mesh(new THREE.BufferGeometry(), mat); g.add(paqAro); paqEng.renderOrder = 6; g.add(paqEng);
+  piezasGigantes = { g, aros, engranajes, lapiz, punta, paqAro, paqEng };
+}
+// anillo partido en "total" tramos de color. Los límites caen donde nacen las puntas de los pétalos
+function anilloDePaquetes(r0, r1, total, dientes, corrido) {
+  const pos = [], col = [], c = new THREE.Color(), finos = Math.max(2, Math.round(dientes / total) * 2);
+  for (let i = 0; i < total; i++) { c.set(tonoPaquete(i, total)); for (let k = 0; k < finos; k++) { const a = TAU * (i - corrido + k / finos) / total, b = TAU * (i - corrido + (k + 1) / finos) / total, p = (r, t) => [Math.cos(t) * r, 0, Math.sin(t) * r]; pos.push(...p(r0, a), ...p(r1, b), ...p(r1, a), ...p(r0, a), ...p(r0, b), ...p(r1, b)); for (let q = 0; q < 6; q++) col.push(c.r, c.g, c.b); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
+}
+let paquetesDe = "";
+function pintarPaquetes() {
+  if (!piezasGigantes) return; const c = capaActiva(), { paqAro, paqEng, engranajes } = piezasGigantes, ver = verPaquetes(), clave = c.R + "/" + c.n; paqAro.visible = paqEng.visible = ver; if (!ver) return;
+  if (clave !== paquetesDe) { paquetesDe = clave; const Rr = c.R * DIENTE, rr = c.n * DIENTE; paqAro.geometry.dispose(); paqAro.geometry = anilloDePaquetes(Rr + 0.03, Rr + ANCHO_ARO - 0.03, petalosDe(c), c.R, 0.5); paqAro.position.y = ALTO_AROS + 0.006; paqEng.geometry.dispose(); paqEng.geometry = anilloDePaquetes(rr - 0.26, rr - 0.07, vueltasDe(c), c.n, 0); }
+  engranajes[c.n].add(paqEng); paqEng.position.set(0, 0.092, 0);
 }
 function colocarPiezasGigantes() {
   if (!piezasGigantes) return;
-  const c = capaActiva(), { aros, engranajes, lapiz, punta } = piezasGigantes;
-  Object.entries(aros).forEach(([R, m]) => { m.visible = +R === c.R; });
-  Object.entries(engranajes).forEach(([n, g]) => { g.visible = +n === c.n; });
-  const Rr = c.R * DIENTE, rr = c.n * DIENTE, cx = (Rr - rr) * Math.cos(c.theta), cz = (Rr - rr) * Math.sin(c.theta), [px, pz] = puntoLapiz(c, c.theta);
-  const g = engranajes[c.n]; g.position.set(cx, 0, cz); g.rotation.y = -Math.atan2(pz - cz, px - cx);
-  // el agujero elegido, girado hasta donde está el lápiz
-  const dAgujero = rr * fraccionAgujero(c), primero = rr * ENGRANAJES[c.n].holesMm[0] / ENGRANAJES[c.n].radiusMm;
-  g.children[0].position.x = 0; g.userData.d = dAgujero; g.userData.primero = primero;
-  lapiz.position.set(px, 0, pz);
-  punta.material.color.set(c.color); punta.material.emissive.set(c.color);
+  const c = capaActiva(), { aros, engranajes, lapiz, punta } = piezasGigantes, contando = conteo.corre || conteo.fin;
+  for (const R in aros) aros[R].visible = +R === c.R; for (const n in engranajes) engranajes[n].visible = +n === c.n && !contando; lapiz.visible = !contando;   // al contar, nada queda encima de los pétalos
+  const Rr = c.R * DIENTE, rr = c.n * DIENTE, cx = (Rr - rr) * Math.cos(c.theta), cz = (Rr - rr) * Math.sin(c.theta), [px, pz] = puntoLapiz(c, c.theta), g = engranajes[c.n];
+  g.position.set(cx, 0, cz); g.rotation.y = -Math.atan2(pz - cz, px - cx); lapiz.position.set(px, 0, pz);
+  const q = EN_PIZARRA[c.color]; punta.material.color.set(q); punta.material.emissive.set(q); if (solidoLapiz) { solidoLapiz.x = CENTRO.x + px; solidoLapiz.z = CENTRO.z + pz; }
+}
+let solidoLapiz = null;
+
+// los números de los pétalos contados, por encima de todo
+const NUMEROS = [], texNumero = {};
+function ponerNumeros(datos) {
+  if (!piezasGigantes) return; const L = datos.L || [], t = limitar((datos.separan || 1) * 0.62, 0.3, 0.52) * limitar(430 / Math.max(200, $("mundo").clientHeight), 0.8, 1.25);
+  while (NUMEROS.length < L.length) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); s.renderOrder = 20; piezasGigantes.g.add(s); NUMEROS.push(s); }
+  NUMEROS.forEach((s, i) => {
+    s.visible = i < L.length; if (!s.visible) return; const e = L[i];
+    const m = texNumero[e.texto] || (texNumero[e.texto] = texturaLetrero(128, 96, (x, w, h) => { x.clearRect(0, 0, w, h); x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 74px system-ui, sans-serif"; x.lineWidth = 17; x.lineJoin = "round"; x.strokeStyle = "#0B1820"; x.strokeText(e.texto, w / 2, h / 2 + 4); x.fillStyle = "#fff"; x.fillText(e.texto, w / 2, h / 2 + 4); }));
+    if (s.material.map !== m) { s.material.map = m; s.material.needsUpdate = true; } s.scale.set(t * 1.33, t, 1); s.position.set(e.x, 0.3, e.z);
+  });
 }
 
 // el giro: avanza el ángulo de la capa activa y traza el pedazo nuevo
 function avanzar(dt) {
-  const c = capaActiva();
-  if (!girando || c.hecha) return;
-  const final = TAU * vueltasDe(c), antes = c.theta;
-  c.theta = Math.min(final, c.theta + VELOCIDADES[velocidad - 1] * dt);
+  avanzarConteo(dt); const c = capaActiva(); if (!girando || c.hecha) return;
+  const final = TAU * vueltasDe(c), antes = c.theta; c.theta = Math.min(final, c.theta + VELOCIDADES[velocidad - 1] * dt);
   if (mundo) { trazar(lienzoTrazo.getContext("2d"), c, antes, c.theta, PX, LADO_TRAZO / 2); texTrazo.needsUpdate = true; colocarPiezasGigantes(); }
-  if (c.theta >= final) { c.hecha = true; girando = false; terminoLaFlor(); }
+  if (c.theta >= final) { c.hecha = true; girando = false; terminoLaFlor(); } else if ((sinLeer += dt) > 0.15) { sinLeer = 0; leerGiro(); }
 }
 
 // La consola: un atril inclinado con la placa del espirógrafo y una perilla, mirando hacia el aro
 function consola() {
   const { M, malla, escena } = mundo, g = new THREE.Group(); g.position.set(CONSOLA.x, Y, CONSOLA.z); g.rotation.y = rumboHacia(CENTRO.x - CONSOLA.x, CENTRO.z - CONSOLA.z) + Math.PI; escena.add(g);
-  malla(new THREE.CylinderGeometry(0.12, 0.18, 0.95, 10), M("#5c3d22"), 0, 0.47, 0, g);
+  malla(new THREE.CylinderGeometry(0.12, 0.18, 0.95, 10), materia("madera", "#6B4527", { metros: true }), 0, 0.47, 0, g);
   const tapa = texturaLetrero(512, 360, (x, w, h) => {
     x.fillStyle = "#0E2141"; x.fillRect(0, 0, w, h); x.fillStyle = "#7CFF4F"; x.font = "700 40px 'Segoe UI', Arial"; x.textAlign = "center"; x.fillText("Espirógrafo", w / 2, 56);
     x.strokeStyle = "#33E0D6"; x.lineWidth = 4; x.beginPath(); x.arc(w / 2, 210, 110, 0, TAU); x.stroke();
     x.strokeStyle = "#FFA24A"; x.beginPath(); for (let t = 0; t <= TAU * 5 + 0.01; t += 0.05) { const R = 110, r = 40, d = 30, k = (R - r) / r, px = (R - r) * Math.cos(t) + d * Math.cos(k * t), py = (R - r) * Math.sin(t) - d * Math.sin(k * t); t ? x.lineTo(w / 2 + px, 210 + py) : x.moveTo(w / 2 + px, 210 + py); } x.stroke();
   });
   const m = malla(new THREE.BoxGeometry(0.9, 0.06, 0.64), [M("#1B3A6B"), M("#1B3A6B"), conLuz(tapa, 0.5), M("#1B3A6B"), M("#1B3A6B"), M("#1B3A6B")], 0, 1.0, 0, g); m.rotation.x = 0.45;
-  circulos.push([CONSOLA.x, CONSOLA.z, 0.45]);
+  fisica.circulo(CONSOLA.x, CONSOLA.z, 0.4, [-1, Y + 1.15]);
 }
 
 // Las piezas reales del archivo de impresión, en tamaño grande sobre la mesa del taller
-const ESCALA_PIEZAS = 0.0062;   // 1 mm de la pieza real = 6,2 mm en el taller
+const ESCALA_PIEZAS = 0.0033, GRUESO_VISTO = 2;   // 1 mm de la pieza real = 3,3 mm en el taller; el grueso va al doble, para que las capas se noten
 const COLOR_PIEZA = { placa: "#5FA84A", 44: "#1F8A8A", 39: "#D9701A", 36: "#6B3FA0", 24: "#1B3A6B" };
 const NOMBRE_PIEZA = { todo: "Todas", placa: "Placa", 44: "44", 39: "39", 36: "36", 24: "24" };
 function decodificar(s, Tipo) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Tipo(u.buffer); }
@@ -510,52 +547,109 @@ function geometriaDePieza(p, ox, oy) {
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(p.i, 1)); g.computeVertexNormals();
   return g;
 }
+/* La impresora: de las que mueven la cama hacia adelante y hacia atrás y el cabezal de lado a lado; el puente sube una capa cada vez.
+   Medidas de una de escritorio (cama de 235 mm, marco de 440 mm), a la misma escala de las piezas */
+let impresora = null; const techoTaller = [];   // el techo se aparta cuando se mira la impresora
+const CAPAS = 3, CAPA_S = 3.4, FONDO_BOQUILLA = 0.02, ALTO_CAMA = 0.235;
+function construirImpresora(padre) {
+  const { M } = mundo, ip = new THREE.Group(); padre.add(ip); const porMat = new Map();
+  const negro = materia("metal", "#2A2D33", { metalness: 0.45, roughness: 0.5 }), plata = materia("metal", "#C4C9CE", { metalness: 0.75, roughness: 0.32 }), oscuro = M("#15171A", { roughness: 0.75 }), naranja = M("#E8742A", { roughness: 0.42 }), laton = materia("metal", "#D9A93F", { metalness: 0.85, roughness: 0.28 });
+  // las piezas quietas de cada grupo se juntan por material
+  const poner = (grupo, mat, geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { geo = (geo.index ? geo.toNonIndexed() : geo); geo.rotateX(rx); geo.rotateY(ry); geo.rotateZ(rz); geo.translate(x, y, z); if (!porMat.has(grupo)) porMat.set(grupo, new Map()); const m = porMat.get(grupo); if (!m.has(mat)) m.set(mat, []); m.get(mat).push(geo); };
+  const caja = (a, b, c) => new THREE.BoxGeometry(a, b, c), cil = (r, h, n = 20, r2 = r) => new THREE.CylinderGeometry(r, r2, h, n), suelta = (geo, mat, x, y, z, p = ip) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; p.add(m); return m; };
+  // perfil de aluminio: cuatro aristas con su ranura a cada lado
+  const perfil = (g, largo, x, y, z, eje) => { const l = 0.066, c = eje === "x" ? caja(largo, l, l) : eje === "y" ? caja(l, largo, l) : caja(l, l, largo); poner(g, negro, c, x, y, z); const q = 0.018, e = l + 0.003; if (eje !== "z") { poner(g, oscuro, eje === "x" ? caja(largo, q, e) : caja(q, largo, e), x, y, z); } poner(g, oscuro, eje === "x" ? caja(largo, e, q) : eje === "y" ? caja(e, largo, q) : caja(e, q, largo), x, y, z); };
+  const W = 0.66, ZM = -0.15, ALTO = 1.32;
+  // base con patas, la vía de la cama y la caja de control con pantalla
+  perfil(ip, 1.36, 0, 0.075, 0.44, "x"); perfil(ip, 1.36, 0, 0.075, -0.5, "x"); perfil(ip, 1.0, -0.12, 0.11, -0.03, "z"); perfil(ip, 1.0, 0.12, 0.11, -0.03, "z"); poner(ip, oscuro, caja(0.03, 0.012, 0.98), 0, 0.15, -0.03);
+  for (const [a, b] of [[-0.62, 0.44], [0.62, 0.44], [-0.62, -0.5], [0.62, -0.5]]) poner(ip, oscuro, cil(0.045, 0.045), a, 0.022, b); poner(ip, negro, caja(0.14, 0.13, 0.13), 0, 0.12, -0.6); poner(ip, plata, cil(0.03, 0.04), 0, 0.2, -0.6);
+  poner(ip, negro, caja(0.46, 0.13, 0.26), 0.44, 0.09, 0.62); const tablero = new THREE.Group(); tablero.position.set(0.44, 0.2, 0.62); tablero.rotation.x = 0.62; ip.add(tablero); poner(tablero, negro, caja(0.46, 0.05, 0.28));
+  const lienzo = nuevoLienzo(2); lienzo.width = 320; lienzo.height = 200; const texPantalla = new THREE.CanvasTexture(lienzo); texPantalla.colorSpace = THREE.SRGBColorSpace; suelta(new THREE.PlaneGeometry(0.28, 0.175).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: texPantalla, emissive: "#ffffff", emissiveMap: texPantalla, emissiveIntensity: 0.75, roughness: 0.3 }), -0.055, 0.027, 0, tablero).castShadow = false;
+  const perilla = suelta(cil(0.036, 0.04, 24), naranja, 0.16, 0.04, 0.02, tablero);
+  // marco: dos columnas, travesaño, tornillos que suben el puente y sus motores
+  for (const a of [-1, 1]) { perfil(ip, ALTO, a * W, 0.1 + ALTO / 2, ZM, "y"); poner(ip, plata, cil(0.013, ALTO - 0.12, 10), a * (W - 0.09), 0.12 + ALTO / 2, ZM); poner(ip, negro, caja(0.11, 0.13, 0.11), a * (W - 0.09), 0.12, ZM); poner(ip, laton, cil(0.022, 0.04, 14), a * (W - 0.09), 0.205, ZM); } perfil(ip, 1.39, 0, 0.1 + ALTO + 0.033, ZM, "x");
+  // la cama: se desliza con la pieza encima
+  const cama = new THREE.Group(); ip.add(cama); poner(cama, plata, caja(0.82, 0.018, 0.82), 0, ALTO_CAMA - 0.03, 0); poner(cama, negro, caja(0.36, 0.02, 0.4), 0, ALTO_CAMA - 0.075, 0);
+  for (const a of [-1, 1]) for (const b of [-1, 1]) { poner(cama, plata, cil(0.02, 0.045, 10), a * 0.36, ALTO_CAMA - 0.06, b * 0.36); poner(cama, naranja, cil(0.042, 0.022, 12), a * 0.36, ALTO_CAMA - 0.09, b * 0.36); poner(cama, oscuro, cil(0.035, 0.03, 16), a * 0.17, ALTO_CAMA - 0.098, b * 0.16, 0, 0, Math.PI / 2); }
+  const placa = nuevoLienzo(512), x = placa.getContext("2d"), azar = azarFijo(9); x.fillStyle = "#30353B"; x.fillRect(0, 0, 512, 512); for (let i = 0; i < 9000; i++) { x.fillStyle = azar() < 0.5 ? "rgba(255,255,255,.07)" : "rgba(0,0,0,.16)"; x.fillRect(azar() * 512, azar() * 512, 2, 2); } x.strokeStyle = "rgba(255,255,255,.17)"; x.lineWidth = 1.5; for (let k = 1; k < 12; k++) { x.beginPath(); x.moveTo(k * 512 / 12, 22); x.lineTo(k * 512 / 12, 490); x.moveTo(22, k * 512 / 12); x.lineTo(490, k * 512 / 12); x.stroke(); } x.strokeStyle = "rgba(255,255,255,.4)"; x.strokeRect(22, 22, 468, 468); const tPlaca = new THREE.CanvasTexture(placa); tPlaca.colorSpace = THREE.SRGBColorSpace; tPlaca.anisotropy = 8;
+  suelta(caja(0.79, 0.014, 0.79), [oscuro, oscuro, new THREE.MeshStandardMaterial({ map: tPlaca, roughness: 0.75 }), oscuro, oscuro, oscuro], 0, ALTO_CAMA - 0.012, 0, cama); for (const a of [-0.24, 0.24]) poner(cama, plata, caja(0.075, 0.022, 0.05), a, ALTO_CAMA, 0.395);
+  // el puente sube con los tornillos; por él corre el cabezal, movido por la correa
+  const puente = new THREE.Group(); ip.add(puente); perfil(puente, 1.2, 0, 0.17, ZM + 0.07, "x"); poner(puente, oscuro, caja(1.18, 0.022, 0.008), 0, 0.185, ZM + 0.107);
+  for (const a of [-1, 1]) { poner(puente, negro, caja(0.17, 0.24, 0.02), a * (W - 0.05), 0.17, ZM + 0.045); for (const h of [0.08, 0.26]) poner(puente, oscuro, cil(0.034, 0.03, 18), a * (W + 0.045), h, ZM, Math.PI / 2); }
+  poner(puente, negro, caja(0.13, 0.13, 0.13), -W - 0.03, 0.31, ZM + 0.02); poner(puente, naranja, caja(0.1, 0.09, 0.05), -W - 0.03, 0.31, ZM + 0.11); const pinon = suelta(cil(0.032, 0.02, 12).rotateX(Math.PI / 2), laton, -W - 0.03, 0.31, ZM + 0.145, puente);
+  // el cabezal: disipador de aletas, ventilador, bloque caliente y boquilla de latón
+  const cabezal = new THREE.Group(); puente.add(cabezal); const zc = FONDO_BOQUILLA; poner(cabezal, negro, caja(0.17, 0.2, 0.02), 0, 0.17, ZM + 0.12);
+  for (let k = 0; k < 7; k++) poner(cabezal, plata, cil(0.046, 0.009, 20), 0, 0.105 + k * 0.018, zc); poner(cabezal, plata, cil(0.02, 0.15, 12), 0, 0.15, zc); poner(cabezal, negro, caja(0.17, 0.035, 0.17), 0, 0.245, zc - 0.02); poner(cabezal, negro, caja(0.016, 0.16, 0.17), -0.078, 0.16, zc - 0.02); poner(cabezal, negro, caja(0.016, 0.16, 0.17), 0.078, 0.16, zc - 0.02);
+  poner(cabezal, new THREE.MeshStandardMaterial({ color: "#B9602E", roughness: 0.5, metalness: 0.4 }), caja(0.075, 0.036, 0.055), 0.008, 0.066, zc); poner(cabezal, laton, cil(0.02, 0.016, 6), 0, 0.04, zc); poner(cabezal, laton, cil(0.02, 0.034, 16, 0.005), 0, 0.017, zc);
+  poner(cabezal, negro, new THREE.TorusGeometry(0.062, 0.011, 8, 28), 0, 0.17, zc + 0.07); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) poner(cabezal, negro, caja(0.03, 0.03, 0.022), a * 0.056, 0.17 + b * 0.056, zc + 0.07); const aspas = new THREE.Group(); aspas.position.set(0, 0.17, zc + 0.068); cabezal.add(aspas); poner(aspas, naranja, cil(0.02, 0.018, 14), 0, 0, 0, Math.PI / 2); for (let k = 0; k < 7; k++) { const g = caja(0.02, 0.042, 0.003); g.rotateY(0.6); g.translate(0, 0.037, 0); g.rotateZ(k * TAU / 7); poner(aspas, naranja, g); }
+  poner(cabezal, negro, caja(0.05, 0.08, 0.05), 0.115, 0.1, zc); poner(cabezal, negro, cil(0.012, 0.075, 10), 0.075, 0.045, zc, 0, 0, 1.05);
+  const brasa = suelta(new THREE.SphereGeometry(0.0095, 10, 8), new THREE.MeshStandardMaterial({ color: "#5a3a20", emissive: "#FF7A2A", emissiveIntensity: 0 }), 0, 0.005, zc, cabezal); brasa.castShadow = false;
+  // el rollo de filamento, arriba, de cara a quien mira
+  poner(ip, negro, caja(0.05, 0.27, 0.03), 0.22, 0.1 + ALTO + 0.19, ZM); poner(ip, plata, cil(0.022, 0.2, 14), 0.22, 0.1 + ALTO + 0.31, ZM + 0.09, Math.PI / 2); const rollo = new THREE.Group(); rollo.position.set(0.22, 0.1 + ALTO + 0.31, ZM + 0.1); ip.add(rollo); const hilo = new THREE.MeshStandardMaterial({ color: "#5FA84A", roughness: 0.45 });
+  { const tapa = () => { const f = new THREE.Shape(); f.absarc(0, 0, 0.225, 0, TAU); const h = new THREE.Path(); h.absarc(0, 0, 0.032, 0, TAU, true); f.holes.push(h); for (let k = 0; k < 6; k++) { const o = new THREE.Path(); o.absarc(Math.cos(k * TAU / 6) * 0.1, Math.sin(k * TAU / 6) * 0.1, 0.03, 0, TAU, true); f.holes.push(o); } return new THREE.ExtrudeGeometry(f, { depth: 0.012, bevelEnabled: false, curveSegments: 28 }); }; const gris = M("#3A3F46", { roughness: 0.5 }); poner(rollo, gris, tapa(), 0, 0, 0.052); poner(rollo, gris, tapa(), 0, 0, -0.064); poner(rollo, gris, cil(0.09, 0.1, 24), 0, 0, 0, Math.PI / 2); for (let k = 0; k < 7; k++) poner(rollo, hilo, new THREE.TorusGeometry(0.178, 0.0105, 8, 40), 0, 0, -0.045 + k * 0.015); poner(rollo, hilo, cil(0.18, 0.1, 40), 0, 0, 0, Math.PI / 2); }
+  for (const [grupo, mats] of porMat) for (const [mat, l] of mats) { const m = new THREE.Mesh(unir(l), mat); m.castShadow = m.receiveShadow = true; grupo.add(m); }
+  // hilo y cables: siguen al cabezal
+  const linea = (mat, radio) => { const m = new THREE.Mesh(new THREE.BufferGeometry(), mat); m.castShadow = true; ip.add(m); return { m, radio, trazar(p) { m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(q => new THREE.Vector3(...q))), 22, radio, 6); } }; };
+  const tubo = linea(new THREE.MeshStandardMaterial({ color: "#EEF2F4", roughness: 0.3, transparent: true, opacity: 0.9 }), 0.011), cable = linea(oscuro, 0.014), hebra = linea(hilo, 0.006);
+  grupoPiezas = new THREE.Group(); grupoPiezas.position.y = ALTO_CAMA - 0.004; cama.add(grupoPiezas);
+  return { ip, cama, puente, cabezal, brasa, aspas, rollo, pinon, perilla, hilo, tubo, cable, hebra, lienzo, texPantalla, corre: false, p: 1, x: -0.4, y: 0.62, z: 0, dicho: "" };
+}
 function taller() {
   const { M, malla, escena, alturaLocal } = mundo, T = TALLER;
-  // una tarima de madera que nivela el terreno junto a la plaza
-  const esquinas = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => alturaLocal(T.x + sx * T.ancho / 2, T.z + sz * T.fondo / 2));
-  T.y = Math.max(...esquinas) + 0.12;
-  const g = new THREE.Group(); g.position.set(T.x, T.y, T.z); g.rotation.y = T.giro; escena.add(g);
-  malla(new THREE.BoxGeometry(T.ancho + 0.4, 0.14 + T.y - Math.min(...esquinas), T.fondo + 0.4), M("#8A6A44"), 0, -(0.14 + T.y - Math.min(...esquinas)) / 2 + 0.07, 0, g);
-  const blanco = M("#F4F3EE"), azul = M(NAVY);
-  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => malla(new THREE.BoxGeometry(0.1, 2.5, 0.1), blanco, sx * T.ancho / 2, 1.25, sz * T.fondo / 2, g));
-  malla(new THREE.BoxGeometry(T.ancho + 0.4, 0.1, T.fondo + 0.4), azul, 0, 2.55, 0, g);
-  malla(new THREE.BoxGeometry(T.ancho, 2.3, 0.06), blanco, 0, 1.15, -T.fondo / 2, g);
+  // una tarima de madera que nivela el terreno junto a la plaza; se sube por una rampa
+  const suelo = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => alturaLocal(T.x + a * T.fondo / 2, T.z + b * T.ancho / 2)); T.y = Math.max(...suelo, Y + 0.1) + 0.1; const hondo = T.y - Math.min(...suelo) + 0.3;
+  const g = new THREE.Group(); g.position.set(T.x, T.y, T.z); g.rotation.y = T.giro; escena.add(g); const tabla = materia("madera", "#A9804F", { metros: true }), blanco = M("#EFEBDD", { roughness: 0.85 }), azul = M(NAVY);
+  malla(new THREE.BoxGeometry(T.ancho + 0.4, hondo, T.fondo + 0.4), materia("piedra", "#A8A296", { metros: true }), 0, -hondo / 2 - 0.05, 0, g); repetir(g, new THREE.BoxGeometry(0.21, 0.05, T.fondo + 0.4), tabla, Array.from({ length: 17 }, (_, k) => ({ x: (k - 8) * 0.2125, y: -0.025, z: 0 })));
+  repetir(g, new THREE.BoxGeometry(0.1, 2.5, 0.1), blanco, [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => ({ x: a * T.ancho / 2, y: 1.25, z: b * T.fondo / 2 })));
+  techoTaller.push(malla(new THREE.BoxGeometry(T.ancho + 0.5, 0.1, T.fondo + 0.5), azul, 0, 2.55, 0, g)); malla(new THREE.BoxGeometry(T.ancho, 2.3, 0.06), blanco, 0, 1.15, -T.fondo / 2, g);
   const nombre = texturaLetrero(1024, 200, (x, w, h) => { x.fillStyle = NAVY; x.fillRect(0, 0, w, h); x.fillStyle = "#8BD46A"; x.fillRect(0, h - 16, w, 16); x.fillStyle = "#FBF6EA"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 86px Georgia, serif"; x.fillText("Taller de impresión 3D", w / 2, h / 2 - 6); });
-  malla(new THREE.BoxGeometry(2.4, 0.46, 0.05), [azul, azul, azul, azul, conLuz(nombre), azul], 0, 2.84, T.fondo / 2 - 0.05, g).castShadow = false;
-  // la impresora 3D: marco, cama, cabezal y el carrete de filamento
-  const negro = M("#2b2f36", { metalness: 0.4, roughness: 0.5 }), ip = new THREE.Group(); ip.position.set(-T.ancho / 2 + 0.5, 0.8, -T.fondo / 2 + 0.45); g.add(ip);
-  malla(new THREE.BoxGeometry(0.75, 0.8, 0.7), M("#7A5230"), 0, -0.4, 0, ip);
-  [[-0.3, -0.27], [0.3, -0.27]].forEach(([x, z]) => malla(new THREE.BoxGeometry(0.05, 0.75, 0.05), negro, x, 0.38, z, ip));
-  malla(new THREE.BoxGeometry(0.65, 0.05, 0.05), negro, 0, 0.62, -0.27, ip);
-  malla(new THREE.BoxGeometry(0.55, 0.03, 0.5), M("#3a3f47"), 0, 0.05, 0, ip);
-  malla(new THREE.BoxGeometry(0.1, 0.12, 0.1), M("#D9701A"), 0.05, 0.6, -0.2, ip);
-  const carrete = malla(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 20), M("#5FA84A"), 0, 0.9, -0.27, ip); carrete.rotation.x = Math.PI / 2;
-  // la mesa con el plato giratorio de las piezas
-  malla(new THREE.BoxGeometry(1.7, 0.06, 1.1), M("#A9804F"), 0.55, 0.86, 0, g);
-  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => malla(new THREE.BoxGeometry(0.06, 0.86, 0.06), M("#7A5230"), 0.55 + sx * 0.78, 0.43, sz * 0.48, g));
-  grupoPiezas = new THREE.Group(); grupoPiezas.position.set(0.55, 0.9, 0); g.add(grupoPiezas);
+  { const q = malla(new THREE.BoxGeometry(2.4, 0.46, 0.05), [azul, azul, azul, azul, conLuz(nombre), azul], 0, 2.84, T.fondo / 2 - 0.05, g); q.castShadow = false; techoTaller.push(q); }
+  // un afiche al fondo: de los dientes a la flor
+  const afiche = texturaLetrero(640, 420, (x, w, h) => { x.fillStyle = "#FBF6EA"; x.fillRect(0, 0, w, h); x.fillStyle = NAVY; x.textAlign = "center"; x.font = "700 44px Georgia, serif"; x.fillText("Un paquete de dientes, un pétalo", w / 2, 60, w - 40); x.font = "600 34px 'Segoe UI', Arial"; x.fillText("54 = 9 paquetes de 6", w / 2, 392); const c = { R: 54, n: 24, h: 2, color: "#D9701A" }, k = 58; for (let i = 0; i < 9; i++) { x.strokeStyle = tonoPaquete(i, 9); x.lineWidth = 16; x.beginPath(); x.arc(w / 2, 214, 54 * DIENTE * k, TAU * (i - 0.5) / 9, TAU * (i + 0.5) / 9); x.stroke(); } x.save(); x.translate(w / 2 - 214, 0); trazar(x, c, 0, TAU * 4, k * 0.94, 214, { color: "#D9701A", ancho: 0.06 }); x.restore(); });
+  malla(new THREE.BoxGeometry(1.12, 0.735, 0.03), [M("#7A5230"), M("#7A5230"), M("#7A5230"), M("#7A5230"), conLuz(afiche, 0.3), M("#7A5230")], -0.95, 1.83, -T.fondo / 2 + 0.05, g).castShadow = false;
+  malla(new THREE.BoxGeometry(2.0, 0.06, 1.42), tabla, 0.45, 0.72, -0.12, g); repetir(g, new THREE.BoxGeometry(0.08, 0.7, 0.08), materia("madera", "#7A5230", { metros: true }), [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => ({ x: 0.45 + a * 0.92, y: 0.35, z: -0.12 + b * 0.62 })));
+  const sitio = new THREE.Group(); sitio.position.set(0.5, 0.75, -0.2); g.add(sitio); impresora = construirImpresora(sitio);
+  { const luz = new THREE.PointLight("#FFF1D8", 5, 5, 1.6); luz.position.set(0.3, 2.35, 0.9); g.add(luz); malla(new THREE.BoxGeometry(1.1, 0.04, 0.09), new THREE.MeshStandardMaterial({ color: "#fff", emissive: "#FFF1D8", emissiveIntensity: 1.1 }), 0.3, 2.47, 0.7, g).castShadow = false; techoTaller.push(g.children[g.children.length - 1]); }
   const placa = PIEZAS.find(p => p.id === "placa"), GCX = placa ? placa.cx : 0, GCY = placa ? placa.cy : 0;
-  PIEZAS.forEach(p => {
-    const m = new THREE.Mesh(geometriaDePieza(p, p.cx - GCX, p.cy - GCY), new THREE.MeshStandardMaterial({ color: COLOR_PIEZA[p.id] || "#5FA84A", roughness: 0.55, side: THREE.DoubleSide }));
-    m.castShadow = true; grupoPiezas.add(m); mallasPiezas[p.id] = { malla: m, origen: [p.cx - GCX, p.cy - GCY] };
-  });
-  mundo.alAnimar.push((t, dt) => { if (grupoPiezas) grupoPiezas.rotation.y += dt * 0.3; });
-  // choque: la tarima es piso; los postes, la impresora y la mesa se chocan
+  // el juego terminado, colgado en la pared
+  { const juego = new THREE.Group(); juego.position.set(-0.95, 1.06, -T.fondo / 2 + 0.06); juego.rotation.x = Math.PI / 2; juego.scale.setScalar(1.15); g.add(juego); PIEZAS.forEach(p => { const m = new THREE.Mesh(geometriaDePieza(p, p.cx - GCX, p.cy - GCY), new THREE.MeshStandardMaterial({ color: COLOR_PIEZA[p.id] || "#5FA84A", roughness: 0.5, side: THREE.DoubleSide })); m.castShadow = true; juego.add(m); }); }
+  // cada pieza lleva dos copias: lo ya impreso y la capa que va saliendo, cortada justo bajo la boquilla
+  mundo.renderer.localClippingEnabled = true; impresora.corte = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
+  PIEZAS.forEach(p => { const geo = geometriaDePieza(p, p.cx - GCX, p.cy - GCY), o = { color: COLOR_PIEZA[p.id] || "#5FA84A", roughness: 0.5, side: THREE.DoubleSide }, grupo = new THREE.Group(), hecha = new THREE.Mesh(geo, new THREE.MeshStandardMaterial(o)), capa = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ ...o, clippingPlanes: [impresora.corte] })); hecha.castShadow = true; capa.visible = false; grupo.add(hecha, capa); grupoPiezas.add(grupo); mallasPiezas[p.id] = { malla: grupo, hecha, capa, origen: [p.cx - GCX, p.cy - GCY], w: p.w, h: p.h }; });
+  ponerCapas(CAPAS, false);
+  // por dónde se camina: la tarima, la rampa y el techo; la mesa, la pared y los postes son macizos
   const enMundo = (x, z) => ({ x: T.x + x * Math.cos(T.giro) + z * Math.sin(T.giro), z: T.z - x * Math.sin(T.giro) + z * Math.cos(T.giro) });
-  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const p = enMundo(sx * T.ancho / 2, sz * T.fondo / 2); circulos.push([p.x, p.z, 0.15]); });
-  [[-T.ancho / 2 + 0.5, -T.fondo / 2 + 0.45, 0.45], [0.2, 0, 0.5], [0.9, 0, 0.5]].forEach(([x, z, r]) => { const p = enMundo(x, z); circulos.push([p.x, p.z, r]); });
-  [-1.0, -0.3, 0.4, 1.1].forEach(x => { const p = enMundo(x, -T.fondo / 2); circulos.push([p.x, p.z, 0.4]); });
+  fisica.superficie((x, z) => Math.abs(x - T.x) < T.fondo / 2 + 0.2 && Math.abs(z - T.z) < T.ancho / 2 + 0.2, T.y); fisica.superficie((x, z) => Math.abs(x - T.x) < T.fondo / 2 + 0.25 && Math.abs(z - T.z) < T.ancho / 2 + 0.25, T.y + 2.6, { bajo: T.y + 2.5 });
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { const p = enMundo(a * T.ancho / 2, b * T.fondo / 2); fisica.circulo(p.x, p.z, 0.1); }); { const p = enMundo(0, -T.fondo / 2), q = enMundo(0.45, -0.12); fisica.caja(p.x, p.z, T.ancho, 0.08, T.giro); fisica.caja(q.x, q.z, 2.0, 1.42, T.giro, [-1, T.y + 2.4]); }
+  const borde = T.x + T.fondo / 2 + 0.2; crearAcceso(mundo, fisica, { tipo: "rampa", abajo: [Math.min(-4.95, borde + 1.6), PISO, T.z], arriba: [borde, T.y, T.z], ancho: 1.7 });
 }
-const enTarima = (x, z) => { const T = TALLER, dx = x - T.x, dz = z - T.z, lx = dx * Math.cos(T.giro) - dz * Math.sin(T.giro), lz = dx * Math.sin(T.giro) + dz * Math.cos(T.giro); return Math.abs(lx) < T.ancho / 2 + 0.2 && Math.abs(lz) < T.fondo / 2 + 0.2; };
+// lo impreso hasta la capa n, y si hay otra saliendo encima
+function ponerCapas(n, saliendo) { for (const k in mallasPiezas) { const { hecha, capa } = mallasPiezas[k]; hecha.visible = n > 0; hecha.scale.y = GRUESO_VISTO * Math.max(0.01, n / CAPAS); capa.visible = saliendo; capa.scale.y = GRUESO_VISTO * (n + 1) / CAPAS; } }
+const ALTO_PIEZA = 3.5 * ESCALA_PIEZAS * GRUESO_VISTO;
+function pintarPantalla(estado, avance) {
+  const q = impresora, clave = estado + Math.round(avance * 50); if (q.dicho === clave) return; q.dicho = clave; const x = q.lienzo.getContext("2d"); x.fillStyle = "#0D2036"; x.fillRect(0, 0, 320, 200); x.fillStyle = "#8BD46A"; x.font = "700 30px 'Segoe UI', Arial"; x.fillText("LIVIMA 3D", 18, 42); x.fillStyle = "#fff"; x.font = "600 27px 'Segoe UI', Arial"; x.fillText(estado, 18, 88); x.fillStyle = "#24476B"; x.fillRect(18, 112, 284, 26); x.fillStyle = "#FFA24A"; x.fillRect(18, 112, 284 * avance, 26); x.fillStyle = "#CFE0F2"; x.font = "600 25px 'Segoe UI', Arial"; x.fillText(Math.round(avance * 100) + " %", 18, 178); x.fillText("205 °C", 210, 178); q.texPantalla.needsUpdate = true;
+}
+/* Imprimir: la fila que se está llenando queda siempre bajo la boquilla. Por eso la cama avanza, el cabezal va y viene y, al terminar cada capa, el puente sube */
+function moverImpresora(dt) {
+  if (!impresora) return; const q = impresora, sola = piezaElegida !== "todo" ? mallasPiezas[piezaElegida] : null, k = sola ? sola.malla.scale.x : 1, base = mallasPiezas.placa, alto = (sola ? sola.h : base ? base.h : 100) * ESCALA_PIEZAS * k, ancho = (sola ? sola.w : base ? base.w : 100) * ESCALA_PIEZAS * k; let mx = -0.42, my = 0.5, mz = 0.12;
+  if (q.corre) {
+    q.p = Math.min(1, q.p + dt / (CAPAS * CAPA_S)); const u = q.p * CAPAS, n = Math.min(CAPAS - 1, Math.floor(u)), f = u - n, va = n % 2 ? -1 : 1, fila = va * (f - 0.5) * (alto + 0.02);
+    mx = Math.sin(q.p * CAPAS * CAPA_S * 9) * ancho * 0.48; my = ALTO_PIEZA * (n + 1) / CAPAS + 0.004; mz = FONDO_BOQUILLA - fila; ponerCapas(n, true);
+    const o = q.cabezal.getWorldPosition(new THREE.Vector3()); q.corte.normal.set(-va * Math.sin(TALLER.giro), 0, -va * Math.cos(TALLER.giro)); o.x += Math.sin(TALLER.giro) * FONDO_BOQUILLA; o.z += Math.cos(TALLER.giro) * FONDO_BOQUILLA; q.corte.constant = -q.corte.normal.dot(o);
+    pintarPantalla(`Capa ${n + 1} de ${CAPAS}`, q.p); if (q.p === 1) { q.corre = false; ponerCapas(CAPAS, false); tono(880, 0, 0.15, 0.09); tono(1175, 0.12, 0.25, 0.08); elegirPieza(piezaElegida); }
+  } else pintarPantalla("Pieza lista", 1);
+  const e = Math.min(1, dt * (q.corre ? 16 : 3)), antes = q.x; q.x += (mx - q.x) * e; q.y += (my - q.y) * e; q.z += (mz - q.z) * Math.min(1, dt * (q.corre ? 9 : 3)); if (q.corre) q.z = mz;
+  q.cabezal.position.x = q.x; q.puente.position.y = ALTO_CAMA - 0.005 + q.y; q.cama.position.z = q.z; q.brasa.material.emissiveIntensity = q.corre ? 2.2 : 0.15; q.aspas.rotation.z -= dt * (q.corre ? 26 : 0); q.pinon.rotation.z += dt * (q.corre ? 2 : 0); q.rollo.rotation.z -= dt * (q.corre ? 0.7 : 0);
+  if (Math.abs(q.x - antes) > 1e-4 || !q.trazado) { q.trazado = true; const h = q.puente.position.y; q.tubo.trazar([[-0.69, h + 0.37, -0.1], [-0.6, h + 0.62, -0.02], [(q.x - 0.5) / 2, h + 0.7, 0.03], [q.x, h + 0.45, 0.02], [q.x, h + 0.25, 0.02]]); q.cable.trazar([[q.x + 0.05, h + 0.25, -0.03], [q.x + 0.16, h + 0.42, -0.12], [0.5, h + 0.3, -0.26], [0.6, 0.35, -0.3], [0.5, 0.12, -0.45]]); q.hebra.trazar([[0.04, 1.73, -0.05], [-0.3, 1.62, -0.08], [-0.62, h + 0.7, -0.1], [-0.69, h + 0.37, -0.1]]); }
+}
 function elegirPieza(id) {
-  piezaElegida = id;
+  piezaElegida = id; if (impresora && impresora.corre) { impresora.corre = false; impresora.p = 1; ponerCapas(CAPAS, false); }
   Object.entries(mallasPiezas).forEach(([k, { malla, origen }]) => {
     malla.visible = id === "todo" || id === k;
-    // la pieza sola se centra en el plato y se ve más grande
-    const solo = id === k;
-    malla.position.set(solo ? -origen[0] * ESCALA_PIEZAS * 2 : 0, 0, solo ? origen[1] * ESCALA_PIEZAS * 2 : 0);
-    malla.scale.setScalar(solo ? 2 : 1);
+    // la pieza sola se centra en la cama y se ve más grande
+    const solo = id === k, crece = k === "placa" ? 1 : 2.4;
+    malla.position.set(solo ? -origen[0] * ESCALA_PIEZAS * crece : 0, 0, solo ? origen[1] * ESCALA_PIEZAS * crece : 0);
+    malla.scale.set(solo ? crece : 1, 1, solo ? crece : 1);
   });
   botones($("listaPiezas"), ["todo", "placa", "44", "39", "36", "24"], v => NOMBRE_PIEZA[v], v => v === id, elegirPieza);
   const e = ENGRANAJES[id];
@@ -563,6 +657,21 @@ function elegirPieza(id) {
     : id === "placa" ? "<b>Placa con los tres aros:</b> 54, 68 y 90 dientes. Mide 159 × 178 mm y 3,5 mm de alto."
     : `<b>Engranaje de ${id} dientes:</b> radio de ${e.radiusMm.toString().replace(".", ",")} mm y ${e.holesMm.length} agujeros para el lápiz, a ${e.holesMm.map(h => h.toString().replace(".", ",")).join(", ")} mm del centro. Entre más lejos del centro, más gordos los pétalos.`;
 }
+$("btnImprimir").onclick = () => {
+  if (usarLigera) { impresion = 0; return; } if (!impresora) return; impresora.p = 0; impresora.corre = true; ponerCapas(0, true); impresora.hilo.color.set(COLOR_PIEZA[piezaElegida] || COLOR_PIEZA.placa);
+  $("ficha").innerHTML = `<b>Imprimiendo.</b> El filamento baja del rollo, se derrite en la boquilla y queda pegado fila por fila. Al llenar una capa, el puente sube y empieza la otra.<small>Aquí son ${CAPAS} capas y va acelerado. De verdad son muchas más, para llegar a 3,5 mm.</small>`;
+};
+// en la versión dibujada, las piezas se ven de frente, con sus dientes y sus agujeros
+let impresion = 1;
+function pintarPiezas() {
+  const x = lienzoLigera.getContext("2d"), L = lienzoLigera.width; x.fillStyle = "#EDE7D6"; x.fillRect(0, 0, L, L); x.save(); x.beginPath(); x.rect(0, 0, L, L * impresion); x.clip();
+  const rueda = (cx, cy, r, n, afuera, k) => { const q = formaDentada(r, n, r * 0.055, afuera).getPoints(); q.forEach((p, i) => i ? x.lineTo(cx + p.x * k, cy + p.y * k) : x.moveTo(cx + p.x * k, cy + p.y * k)); x.closePath(); };
+  if (piezaElegida === "todo" || piezaElegida === "placa") { x.fillStyle = COLOR_PIEZA.placa; x.beginPath(); x.roundRect(L * 0.06, L * 0.05, L * 0.88, L * 0.9, 40); [[90, 0.44, 0.38, 0.3], [68, 0.27, 0.79, 0.15], [54, 0.62, 0.8, 0.13]].forEach(([n, a, b, r]) => rueda(L * a, L * b, 1, n, false, L * r)); x.fill("evenodd"); }
+  const una = (n, cx, cy, r) => { x.fillStyle = COLOR_PIEZA[n]; x.beginPath(); rueda(cx, cy, 1, n, true, r); ENGRANAJES[n].holesMm.forEach(h => { x.moveTo(cx + h / ENGRANAJES[n].radiusMm * r + r * 0.07, cy); x.arc(cx + h / ENGRANAJES[n].radiusMm * r, cy, r * 0.07, 0, TAU); }); x.fill("evenodd"); };
+  if (ENGRANAJES[piezaElegida]) una(+piezaElegida, L / 2, L / 2, L * 0.4); else if (piezaElegida === "todo") [[44, 0.36, 0.28, 0.13], [39, 0.54, 0.47, 0.11], [36, 0.27, 0.79, 0.1], [24, 0.62, 0.8, 0.075]].forEach(([n, a, b, r]) => una(n, L * a, L * b, L * r));
+  x.restore(); if (impresion < 1) { x.fillStyle = "#D9701A"; x.fillRect(0, L * impresion - 6, L, 6); x.fillRect(L / 2 + Math.sin(impresion * 90) * L * 0.36 - 22, L * impresion - 40, 44, 40); }
+}
+
 $("btnStl").onclick = () => {
   const lista = PIEZAS.filter(p => piezaElegida === "todo" || p.id === piezaElegida), nt = lista.reduce((a, p) => a + p.i.length / 3, 0);
   const buf = new ArrayBuffer(84 + 50 * nt), dv = new DataView(buf), cabeza = "LIVIMA El Jardin de las Espirales";
@@ -581,34 +690,65 @@ $("btnStl").onclick = () => {
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 };
 
-// los sitios para sembrar: un anillo alrededor de la plaza, lejos del río, del portal, del tótem, del rincón y del taller
+/* Lo que se repite en el jardín: girasoles con sus semillas en espiral, piedras, mariposas y aspersores que lanzan el agua en espiral */
+const MACIZOS = [[5.3, -5.6, 1.0], [-5.2, -5.4, 1.1], [-5.9, 5.0, 0.9], [4.7, 8.6, 0.95], [-6.9, 8.4, 1.0]], ASPERSORES = [[0.4, -7.4], [8.2, -3.6]];
+function girasoles() {
+  const { escena } = mundo, azar = azarFijo(34), tallos = [], caras = [], hojas = [];
+  for (const [cx, cz, radio] of MACIZOS) for (let k = 0; k < 9; k++) { const a = k * GIRO_DORADO, r = Math.sqrt((k + 0.5) / 9) * radio, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, y = mundo.alturaLocal(x, z), alto = 0.75 + azar() * 0.5, giro = Math.atan2(-x, -z) + (azar() - 0.5) * 0.7; tallos.push({ x, y: y + alto / 2, z, s: [1, alto, 1], tono: variar("#5B8F3C", azar, 0.12) }); caras.push({ x: x + Math.sin(giro) * 0.05, y: y + alto, z: z + Math.cos(giro) * 0.05, giro, s: 0.8 + azar() * 0.4 }); for (let i = 0; i < 3; i++) hojas.push({ x, y: y + alto * (0.25 + i * 0.2), z, giro: giro + i * GIRO_DORADO, inclina: 1.0, s: 0.8 + azar() * 0.5, tono: variar("#5F9A3F", azar, 0.14) }); }
+  const f = new THREE.Shape(); f.moveTo(0, 0); f.quadraticCurveTo(0.35, 0.4, 0, 1); f.quadraticCurveTo(-0.35, 0.4, 0, 0); const petalo = new THREE.ShapeGeometry(f, 5), corona = []; for (let k = 0; k < 21; k++) corona.push(petalo.clone().scale(0.14, 0.17, 1).translate(0, 0.13, k % 2 ? 0.006 : -0.006).rotateZ(TAU * k / 21));
+  const inclinar = g => g.rotateX(-0.35), t = nuevoLienzo(256), x = t.getContext("2d"); x.fillStyle = "#4A2F18"; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 420; i++) { const r = 6.1 * Math.sqrt(i), a = i * GIRO_DORADO; x.fillStyle = i < 90 ? "#9A7A35" : i % 2 ? "#8A5A2B" : "#6E431F"; x.beginPath(); x.arc(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 3.4, 0, TAU); x.fill(); } const tex = new THREE.CanvasTexture(t); tex.colorSpace = THREE.SRGBColorSpace;
+  repetir(escena, new THREE.CylinderGeometry(0.016, 0.022, 1, 6), new THREE.MeshStandardMaterial({ roughness: 0.8 }), tallos); repetir(escena, inclinar(unir(corona)), new THREE.MeshStandardMaterial({ color: "#F5B921", side: THREE.DoubleSide, roughness: 0.55 }), caras); repetir(escena, inclinar(new THREE.CircleGeometry(0.15, 24).translate(0, 0, 0.012)), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }), caras); repetir(escena, inclinar(new THREE.CircleGeometry(0.14, 16).rotateY(Math.PI).translate(0, 0, -0.012)), new THREE.MeshStandardMaterial({ color: "#5B8F3C" }), caras); repetir(escena, petalo.clone().scale(0.22, 0.26, 1), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.7 }), hojas);
+  const piedras = []; for (const [cx, cz, r] of MACIZOS) for (let k = 0; k < 11; k++) { const a = TAU * k / 11 + azar() * 0.2, x = cx + Math.cos(a) * (r + 0.22), z = cz + Math.sin(a) * (r + 0.22); piedras.push({ x, y: mundo.alturaLocal(x, z) + 0.03, z, giro: azar() * 6, s: 0.11 + azar() * 0.07, tono: variar("#C9BFA9", azar, 0.12) }); } ponerPiedras(escena, piedras); MACIZOS.forEach(([x, z, r]) => fisica.circulo(x, z, r));
+}
+// el aspersor gira y las gotas siguen derecho: juntas dibujan una espiral
+function aspersores() {
+  const N = 260, fase = new Float32Array(N), brazo = new Float32Array(N), g = new THREE.BufferGeometry(); for (let i = 0; i < N; i++) { fase[i] = i / N; brazo[i] = i % 3; } g.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute("fase", new THREE.Float32BufferAttribute(fase, 1)); g.setAttribute("brazo", new THREE.Float32BufferAttribute(brazo, 1));
+  const uni = { t: { value: 0 }, alto: { value: 600 } }, medida = new THREE.Vector2(), mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: uni,
+    vertexShader: "attribute float fase,brazo; uniform float t,alto; varying float v; void main(){ float dura=1.05, c=t/dura+fase, edad=fract(c)*dura, sale=(floor(c)-fase)*dura; float a=sale*2.6+brazo*2.0944; vec3 q=vec3(cos(a),0.,sin(a))*edad*1.75+vec3(0.,.55+edad*2.7-edad*edad*2.95,0.); v=1.-edad/dura; vec4 m=modelViewMatrix*vec4(q,1.); gl_Position=projectionMatrix*m; gl_PointSize=min(.05*alto*projectionMatrix[1][1]/gl_Position.w,24.); }",
+    fragmentShader: "varying float v; void main(){ float r=length(gl_PointCoord-.5)*2.; if(r>1.) discard; gl_FragColor=vec4(vec3(.86,.95,1.),(1.-r*r)*(.35+.5*v)); }" }), giran = [];
+  for (const [x, z] of ASPERSORES) { const y = mundo.alturaLocal(x, z), p = new THREE.Points(g, mat); p.position.set(x, y, z); p.frustumCulled = false; mundo.escena.add(p); mundo.malla(new THREE.CylinderGeometry(0.025, 0.035, 0.55, 8), materia("metal", "#8A9196", { metalness: 0.7, roughness: 0.35 }), x, y + 0.27, z); const b = new THREE.Group(); b.position.set(x, y + 0.55, z); for (const k of [0, 1, 2]) { const q = mundo.malla(new THREE.CylinderGeometry(0.014, 0.014, 0.2, 6).rotateZ(Math.PI / 2).translate(0.1, 0, 0).rotateY(-k * TAU / 3), mundo.M("#D9701A"), 0, 0, 0, b); q.castShadow = false; } mundo.escena.add(b); giran.push(b); fisica.circulo(x, z, 0.12); p.onBeforeRender = r => { r.getDrawingBufferSize(medida); uni.alto.value = medida.y / 2; }; }
+  mundo.alAnimar.push(t => { uni.t.value = t; giran.forEach(b => { b.rotation.y = -t * 2.6; }); });
+}
+// mariposas: cada una es media ala y su reflejo. Aletean, dan vueltas entre las matas y descansan con las alas abiertas
+function soltarMariposas(plaza) {
+  const forma = new THREE.Shape(); forma.moveTo(0, -0.02); forma.bezierCurveTo(0.03, -0.1, 0.12, -0.12, 0.12, -0.04); forma.bezierCurveTo(0.12, 0.0, 0.07, 0.01, 0.05, 0.015); forma.bezierCurveTo(0.12, 0.03, 0.17, 0.1, 0.13, 0.13); forma.bezierCurveTo(0.08, 0.15, 0.01, 0.08, 0, 0.02);
+  const ala = new THREE.ShapeGeometry(forma, 8), N = 9, azar = azarFijo(41), tonos = ["#F08A24", "#3E9BD6", "#F4C542", "#8E5BB5", "#4FB08A"], aux = new THREE.Object3D(), eje = new THREE.Object3D(), color = new THREE.Color(); eje.add(aux); ala.rotateX(-Math.PI / 2);
+  const m = new THREE.InstancedMesh(ala, new THREE.MeshStandardMaterial({ color: "#ffffff", side: THREE.DoubleSide, roughness: 0.6 }), N * 2); m.castShadow = true; m.frustumCulled = false; mundo.escena.add(m);
+  const matas = plaza.userData.matas, vuelo = [...Array(N)].map((_, k) => { const c = matas[Math.floor((k + 0.5) / N * matas.length)]; m.setColorAt(k * 2, color.set(variar(tonos[k % 5], azar, 0.1))); m.setColorAt(k * 2 + 1, color); return { x: c[0] * 0.93, z: c[1] * 0.93, y: 0.8 + azar() * 0.8, r: 0.35 + azar() * 0.6, v: 0.4 + azar() * 0.4, f: azar() * 6.28, s: 0.9 + azar() * 0.6 }; });
+  const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const poner = t => { vuelo.forEach((b, k) => { const a = b.f + t * b.v, descansa = Math.sin(t * 0.23 + b.f * 3) > 0.72, abre = descansa ? 0.25 : 0.2 + 1.05 * (0.5 + 0.5 * Math.sin(t * 17 + b.f * 9));
+    eje.position.set(b.x + Math.cos(a) * b.r, b.y + Math.sin(a * 2.3) * 0.18, b.z + Math.sin(a) * b.r); eje.rotation.set(0, -a + Math.PI, 0); eje.scale.setScalar(b.s);
+    for (const l of [1, -1]) { aux.rotation.set(0, 0, l * abre); aux.scale.set(l, 1, 1); eje.updateMatrixWorld(true); m.setMatrixAt(k * 2 + (l < 0 ? 1 : 0), aux.matrixWorld); } }); m.instanceMatrix.needsUpdate = true; };
+  poner(0); if (!quieto) mundo.alAnimar.push(poner);
+}
+
+// los sitios para sembrar: un anillo alrededor de la plaza, lejos de lo demás
 function buscarRanuras() {
   const lista = [];
-  for (let k = 0; k < 36; k++) {
-    const a = k * TAU / 36, x = Math.sin(a) * 8.4, z = Math.cos(a) * 8.4 - 0.5;
-    if (z < mundo.rioLocal(x) + 9.5) continue;
-    if (x > 5.2 && z > -2.8 && z < 6.8) continue;
-    if (Math.hypot(x - PORTAL.x, z - PORTAL.z) < 3.4 || Math.hypot(x + 2.9, z - 7.2) < 2.8 || Math.hypot(x - TALLER.x, z - TALLER.z) < 3.2) continue;
-    if (lista.some(p => Math.hypot(p.x - x, p.z - z) < 2.9)) continue;
+  for (let k = 0; k < 48; k++) {
+    const a = k * TAU / 48, x = Math.sin(a) * 7.7, z = Math.cos(a) * 7.7;
+    if (z < mundo.rioLocal(x) + 9 || x > 4.6 && z > -2.6 && z < 6.8 || Math.hypot(x - PORTAL.x, z - PORTAL.z) < 3 || Math.hypot(x + 2.9, z - 7.4) < 1.9 || Math.abs(x - TALLER.x) < 2.6 && Math.abs(z - TALLER.z) < 2.8) continue;
+    if (MACIZOS.some(([u, w, r]) => Math.hypot(u - x, w - z) < r + 0.95) || ASPERSORES.some(([u, w]) => Math.hypot(u - x, w - z) < 0.9) || lista.some(p => Math.hypot(p.x - x, p.z - z) < 1.7)) continue;
     lista.push({ x, z });
   }
   return lista.slice(0, 9);
 }
-
+function construirSuelos(plaza) {
+  fisica = crearFisica({ limites: { xMin: -60, xMax: 60, zMin: -40, zMax: 60 }, permitido: (x, z) => z > mundo.rioLocal(x) + 7.5, terreno: (x, z) => mundo.alturaLocal(x, z) });   // se puede llegar a la playa, pero no meterse al río
+  plaza.userData.matas.forEach(m => fisica.circulo(...m)); troncos.forEach(t => fisica.circulo(...t));
+  fisica.superficie(enElPiso, PISO); fisica.superficie((x, z) => { const r = Math.hypot(x - CENTRO.x, z - CENTRO.z), Rr = capaActiva().R * DIENTE; return r > Rr && r < Rr + ANCHO_ARO; }, PISO + ALTO_AROS);   // el aro se sube como un escalón bajito
+  fisica.circulo(PORTAL.x, PORTAL.z, 0.8); fisica.caja(-2.9, 7.4, 1.15, 0.45, 0.35); solidoLapiz = fisica.circulo(0, 0, 0.09);
+}
 function construirEstacion() {
-  pisoDeParada(mundo, { radio: 6, color: "#8BD46A", tinta: "#2F6E1C", huecos: [[335, 25], [160, 200]] });   // el jardín se abre hacia el rincón del juego y hacia el taller
-  construirPiezasGigantes(); colocarPiezasGigantes(); repintarTrazo();
-  consola();
-  taller(); elegirPieza("todo");
-  ranuras = buscarRanuras();
+  const plaza = pisoDeParada(mundo, { radio: 6, color: "#8BD46A", tinta: "#2F6E1C", huecos: [[335, 25], [154, 206]] });   // el jardín se abre hacia el rincón del juego y hacia el taller
+  construirSuelos(plaza); pisoDelJardin(); construirPiezasGigantes(); colocarPiezasGigantes(); pintarPaquetes(); repintarTrazo();
+  consola(); taller(); elegirPieza("todo"); ranuras = buscarRanuras(); girasoles(); aspersores(); soltarMariposas(plaza);
   portal = crearPortal(mundo, { x: PORTAL.x, z: PORTAL.z, giro: Math.atan2(-PORTAL.x, -PORTAL.z), color: "#8BD46A" });
-  totemDeParada(mundo, { x: -2.9, z: 7.2, giro: 0.35, grado: "6°", parada: 7, nombre: ["El Jardín de", "las Espirales"], lema: ["Un engranaje", "dentro de otro"],
-    frase: ["Una flor", "que nace", "sola"], acento: "#8BD46A", hondo: "#2F6E1C" });
+  totemDeParada(mundo, { x: -2.9, z: 7.4, giro: 0.35, grado: "6°", parada: 7, nombre: ["El Jardín de", "las Espirales"], lema: ["Un engranaje", "dentro de otro"], frase: ["Una flor", "que nace", "sola"], acento: "#8BD46A", hondo: "#2F6E1C" });
   rincon = crearRincon(mundo, OPCIONES_RINCON);
-  LUGARES.push(...rincon.lugares);
-  guias = personajes(mundo);
-  R_MATI = guias.crearPersonaje("mati"); R_MATI.raiz.visible = false;
-  mundo.alAnimar.push((tiempo, dt) => { if (!recorrido || !recorrido.activo) guias.animarPersonaje(R_MATI, tiempo, dt, 0); avanzar(Math.min(dt, 0.1)); });
+  LUGARES.push(...rincon.lugares); rincon.circulos.forEach(c => fisica.circulo(...c)); fisica.superficie((x, z) => rincon.piso(x, z) !== null, (x, z) => rincon.piso(x, z));
+  guias = personajes(mundo); R_MATI = guias.crearPersonaje("mati"); R_MATI.raiz.visible = false;
+  mundo.alAnimar.push((tiempo, dt) => { if (!recorrido || !recorrido.activo) guias.animarPersonaje(R_MATI, tiempo, dt, 0); avanzar(Math.min(dt, 0.1)); crecerJardin(dt); moverImpresora(dt); });
 }
 
 /* ---------- el rincón del juego y el atril: 3d/rincon.js ---------- */
@@ -628,173 +768,154 @@ const OPCIONES_RINCON = {
 
 /* ---------- las vistas de la estación ---------- */
 let vista = "llegada";
+const PANEL_DE = { consola: "panelConsola", piezas: "panelPiezas", registro: "registro", guia: "panelGuia" };
 function mostrarPanel(nueva) {
-  vista = nueva;
-  if (recorrido && nueva !== "recorrido") recorrido.desactivar();
-  if (R_MATI && nueva !== "recorrido") R_MATI.raiz.visible = false;
-  $("panelConsola").hidden = nueva !== "consola";
-  $("panelPiezas").hidden = nueva !== "piezas";
-  $("panelRecorrido").hidden = nueva !== "recorrido";
-  if (rincon) rincon.mostrar(nueva);
-  latir();
-  if (mundo) { mundo.lente = nueva === "consola" ? LENTE_ARRIBA : LENTE_NORMAL; mundo.camara.updateProjectionMatrix(); }
+  if (nueva !== "consola") { detenerConteo(); mirando++; viendoFlor = false; } vista = nueva;
+  if (recorrido && nueva !== "recorrido") recorrido.desactivar(); if (R_MATI) R_MATI.raiz.visible = nueva === "recorrido";
+  $("panelConsola").hidden = nueva !== "consola"; $("panelPiezas").hidden = nueva !== "piezas"; $("panelRecorrido").hidden = nueva !== "recorrido";
+  if (rincon) rincon.mostrar(nueva); latir();
+  techoTaller.forEach(q => { q.visible = nueva !== "piezas"; });
+  if (mundo) { mundo.lente = nueva === "consola" ? LENTE_ARRIBA : LENTE_NORMAL; mundo.camara.updateProjectionMatrix(); pintarPaquetes(); colocarPiezasGigantes(); }
+  if (paneles) paneles.mostrar(PANEL_DE[nueva]); if (usarLigera) requestAnimationFrame(ponerLamina);
 }
-const LENTE_ARRIBA = 30, LENTE_NORMAL = 45;
-const panelAlLado = () => matchMedia("(min-width: 760px)").matches;
-// encuadra un objeto de tamaño "tam" visto desde "direccion", corriendo la cámara para que quede en el centro del espacio libre
-function encuadrar(panelId, centro, tam, direccion, ms = 900) {
-  const panel = $(panelId).getBoundingClientRect(), arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 6;
-  const libre = panelAlLado() ? { x0: 0, x1: Math.max(innerWidth * 0.3, panel.left - 12), y0: arriba, y1: innerHeight }
-                              : { x0: 0, x1: innerWidth, y0: arriba, y1: Math.max(arriba + innerHeight * 0.22, panel.top - 8) };
-  const tanMedio = Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)), aspecto = innerWidth / innerHeight;
-  const fraccionAncho = (libre.x1 - libre.x0) / innerWidth, fraccionAlto = (libre.y1 - libre.y0) / innerHeight;
-  const distancia = Math.max(1.2, tam / (fraccionAlto * 2 * tanMedio), tam / (fraccionAncho * 2 * tanMedio * aspecto));
-  const nx = ((libre.x0 + libre.x1) / innerWidth) - 1, ny = 1 - ((libre.y0 + libre.y1) / innerHeight);
-  const mitadAlto = distancia * tanMedio, mitadAncho = mitadAlto * aspecto, d = direccion.clone().normalize();
-  const arribaPantalla = Math.abs(d.y) > 0.99 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
-  const derecha = new THREE.Vector3().crossVectors(arribaPantalla, d).normalize(), sube = new THREE.Vector3().crossVectors(d, derecha).normalize();
-  const mira = centro.clone().add(derecha.multiplyScalar(-nx * mitadAncho)).add(sube.multiplyScalar(-ny * mitadAlto));
-  return mundo.viajar(mira.clone().addScaledVector(d, distancia), mira, ms);
+const LENTE_ARRIBA = 24, LENTE_NORMAL = 45;
+// encuadra algo de tamaño [ancho, alto] visto desde "direccion". El lienzo ya mide solo el espacio libre: 3d/paneles.js
+function encuadrar(centro, [ancho, alto], direccion, ms = 900) {
+  const tan = Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)), d = direccion.clone().normalize();
+  return mundo.viajar(centro.clone().addScaledVector(d, Math.max(1.2, alto / (2 * tan), ancho / (2 * tan * mundo.camara.aspect))), centro, ms);
 }
-const encuadrarConsola = ms => encuadrar("panelConsola", new THREE.Vector3(CENTRO.x, Y, CENTRO.z), 2 * capaMasGrande() * DIENTE + 1.2, new THREE.Vector3(0, 1, 0.001), ms);
-const encuadrarPiezas = ms => encuadrar("panelPiezas", new THREE.Vector3(TALLER.x + 0.55 * Math.cos(TALLER.giro), (TALLER.y || 0.5) + 0.95, TALLER.z - 0.55 * Math.sin(TALLER.giro)), 1.7, new THREE.Vector3(1, 0.5, 0.22), ms);
-function ajustarLigera() {
-  const panel = $("panelConsola"); if ($("ligera").hidden || panel.hidden) return;
-  const arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 10, r = panel.getBoundingClientRect();
-  const fondo = panelAlLado() ? innerHeight - 12 : r.top - 10, ancho = panelAlLado() ? r.left - 24 : innerWidth - 24;
-  lienzoLigera.style.width = Math.max(140, Math.min(ancho, fondo - arriba, 560)) + "px";
-  $("ligera").style.paddingTop = arriba + "px"; if (panelAlLado()) $("ligera").style.paddingRight = (innerWidth - r.left + 12) + "px";
+const ENCUADRES = {
+  // desde arriba, de forma perpendicular: la flor se ve sin deformarse, y el aro llena la pantalla
+  consola: ms => { const lado = 2 * (capaMasGrande() * DIENTE + ANCHO_ARO) + 0.24; return encuadrar(new THREE.Vector3(CENTRO.x, PISO, CENTRO.z), [lado, lado], new THREE.Vector3(0, 1, 0.001), ms); },
+  piezas: ms => encuadrar(new THREE.Vector3(TALLER.x - 0.2, TALLER.y + 1.68, TALLER.z - 0.5), [1.8, 2.3], new THREE.Vector3(1, 0.5, 0.34), ms)
+};
+function reencuadrar(ms) {
+  if (usarLigera) { ponerLamina(); return; } if (!mundo || vista === "recorrido" || viendoFlor) return;   // caminando, la cámara va detrás de Mati y se acomoda sola
+  if (ENCUADRES[vista]) ENCUADRES[vista](ms); else if (rincon) rincon.reencuadrar(vista, ms);
 }
-addEventListener("resize", () => { if (usarLigera) ajustarLigera(); else if (mundo && vista === "consola") encuadrarConsola(0); else if (mundo && vista === "piezas") encuadrarPiezas(0); });
-async function irAConsola() {
-  mostrarPanel("consola"); $("globo").hidden = true; cambioDeCapa();
-  if (usarLigera) { $("ligera").replaceChildren(lienzoLigera); $("ligera").hidden = false; ajustarLigera(); return; }
-  mundo.soltarEncuadre(); await encuadrarConsola();
+// en la versión dibujada, la lámina llena el espacio que deja el panel
+function ponerLamina() {
+  if (vista === "cruce") { $("ligera").replaceChildren(); return; } if ($("ligera").firstChild !== lienzoLigera) $("ligera").replaceChildren(lienzoLigera);
+  const arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 8, panel = $(PANEL_DE[vista] || "panelRecorrido").getBoundingClientRect(), alLado = panel.width && panel.width < innerWidth - 40 && panel.left > 40;
+  const ancho = (alLado ? panel.left : innerWidth) - 24, alto = (alLado ? innerHeight : panel.top) - arriba - 12, lado = Math.max(110, Math.min(ancho, alto, 720));
+  Object.assign(lienzoLigera.style, { width: lado + "px", height: lado + "px", left: 12 + (ancho - lado) / 2 + "px", top: arriba + Math.max(0, (alto - lado) / 2) + "px" });
 }
-async function irAPiezas() {
-  if (usarLigera) return;
-  mostrarPanel("piezas"); $("globo").hidden = true; elegirPieza(piezaElegida);
-  mundo.soltarEncuadre(); await encuadrarPiezas();
+async function irA(nueva) { mostrarPanel(nueva); $("globo").hidden = true; if (mundo) { mundo.soltarEncuadre(); mundo.camara.clearViewOffset(); await ENCUADRES[nueva](900); } }
+function irAConsola(cual) { const r = irA("consola"); elegirEtapa(cual || etapa); return r; }
+function irAPiezas() { elegirPieza(piezaElegida); return irA("piezas"); }
+// cerrar un tablero, por la X o tocando por fuera: Mati queda de pie frente a lo que estaba mirando
+function cerrarTablero() {
+  $("globo").hidden = true; if (usarLigera) { mostrarPanel("recorrido"); return; }
+  if (vista === "piezas") { const x = TALLER.x + 0.95, z = TALLER.z; irARecorrido({ x, y: TALLER.y, z, yaw: rumboHacia(-1, 0), ms: 700 }); return; }
+  const x = CONSOLA.x + 1.75, z = CONSOLA.z + 0.1; irARecorrido({ x, y: fisica.piso(x, z).y, z, yaw: rumboHacia(CENTRO.x - x, CENTRO.z - z), ms: 700 });
 }
+const enElEspirografo = e => { if (vista !== "consola") return vista === "piezas"; const r = $("mundo").getBoundingClientRect(); return Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < Math.min(r.width, r.height) / 2; };
 
 /* ---------- mundo libre: el estudiante camina como Mati ---------- */
 const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
-const PASO_EXTRA_TERCERA = 1.8;
-const PISTA_CAMINAR = (ES_TACTIL
-  ? "Eres Mati. Mueve la palanca para caminar y arrastra la pantalla para mirar."
-  : "Eres Mati. Camina con W, A, S, D o las flechas y mueve el ratón para mirar; con E usas lo que tienes cerca.")
-  + " El espirógrafo de la plaza es gigante: en la consola eliges el aro, el engranaje y el agujero, y el lápiz dibuja la flor bajo tus pies. En el taller de la izquierda están las piezas reales que se imprimen.";
+const PASO_EXTRA_TERCERA = 1.8;   // la cámara va 3,4 m detrás de Mati
+const PISTA_CAMINAR = (ES_TACTIL ? "Eres Mati. Camina con la palanca y arrastra para mirar." : "Eres Mati. Camina con W, A, S, D o las flechas y mueve el ratón para mirar; con E usas lo que tienes cerca.") + " En la consola escoges las piezas y el lápiz gigante dibuja una flor bajo tus pies.";
 let cerca = null;
 const LUGARES = [
-  { id: "consola", x: CONSOLA.x, z: CONSOLA.z, radio: 1.5, texto: "Usar la consola del espirógrafo", accion: () => irAConsola() },
-  { id: "taller", x: TALLER.x + 1.6, z: TALLER.z, radio: 1.8, texto: "Ver las piezas impresas", accion: () => irAPiezas() },
+  { id: "consola", x: CONSOLA.x, z: CONSOLA.z, radio: 1.4, texto: "Usar la consola", accion: () => irAConsola() },
+  { id: "taller", x: TALLER.x + 0.6, z: TALLER.z, radio: 1.5, texto: "Ver las piezas impresas", accion: () => irAPiezas() },
   { id: "portal", x: PORTAL.x, z: PORTAL.z, radio: 1.6, texto: "Volver a la ronda", accion: () => cruzarPortal("index.html#g6") }
 ];
 function actualizarCerca(x, z, forzar = false) {
-  let nuevo = null;
-  for (const l of LUGARES) if (Math.hypot(x - l.x, z - l.z) < l.radio) { nuevo = l; break; }
-  if (nuevo === cerca && !forzar) return;
-  cerca = nuevo;
-  $("btnAccion").textContent = cerca ? cerca.texto + (ES_TACTIL ? "" : " (E)") : "Ir a la consola";
+  const nuevo = LUGARES.find(l => Math.hypot(x - l.x, z - l.z) < l.radio) || null; if (nuevo === cerca && !forzar) return;
+  cerca = nuevo; $("btnAccion").textContent = cerca ? cerca.texto + (ES_TACTIL ? "" : " (E)") : "Ir a la consola";
 }
-$("btnAccion").onclick = () => { $("globo").hidden = true; if (cerca) cerca.accion(); else irAConsola(); };
+botonConDosDedos($("btnAccion"), () => { $("globo").hidden = true; if (cerca) cerca.accion(); else irAConsola(); });
 addEventListener("keydown", e => {
   if (e.code !== "KeyE" || !recorrido || !recorrido.activo || !cerca || e.target.closest("input, textarea")) return;
   e.preventDefault(); $("globo").hidden = true; cerca.accion();
 });
-let ultimaPos = { x: 0, z: 0 };
+let ultimaPos = { x: PORTAL.x, y: Y + 0.05, z: PORTAL.z - 2 };
 function moverMati({ x, y, z, rumbo, vel, tercera, dt }) {
-  ultimaPos = { x, z }; actualizarCerca(x, z);
+  ultimaPos = { x, y, z }; actualizarCerca(x, z);
   R_MATI.raiz.visible = tercera; R_MATI.raiz.position.set(x, y, z);
-  let giro = rumbo - R_MATI.raiz.rotation.y; giro = Math.atan2(Math.sin(giro), Math.cos(giro));
-  R_MATI.raiz.rotation.y += giro * Math.min(1, dt * 9);
+  let giro = rumbo - R_MATI.raiz.rotation.y; giro = Math.atan2(Math.sin(giro), Math.cos(giro)); R_MATI.raiz.rotation.y += giro * Math.min(1, dt * 9);
   guias.animarPersonaje(R_MATI, mundo.reloj.t, dt, vel);
 }
-$("btnVista").onclick = () => {
+botonConDosDedos($("btnVista"), () => {
   const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras);
   $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con mis ojos" : "Ver a Mati";
-  $("btnVista").blur();
-};
-$("btnSalto").hidden = !ES_TACTIL;
-$("btnSalto").onclick = () => recorrido.saltar();
-async function irARecorrido(inicio) {
-  if (!recorrido) return;
-  mostrarPanel("recorrido");
-  cerca = undefined; actualizarCerca(inicio ? inicio.x : ultimaPos.x, inicio ? inicio.z : ultimaPos.z, true);
-  await recorrido.activar(inicio);
-}
-document.querySelectorAll("[data-recorrer]").forEach(b => b.onclick = () => {
-  $("globo").hidden = true;
-  if (vista === "piezas") { const x = TALLER.x + 2.4, z = TALLER.z; irARecorrido({ x, z, yaw: rumboHacia(TALLER.x - x, 0), ms: 700 }); return; }
-  const x = CONSOLA.x + 0.5, z = CONSOLA.z + 0.9; irARecorrido({ x, z, yaw: rumboHacia(CENTRO.x - x, CENTRO.z - z), ms: 700 });
+  $("btnVista").blur();   // el foco vuelve a la escena: se sigue caminando sin tocar otra parte
 });
-
-/* ---------- el portal del juego, el atril y el cruce de portales (3d/rincon.js) ---------- */
+$("btnSalto").hidden = !ES_TACTIL; botonConDosDedos($("btnSalto"), () => recorrido.saltar(), { alBajar: true });
+async function irARecorrido(inicio) {
+  if (!recorrido) return; mostrarPanel("recorrido");
+  if (!inicio) inicio = { ...ultimaPos, yaw: recorrido.rumboVista, ms: 600 };
+  R_MATI.raiz.position.set(inicio.x, inicio.y ?? fisica.piso(inicio.x, inicio.z).y, inicio.z); R_MATI.raiz.rotation.y = inicio.yaw + Math.PI;   // desde el primer cuadro está en su sitio
+  cerca = undefined; actualizarCerca(inicio.x, inicio.z, true); await recorrido.activar(inicio);
+}
 const cruzarPortal = (destino, opciones = {}) => cruce.cruzar(destino, { puerta: portal, ...opciones });
 document.querySelector(".hud .volver").addEventListener("click", e => { e.preventDefault(); cruzarPortal(e.currentTarget.getAttribute("href")); });
 
 /* ---------- arranque ---------- */
-const habiaAvance = recuperar();
-$("nombreFlor").value = nombreFlor;
-pintarConsola();
+const habiaAvance = recuperar(); $("nombreFlor").value = nombreFlor; elegirEtapa("elige");
 const antesDeCruzar = () => { $("globo").hidden = true; mostrarPanel("cruce"); if (recorrido) recorrido.desactivar(); girando = false; };
-if (usarLigera) {
-  rincon = crearRincon(null, OPCIONES_RINCON);
-  cruce = crearCruce({ mundo: null, antes: antesDeCruzar });
-  $("mundo").hidden = true;
-  document.querySelectorAll("[data-recorrer]").forEach(b => { b.hidden = true; });
-  $("velo").classList.remove("on");
-  if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D: estás en la vista ligera, con el mismo espirógrafo.");
-  let anterior = performance.now();
-  (function cuadro(ahora) { const dt = Math.min(0.1, (ahora - anterior) / 1000); anterior = ahora; avanzar(dt); if (!$("ligera").hidden) dibujarFlor(lienzoLigera, { conPiezas: true }); requestAnimationFrame(cuadro); })(anterior);
-  irAConsola();
-  decirMati(habiaAvance ? "Aquí está tu jardín, tal como lo dejaste." : "Elige un aro y un engranaje, predice cuántos pétalos saldrán y toca «Girar».", { segundos: 9 });
-} else {
-  mundo = crearMundo($("mundo"), { slot: 6 });
-  const zonaLibre = (x, z) => (x > -4 && x < 8 && z > 4 && z < 18) || Math.hypot(x, z + 0.5) < 11;
-  ({ troncos } = construirRonda(mundo, { zonaLibre }));
-  construirEstacion();
-  sembrarJardin();
-  cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => { rincon.apagar(); irARecorrido(); } });
-  recorrido = crearRecorrido(mundo, {
-    limites: { xMin: -60, xMax: 60, zMin: -40, zMax: 60 },
-    permitido: (x, z) => z > mundo.rioLocal(x) + 7.5,
-    piso: (x, z) => {
-      if (Math.hypot(x, z) < 5.4) return ALTO_PISO_PARADA;
-      if (enTarima(x, z)) return TALLER.y;
-      const enLaLosa = rincon.piso(x, z); if (enLaLosa !== null) return enLaLosa;
-      return mundo.alturaLocal(x, z);
-    },
-    alMoverse: moverMati,
-    obstaculos,
-    circulos: (circulos.push(...troncos, [PORTAL.x, PORTAL.z, 0.8], ...rincon.circulos), circulos)
+function armarPaneles() {
+  paneles = crearPaneles({
+    tabla: { panelConsola: { titulo: "El espirógrafo", cerrar: cerrarTablero }, panelPiezas: { titulo: "Las piezas impresas", cerrar: cerrarTablero }, registro: { titulo: "Portal del juego", cerrar: () => $("regSeguir").click() }, panelGuia: { titulo: "La guía", cerrar: () => $("guiaSeguir").click() } },
+    lienzo: $("mundo"), mundo: () => mundo, esTrabajo: enElEspirografo, alMedir: reencuadrar,
+    abrir: id => { if (id === "registro") rincon.abrirRegistro(); else if (id === "panelGuia") rincon.abrirGuia(); else if (id === "panelPiezas") irAPiezas(); else irAConsola(); }
   });
-  const desde = new URLSearchParams(location.search).get("desde");
-  const { puerta, paso } = rincon.puertaDeLlegada(desde, portal);
+}
+if (usarLigera) {
+  rincon = crearRincon(null, OPCIONES_RINCON); cruce = crearCruce({ mundo: null, antes: antesDeCruzar });
+  $("mundo").hidden = true; $("ligera").hidden = false;
+  document.querySelectorAll("#btnVista,#btnSalto,#btnAccion").forEach(b => { b.hidden = true; }); $("lugaresDibujo").hidden = false; $("panelRecorrido").classList.add("dibujo"); $("dibujoConsola").onclick = () => irAConsola(); $("dibujoPiezas").onclick = () => irAPiezas();
+  $("velo").classList.remove("on");
+  if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D. Estás en la versión dibujada, con el mismo espirógrafo.");
+  else if (!pidenLigera) avisar("Sigues en la versión dibujada. Para volver al 3D, abre Ajustes.");
+  armarPaneles();
+  { let antes = performance.now(); const cuadro = t => { const dt = Math.min(0.1, Math.max(0, t - antes) / 1000); antes = t; avanzar(dt); if (impresion < 1) impresion = Math.min(1, impresion + dt / 3.5); if (vista === "piezas") pintarPiezas(); else pintarPlano(); requestAnimationFrame(cuadro); }; requestAnimationFrame(cuadro); }
+  irAConsola(); decirMati(habiaAvance ? "Aquí está tu flor, tal como la dejaste." : "Escoge un aro y un engranaje. Antes de girar, predice cuántos pétalos saldrán.", { segundos: 9 });
+} else {
+  // la hora de esta estación es la media tarde: sol de lado, cálido, que deja ver el relieve de las piezas
+  const TARDE = { arriba: "#3E86CC", abajo: "#F3DFB8", sol: "#FFE2B2", fuerzaSol: 3.1, cieloLuz: "#D6E7FA", sueloLuz: "#87894C", fuerzaCielo: 0.66, dirSol: [-0.62, 0.55, 0.38], exposicion: 1.02, brilloCielo: 0.95, niebla: [160, 620], rayos: { densidad: 0.007, alto: 3.2, color: "#FFE6BC", tope: 0.12 }, grado: { sombra: [0.97, 1.0, 1.04], luz: [1.03, 1.01, 0.96], contraste: 1.08, saturacion: 1.08, vineta: 0.1 } };
+  try { mundo = crearMundo($("mundo"), { slot: 6, atmosfera: { hora: TARDE, crearImagen, crearCalidad, segunColor, sembrarPalmas,
+    alRendirse: () => ofrecerDibujada({ motivo: "Tu equipo dibuja el 3D muy despacio.", guardarTodo: guardar, alSeguir: () => { mundo.calidad.seguirEn3D(); avisar("Sigues en 3D. Puedes cambiar en Ajustes cuando quieras."); } }) } }); }
+  catch (error) { console.error("El 3D no arrancó:", error); abrirVersion(true); throw error; }
+  $("mundo").addEventListener("webglcontextlost", e => { e.preventDefault(); ofrecerDibujada({ motivo: "El equipo cerró el 3D para liberar memoria.", guardarTodo: guardar }); });
+  const zonaLibre = (x, z) => (x > -4 && x < 8 && z > 4 && z < 18) || Math.hypot(x, z) < 11;   // el jardín y la salida del portal quedan sin árboles
+  ({ troncos } = construirRonda(mundo, { zonaLibre }));
+  construirEstacion(); sembrarJardin(); armarPaneles();
+  cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => { rincon.apagar(); irARecorrido(); } });
+  recorrido = crearRecorrido(mundo, { fisica, alMoverse: moverMati, alRescatar: () => avisar("Mati quedó sin salida y volvió a un lugar despejado.", 5), distancia: p => Math.abs(p.x - TALLER.x) < 1.6 && Math.abs(p.z - TALLER.z) < 1.9 ? 2.4 : 3.8 });
+  // se sale por donde se entró: el portal del mapa, el del juego o el atril de la guía
+  const desde = new URLSearchParams(location.search).get("desde"), { puerta, paso } = rincon.puertaDeLlegada(desde, portal);
   mundo.colocar(puerta.centro.clone().addScaledVector(puerta.normal, -0.6), puerta.centro.clone().addScaledVector(puerta.normal, 4));
+  // se llega viendo a Mati desde atrás: un paso más lejos, para que la cámara no quede dentro del portal
   const salida = puerta.centro.clone().addScaledVector(puerta.normal, paso + PASO_EXTRA_TERCERA);
   requestAnimationFrame(() => requestAnimationFrame(async () => {
     $("velo").classList.remove("on");
     await irARecorrido({ x: salida.x, z: salida.z, yaw: Math.atan2(-puerta.normal.x, -puerta.normal.z), ms: 1500 });
-    if (!desde) decirMati(habiaAvance ? `Tu flor sigue en el espirógrafo${sembradas.length ? ` y tu jardín tiene ${sembradas.length} ${sembradas.length === 1 ? "flor" : "flores"}` : ""}. ` + PISTA_CAMINAR : PISTA_CAMINAR, { segundos: 14 });
+    if (!desde && vista === "recorrido") decirMati((habiaAvance && sembradas.length ? `Tu jardín tiene ${sembradas.length} ${sembradas.length === 1 ? "flor" : "flores"}. ` : "") + PISTA_CAMINAR, { segundos: 14 });
   }));
 }
-/* ---------- la misión y las partes de la consola: 3d/mision.js ---------- */
-const etapas = porEtapas("panelConsola", [
-  { nombre: "1. Piezas", ver: ["#grupoPiezas", "#grupoAgujero", "#reto", "#btnReiniciar"] },
-  { nombre: "2. Color y capas", ver: ["#grupoCapas", "#grupoColor"] },
-  { nombre: "3. Sembrar", ver: ["#grupoNombre", "#btnSembrar", "#btnDescargar", "#btnQuitar"] }
-], { alCambiar: () => { if (mundo && vista === "consola") encuadrarConsola(400); } });
-let predijo = false; $("btnGirar").addEventListener("click", () => { if (prediccion) predijo = true; });
+/* ---------- la misión: 3d/mision.js ---------- */
 const floresCerradas = new Set();
 crearMision({ clave: "livima_jardin3d", insignia: "Jardinero de las Espirales", pasos: [
-  { texto: "Predice los pétalos y gira", ayuda: "Aro de 54 y engranaje de 24: busca su MCD.", hecho: () => predijo, ir: () => { irAConsola(); etapas.ir(0); }, boton: "A la consola" },
-  { texto: "Cierra dos flores distintas", ayuda: "Cambia el aro o el engranaje y vuelve a predecir.", hecho: () => { capas.forEach(c => { if (c.hecha) floresCerradas.add(c.R + "/" + c.n); }); return floresCerradas.size >= 2; }, ir: () => { irAConsola(); etapas.ir(0); }, boton: "Cambiar" },
-  { texto: "Siembra tu flor con nombre", ayuda: "Queda en un cantero alrededor de la plaza.", hecho: () => sembradas.length >= 1, ir: () => { irAConsola(); etapas.ir(2); }, boton: "Sembrar" },
-  { texto: "Mira las piezas que se imprimen", ayuda: "En el taller están el aro y el engranaje de verdad.", hecho: () => vista === "piezas", ir: () => irAPiezas(), boton: "Al taller" }
+  { texto: "Predice los pétalos y gira", ayuda: "Busca el MCD del aro y el engranaje.", hecho: () => predijo, ir: () => irAConsola("gira"), boton: "Predecir" },
+  { texto: "Cierra dos flores distintas", ayuda: "Cambia el aro o el engranaje y vuelve a predecir.", hecho: () => { capas.forEach(c => { if (c.hecha) floresCerradas.add(c.R + "/" + c.n); }); return floresCerradas.size >= 2; }, ir: () => irAConsola("elige"), boton: "Cambiar" },
+  { texto: "Siembra tu flor con nombre", ayuda: "Crece alrededor de la plaza.", hecho: () => sembradas.length >= 1, ir: () => irAConsola("siembra"), boton: "Sembrar" },
+  { texto: "Mira las piezas que se imprimen", ayuda: "En el taller están el aro y los engranajes de verdad.", hecho: () => vista === "piezas", ir: () => irAPiezas(), boton: "Al taller" }
 ] });
-window.__estacion = { get mundo() { return mundo; }, get recorrido() { return recorrido; }, get capas() { return capas; }, get sembradas() { return sembradas; }, get ranuras() { return ranuras; },
-  irAConsola, irAPiezas, terminarYa: () => { const c = capaActiva(); girando = true; avanzar(9999); } };   // para las pruebas automáticas
+// la lista de la misión también lleva su X y su Volver
+{ const lista = $("misionLista"), ficha = document.querySelector(".mision-ficha"), cerrar = () => { if (!lista.hidden) ficha.click(); }; const poner = () => { if (!lista.hidden && !lista.querySelector(".cabeza")) lista.prepend(cabeza("La misión", { volver: cerrar, cerrar })); }; new MutationObserver(poner).observe(lista, { childList: true, attributes: true }); addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); }); }
+crearAjustes({ mundo, recorrido, guardarTodo: guardar, dibujada: usarLigera });
+paneles.conMenus([$("misionLista"), document.querySelector(".ajustes")]);
+if (mundo) {
+  // Mati, lo que lleva y Fibo se ven enteros mientras se camina: ni el mensaje ni los mandos les quedan encima
+  const cajaMati = new THREE.Box3(), cajaFibo = new THREE.Box3();
+  despeje = despejarVista({ THREE, mundo, activa: () => vista === "recorrido" && recorrido.activo && recorrido.tercera, cuerpos: () => {
+    const p = R_MATI.raiz.position; cajaMati.min.set(p.x - 0.28, p.y, p.z - 0.28); cajaMati.max.set(p.x + 0.28, p.y + 1.62, p.z + 0.28); const f = recorrido.fibo, l = [cajaMati];
+    if (f && f.visible) { cajaFibo.setFromCenterAndSize(f.position, new THREE.Vector3(0.5, 0.8, 0.5)); l.push(cajaFibo); } return l; } });
+}
+window.__estacion = { get paneles() { return paneles; }, get despeje() { return despeje; }, get vista() { return vista; }, get rincon() { return rincon; }, get fisica() { return fisica; }, get cerca() { return cerca && cerca.id; }, get mundo() { return mundo; }, get recorrido() { return recorrido; }, get capas() { return capas; }, get sembradas() { return sembradas; }, get ranuras() { return ranuras; },
+  LUGARES, conteo, TALLER, cerrarTablero, irARecorrido, irAConsola, irAPiezas, elegirEtapa, contarPetalos, terminarYa: () => { const c = capaActiva(); if (c.hecha) return; girando = true; avanzar(9999); } };   // para las pruebas automáticas
 window.__listo = true;
 </script>
 </body>

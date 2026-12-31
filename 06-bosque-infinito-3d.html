@@ -5,7 +5,7 @@
 <script src="version.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bosque Infinito 3D, LIVIMA</title>
-<meta name="theme-color" content="#1B3A6B">
+<meta name="theme-color" content="#12264A">
 <script>
   // el mapa y el pasaporte abren el juego y la guía con #juego y #guia: cada uno tiene su propio lugar
   if (location.hash === "#juego") location.replace("06-bosque-infinito-juego.html");
@@ -13,58 +13,39 @@
 </script>
 <script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
 <link rel="stylesheet" href="3d/estacion.css">
+<link rel="stylesheet" href="3d/paneles.css">
 <style>
   /* color del grado y estilos de la mesa de la regla: lo común está en 3d/estacion.css */
   :root{ --acento:#4A9B2E; --acento-hondo:#2f6f1c; }
   .regla{gap:6px}
-  .regla .control{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:0 12px;align-items:center;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:3px 12px}
+  .regla .etapas{flex-wrap:nowrap}
+  .regla .control{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:0 12px;align-items:center;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:3px 12px}
   .regla .control label{font-size:14px;font-weight:600;color:var(--marino);display:flex;justify-content:space-between;gap:8px}
   .regla .control output{font-weight:700;color:var(--tinta);white-space:nowrap}
-  .regla .opciones{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:5px 10px}
-  .regla .opciones>span{font-size:13.5px;font-weight:700;color:var(--marino);margin-right:2px}
-  .regla .seg button{min-height:38px;padding:6px 10px;font-size:14px}
-  .interruptor{display:inline-flex;align-items:center;gap:8px;min-height:38px;border:1.5px solid var(--marino);border-radius:999px;background:#fff;color:var(--marino);font-weight:600;padding:4px 12px;cursor:pointer;font-size:14px}
-  .interruptor::before{content:"";width:30px;height:18px;border-radius:999px;background:#cfd6df;box-shadow:inset 0 0 0 2px #fff;transition:background .15s}
-  .interruptor[aria-pressed="true"]{background:#EEF6E7;border-color:var(--acento-hondo);color:var(--acento-hondo)}
-  .interruptor[aria-pressed="true"]::before{background:var(--acento)}
-  .lectura{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid var(--acento);border-radius:10px;padding:6px 12px;font-size:14px}
-  .lectura small{display:block;color:var(--gris);font-size:12.5px;margin-top:2px}
-  .regla input[type=text]{width:100%;min-height:40px;border:1.5px solid var(--linea);border-radius:9px;padding:6px 10px;font-size:15px}
-  .regla label.nombre{display:block;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:5px 10px 7px}
-  .regla label.nombre span{display:block;font-size:13.5px;font-weight:700;color:var(--marino);margin-bottom:4px}
-  /* en el celular el panel se aprieta para que el árbol se vea entero arriba */
-  @media (max-width:759px){
-    .regla{gap:4px}
-    .regla .control{grid-template-columns:1fr;padding:2px 10px}
-    .regla .control label{font-size:13px}
-    .regla .control input[type=range]{min-height:24px}
-    .regla .opciones{padding:3px 8px;gap:4px}
-    .regla .opciones>span{font-size:12.5px}
-    .regla .seg button{min-height:34px;font-size:13px;padding:4px 8px}
-    .interruptor{min-height:34px;font-size:13px}
-    .lectura{font-size:12.5px;padding:4px 9px}
-    .lectura small{display:none}
-    .regla .btn{min-height:40px;padding:5px 8px;font-size:14px}
-    .fila{gap:5px}
-    .fila .btn{flex:1 1 40%}
-    .regla label.nombre:not(.pedir){display:none}
-    #panelRegla .par{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-  }
-  /* en pantallas anchas los controles van en una columna a la derecha: el árbol queda libre en el resto */
-  @media (min-width:760px){
-    #panelRegla{left:auto;right:max(12px,env(safe-area-inset-right,0px));transform:none;top:calc(60px + env(safe-area-inset-top,0px));bottom:auto;
-      width:300px;max-height:calc(100vh - 72px);overflow:auto;gap:6px}
-    #panelRegla .control{grid-template-columns:1fr;padding:3px 10px}
-    #panelRegla .control label{font-size:13px}
-    #panelRegla .par{display:contents}
-    #panelRegla .fila{flex-direction:column;align-items:stretch;gap:6px}
-    #panelRegla .fila.par{flex-direction:row}
-    #panelRegla .fila.par .btn{flex:1}
-    #panelRegla .btn{min-height:38px;font-size:14px;padding:6px 10px}
-    .lectura{font-size:13px;padding:5px 10px}
-  }
-  .ligera{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;background:#e9eef3;padding:calc(64px + env(safe-area-inset-top,0px)) 12px 0}
-  .ligera canvas{height:auto;border-radius:12px;border:6px solid #8A6A44;background:#F7F4EA}
+  .lectura{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid var(--acento);border-radius:10px;padding:6px 12px;font-size:14.5px;line-height:1.35}
+  .lectura small{display:block;color:var(--gris);font-size:13px}
+  .regla>.fila{position:sticky;bottom:0;z-index:2;background:var(--papel);padding:4px 0;margin-bottom:-4px}
+  .fila.par{flex-wrap:nowrap} .opciones{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .btn:disabled{opacity:.55;cursor:default}
+  /* la escalera de niveles: es el control y también la clave de colores */
+  .niveles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+  .niveles button{position:relative;min-height:52px;border:1.5px solid var(--linea);border-bottom:6px solid var(--tono);border-radius:9px;background:#fff;color:var(--marino);padding:2px 0;cursor:pointer;font-weight:700;font-size:16px;line-height:1.1;min-width:0}
+  .niveles button span{display:block;font-size:12.5px;font-weight:600;color:var(--gris);min-height:1.1em}
+  .niveles button.crecido{background:#F1F6EC}
+  .niveles button[aria-pressed="true"]{background:var(--marino);color:#fff;border-color:var(--marino);border-bottom-color:var(--tono)} .niveles button[aria-pressed="true"] span{color:#fff}
+  .niveles button:focus-visible,.interruptor:focus-visible{outline:3px solid var(--accion);outline-offset:1px}
+  .interruptor{display:inline-flex;align-items:center;gap:8px;min-height:44px;border:1.5px solid var(--marino);border-radius:10px;background:#fff;color:var(--marino);font-weight:600;padding:4px 12px;cursor:pointer;font-size:14px}
+  .interruptor::before{content:"";width:28px;height:16px;border-radius:999px;background:#cfd6df;box-shadow:inset 0 0 0 2px #fff}
+  .interruptor[aria-pressed="true"]{background:#EEF6E7;border-color:var(--acento-hondo);color:var(--acento-hondo)} .interruptor[aria-pressed="true"]::before{background:var(--acento)}
+  .regla label.nombre{display:block} .regla label.nombre span{display:block;font-size:13.5px;font-weight:700;color:var(--marino);margin-bottom:4px}
+  .regla input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--linea);border-radius:9px;padding:6px 10px;font-size:16px;background:#fff}
+  @media (max-width:520px){ .regla .control{grid-template-columns:1fr;padding:2px 10px} .regla .control input[type=range]{min-height:30px} .lectura{font-size:13.5px;padding:5px 10px} .regla .seg button{padding:8px 9px;font-size:14px} .regla .etapas button{font-size:13.5px;padding-left:4px;padding-right:4px} }
+  @media (max-width:350px){ .regla .etapas button{font-size:12.5px;padding-left:2px;padding-right:2px} .regla>.fila .btn{font-size:14px;padding:6px} }
+  @media (max-width:520px) and (max-height:600px){ .lectura small{display:none} .regla{gap:4px} .niveles button{min-height:46px} }
+  .ligera{position:fixed;inset:0;background:linear-gradient(#0E2348,#28497F 60%,#1E3B2C 60%,#16301F)}
+  .ligera canvas{position:absolute;box-sizing:border-box;border:6px solid #8A6A44;border-radius:14px;background:#10203F;box-shadow:0 8px 20px #0006}
+  #panelRecorrido.dibujo{left:12px!important;right:12px!important;width:auto!important;transform:none!important;pointer-events:auto!important}
+  #panelRecorrido.dibujo .fila{display:flex;height:auto!important;width:auto!important} #panelRecorrido.dibujo .btn{position:static;flex:1 1 40%;box-shadow:none}
 </style>
 </head>
 <body>
@@ -84,11 +65,11 @@
     document.body.append(p);
   }, 15000);
 </script>
-<canvas id="mundo" aria-label="Claro del árbol fractal a la orilla del río Sinú"></canvas>
+<canvas id="mundo" aria-label="Claro del árbol de la regla, de noche, a la orilla del río Sinú"></canvas>
 <div class="ligera" id="ligera" hidden></div>
 
 <header class="hud">
-  <a class="volver" href="index.html">Volver a la ronda</a>
+  <a class="volver" href="index.html#g6" aria-label="Volver a la ronda">Volver<span class="largo">&nbsp;a la ronda</span></a>
 </header>
 
 <div class="globo" id="globo" role="status" hidden>
@@ -99,36 +80,30 @@
 
 <!-- la mesa de la regla, en el vivero: lo que se cambia aquí lo hace el árbol del centro -->
 <div class="barra regla" id="panelRegla" hidden>
-  <div class="control" id="grupoNiveles">
-    <label for="niveles"><span>Niveles (divisiones)</span><output id="nivelesValor" for="niveles"></output></label>
-    <input type="range" id="niveles" min="1" max="8" step="1">
+  <div class="etapas" role="group" aria-label="Pasos del vivero">
+    <button type="button" data-etapa="cuenta" aria-pressed="true">1. Cuenta</button><button type="button" data-etapa="forma" aria-pressed="false">2. Forma</button><button type="button" data-etapa="viste" aria-pressed="false">3. Viste</button><button type="button" data-etapa="planta" aria-pressed="false">4. Planta</button>
   </div>
-  <div class="par">
-    <div class="control"><label for="angulo"><span>Ángulo de apertura</span><output id="anguloValor" for="angulo"></output></label>
-      <input type="range" id="angulo" min="10" max="45" step="1"></div>
-    <div class="control"><label for="proporcion"><span>Proporción de las ramas</span><output id="proporcionValor" for="proporcion"></output></label>
-      <input type="range" id="proporcion" min="50" max="78" step="1"></div>
+  <div class="niveles" id="niveles" role="group" aria-label="Nivel del árbol" data-en="cuenta"></div>
+  <p class="lectura" id="lectura" aria-live="polite" data-en="cuenta"></p>
+  <div class="control" data-en="forma"><label for="angulo"><span>Ángulo de apertura</span><output id="anguloValor" for="angulo"></output></label>
+    <input type="range" id="angulo" min="10" max="45" step="1"></div>
+  <div class="control" data-en="forma"><label for="proporcion"><span>Proporción</span><output id="proporcionValor" for="proporcion"></output></label>
+    <input type="range" id="proporcion" min="50" max="78" step="1"></div>
+  <div class="opciones" data-en="forma">
+    <div class="seg" role="group" aria-label="Ramas por división"><button type="button" data-ramas="2">De a 2</button><button type="button" data-ramas="3">De a 3</button></div>
+    <button type="button" class="interruptor" id="btnNaturaleza" aria-pressed="false">Al natural</button>
   </div>
-  <div class="opciones" id="grupoRamas">
-    <span>Ramas</span>
-    <div class="seg" role="group" aria-label="Ramas por división"><button data-ramas="2">2 ramas</button><button data-ramas="3">3 ramas</button></div>
-    <button class="interruptor" id="btnNaturaleza" aria-pressed="false">Modo naturaleza</button>
+  <p class="lectura" id="lecturaForma" data-en="forma"></p>
+  <div class="opciones" data-en="viste">
+    <div class="seg" role="group" aria-label="Qué lleva cada punta"><button type="button" data-puntas="nada">Nada</button><button type="button" data-puntas="hojas">Hoja</button><button type="button" data-puntas="flores">Flor</button><button type="button" data-puntas="fibo">Espiral</button></div>
   </div>
-  <div class="opciones" id="grupoPuntas">
-    <span>Puntas</span>
-    <div class="seg" role="group" aria-label="Decoración en las puntas"><button data-puntas="hojas">Hojas</button><button data-puntas="fibo">Espiral de Fibo</button><button data-puntas="flores">Flores</button></div>
-  </div>
-  <p class="lectura" id="lectura" aria-live="polite"></p>
-  <label class="nombre" id="grupoNombre" for="nombreArbol"><span>Nombre de tu árbol</span><input type="text" id="nombreArbol" maxlength="24" placeholder="Nombre de tu árbol (ej: Ceiba de la regla)"></label>
-  <div class="fila par" id="filaAzar">
-    <button class="btn" id="btnAzar">Árbol al azar</button>
-    <button class="btn" id="btnDescargar">Descargar</button>
-  </div>
-  <div class="fila">
-    <button class="btn" id="btnQuitar" hidden>Quitar el último árbol plantado</button>
-    <button class="btn" data-recorrer>Seguir caminando</button>
-    <button class="btn principal" id="btnPlantar">Plantar mi árbol</button>
-  </div>
+  <p class="lectura" id="lecturaViste" data-en="viste"></p>
+  <label class="nombre" for="nombreArbol" data-en="planta"><span>Nombre de tu árbol</span><input type="text" id="nombreArbol" maxlength="24" autocomplete="off" placeholder="Ej: Ceiba de la regla"></label>
+  <p class="lectura" id="lecturaPlanta" data-en="planta"></p>
+  <div class="fila par" data-en="cuenta" id="filaCuenta"><button type="button" class="btn" id="btnTodos">Ver todo</button><button type="button" class="btn principal" id="btnContar">Contar las ramas</button></div>
+  <div class="fila par" data-en="forma"><button type="button" class="btn principal" id="btnRedondo">Verlo en redondo</button></div>
+  <div class="fila par" data-en="viste"><button type="button" class="btn" id="btnAzar">Regla al azar</button><button type="button" class="btn principal" id="btnDescargar">Descargar el dibujo</button></div>
+  <div class="fila par" data-en="planta"><button type="button" class="btn" id="btnQuitar" hidden>Quitar el último</button><button type="button" class="btn principal" id="btnPlantar">Plantar mi árbol</button></div>
 </div>
 
 <!-- mundo libre: el estudiante es Mati -->
@@ -138,142 +113,289 @@
     <button class="btn" id="btnSalto" hidden>Saltar</button>
     <button class="btn principal" id="btnAccion">Ir al vivero</button>
   </div>
+  <div class="fila" id="lugaresDibujo" hidden>
+    <button class="btn principal" id="dibujoMesa">Cambiar la regla del árbol</button>
+    <a class="btn" href="06-bosque-infinito-juego.html">Ir al juego</a>
+    <a class="btn" href="06-bosque-infinito-guia.html">Abrir la guía</a>
+  </div>
 </div>
 
 <noscript><p style="padding:80px 16px">Esta estación necesita JavaScript. Abre la versión clásica: 06-arbol-fractal-bosque-infinito.html</p></noscript>
 
 <script type="module">
 import { THREE, hayWebGL, almacen, crearMundo, construirRonda, pisoDeParada, ALTO_PISO_PARADA, crearPortal, personajes, crearRecorrido } from "./3d/livima3d.js";
-import { mergeGeometries } from "./3d/three.addons.min.js";
+import { mergeGeometries as unir } from "./3d/three.addons.min.js";
 import { texturaLetrero, conLuz, totemDeParada } from "./3d/piezas.js";
 import { crearRincon, crearCruce, rumboHacia } from "./3d/rincon.js";
-import { latir, crearMision, porEtapas, pedirPrediccion } from "./3d/mision.js";
+import { latir, crearMision, pedirPrediccion } from "./3d/mision.js";
+import { HORAS, crearImagen, crearHalos } from "./3d/atmosfera.js";
+import { crearCalidad } from "./3d/calidad.js";
+import { segunColor, materia, relieveDe } from "./3d/materiales.js";
+import { azarFijo, variar, repetir, sembrarPalmas, ponerPiedras } from "./3d/repetidos.js";
+import { botonConDosDedos, avisar, cabeza, crearPaneles, despejarVista, crearAjustes, ofrecerDibujada, recuerdaDibujada, abrirVersion } from "./3d/paneles.js";
+import { crearFisica } from "./3d/fisica.js";
+import { CON_DEDOS } from "./3d/dedos.js";
+import { contexto } from "./3d/sonido.js";
 
 const $ = id => document.getElementById(id);
-const TAU = Math.PI * 2, D2R = Math.PI / 180;
-const NAVY = "#1B3A6B";
+const TAU = Math.PI * 2, D2R = Math.PI / 180, NAVY = "#1B3A6B";
+const limitar = (v, a, b) => Math.min(b, Math.max(a, v)), acercar = (v, meta, paso) => v < meta ? Math.min(meta, v + paso) : Math.max(meta, v - paso);
 
 /* ---------- la regla del árbol: la misma del simulador clásico ---------- */
-const regla = { niv: 4, ang: 24, rat: 0.70, ramas: 2, puntas: "hojas", naturaleza: false, semilla: 7 };
+const regla = { niv: 4, ang: 26, rat: 0.70, ramas: 2, puntas: "nada", naturaleza: false, semilla: 7 };
+const PUNTAS = ["nada", "hojas", "flores", "fibo"];
 let nombreArbol = "";
-// con 3 ramas el árbol se llena muy rápido: como en el clásico, se detiene en 6 niveles
-const nivelesEfectivos = r => r.ramas === 3 ? Math.min(r.niv, 6) : r.niv;
+const topeNiveles = ramas => ramas === 3 ? 6 : 8;   // con 3 ramas el árbol se llena muy rápido: como en el clásico, se detiene en 6
+const nivelesEfectivos = r => Math.min(r.niv, topeNiveles(r.ramas));
 const NIVELES_PARA_INSIGNIA = 3;
 function azarCon(semilla) { let s = semilla; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+const numero = n => n.toLocaleString("es-CO"), decimal = (n, d = 2) => n.toFixed(d).replace(".", ",");
+const ramasDelNivel = (r, n) => Math.pow(r.ramas, n);
 
-/* ---------- el árbol en 2D: para la vista ligera y para descargar, el mismo dibujo del clásico ---------- */
-const lienzoArbol = document.createElement("canvas"); lienzoArbol.width = 640; lienzoArbol.height = 560;
-const CAFE = [110, 68, 35], HOJA = [74, 155, 46];
-const mezclar = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",")})`;
-function dibujarArbol2D(c, r) {
-  const ctx = c.getContext("2d"), EN = nivelesEfectivos(r), azar = azarCon(r.semilla);
-  ctx.fillStyle = "#F7F4EA"; ctx.fillRect(0, 0, c.width, c.height);
-  ctx.strokeStyle = "#cdd8cd"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(30, c.height - 30); ctx.lineTo(c.width - 30, c.height - 30); ctx.stroke();
-  const tronco = c.height * 0.25;
-  const crecer = (x, y, a, largo, nivel) => {
-    const x2 = x + largo * Math.sin(a), y2 = y - largo * Math.cos(a);
-    ctx.strokeStyle = mezclar(CAFE, HOJA, nivel / Math.max(1, EN)); ctx.lineWidth = Math.max(1.2, (EN - nivel + 1) * 1.4); ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
-    if (nivel >= EN) {
-      ctx.fillStyle = r.puntas === "flores" ? "#D9701A" : r.puntas === "fibo" ? "#1F8A8A" : "#4A9B2E";
-      ctx.beginPath(); ctx.arc(x2, y2, Math.max(2.4, largo * 0.14), 0, TAU); ctx.fill(); return;
+/* ---------- el esqueleto del árbol ----------
+   Las ramas van en orden de nivel y, dentro del nivel, de izquierda a derecha: así se cuentan y se encienden en orden,
+   y mostrar menos niveles es dibujar solo las primeras. Un color por nivel, siempre el mismo. */
+const COLOR_NIVEL = ["#C99B6C", "#F2B33D", "#F08040", "#EC6488", "#B78BF2", "#6CA9F7", "#37C9C2", "#7DD96C", "#E4F07A"];
+const TRONCO = 1.5, RADIO_TRONCO = 0.07, RADIO_MINIMO = 0.0065, ADELGAZA = 0.74;
+function trazar(r) {
+  const L = [], azar = azarCon(r.semilla), sp = r.ang * D2R, tope = topeNiveles(r.ramas), hijos = r.ramas === 2 ? [sp, -sp] : [sp, 0, -sp], inicio = [0, 1];
+  L.push({ nivel: 0, padre: -1, orden: 0, a: 0, giro: 0, largo: TRONCO });
+  for (let n = 1, desde = 0; n <= tope; n++) {
+    const hasta = L.length; let orden = 0;
+    for (let i = desde; i < hasta; i++) for (const k of hijos) {
+      let a = k, largo = L[i].largo * r.rat, giro = r.ramas === 2 ? Math.PI / 2 : Math.PI / 3;   // en redondo, cada nivel se abre en otro plano
+      if (r.naturaleza) { a += (azar() - 0.5) * sp * 0.7; largo *= 0.82 + azar() * 0.34; giro += (azar() - 0.5) * 0.9; }
+      L.push({ nivel: n, padre: i, orden: orden++, a, giro, largo });
     }
-    const sp = r.ang * D2R, hijos = r.ramas === 2 ? [-sp, sp] : [-sp, 0, sp];
-    for (const k of hijos) { let na = a + k, nl = largo * r.rat; if (r.naturaleza) { na += (azar() - 0.5) * sp * 0.7; nl *= 0.82 + azar() * 0.34; } crecer(x2, y2, na, nl, nivel + 1); }
-  };
-  crecer(c.width / 2, c.height - 32, 0, tronco, 0);
+    desde = hasta; inicio.push(L.length);
+  }
+  return { ramas: L, inicio, rat: r.rat };   // inicio[n]: dónde empieza el nivel n
+}
+const radioDe = n => Math.max(RADIO_MINIMO, RADIO_TRONCO * Math.pow(ADELGAZA, n));
+// cuánto ha crecido un nivel cuando el árbol va en "crece" (4,5 es el nivel 5 a la mitad)
+const brote = (crece, nivel) => nivel === 0 ? 1 : limitar(crece - nivel + 1, 0, 1);
+const _giro = new THREE.Matrix4(), _abre = new THREE.Matrix4(), _sube = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _d = new THREE.Vector3(), _p0 = new THREE.Vector3(), _p1 = new THREE.Vector3(), ARRIBA = new THREE.Vector3(0, 1, 0);
+/* Dónde queda cada rama. redondo: de 0 (de frente) a 1 (en volumen). abanico: de 0 (la forma que manda la regla) a 1 (para contar:
+   todas las ramas de un nivel a la misma distancia, sin cruces). Se guarda en pose: base y punta de cada rama, y su largo */
+const crearPose = () => ({ base: [], punta: [], recta: [], fan: [], largo: [] });
+const ABANICO = 164 * D2R;
+function colocarRamas(esq, crece, redondo, abanico, pose) {
+  const n = esq.inicio[Math.min(esq.inicio.length - 1, Math.ceil(crece) + 1)], { base, punta, recta, fan, largo } = pose, nuevo = l => l[i] || (l[i] = new THREE.Matrix4());
+  let i = 0; const radios = [0]; for (let k = 1; k < esq.inicio.length - 1; k++) radios.push(radios[k - 1] + esq.ramas[0].largo * Math.pow(esq.rat, k));
+  for (; i < n; i++) {
+    const q = esq.ramas[i], m = nuevo(base), f = nuevo(recta), b = brote(crece, q.nivel), v = fan[i] || (fan[i] = new THREE.Vector3());
+    if (q.padre < 0) m.identity(); else m.copy(recta[q.padre]).multiply(_giro.makeRotationY(q.giro * redondo)).multiply(_abre.makeRotationZ(q.a));
+    largo[i] = q.largo * b; f.copy(m).multiply(_sube.makeTranslation(0, largo[i], 0));
+    if (abanico > 0) {
+      const partes = esq.inicio[q.nivel + 1] - esq.inicio[q.nivel], a = q.nivel ? ((q.orden + 0.5) / partes - 0.5) * ABANICO : 0;
+      v.set(Math.sin(a) * radios[q.nivel], TRONCO + Math.cos(a) * radios[q.nivel], 0); if (q.padre >= 0) v.lerpVectors(fan[q.padre], v.clone(), b);
+      _p0.setFromMatrixPosition(q.padre < 0 ? m : punta[q.padre]); _p1.setFromMatrixPosition(f).lerp(v, abanico); _d.subVectors(_p1, _p0); largo[i] = _d.length(); _q.setFromUnitVectors(ARRIBA, largo[i] > 1e-6 ? _d.divideScalar(largo[i]) : ARRIBA);
+      m.compose(_p0, _q, _s); nuevo(punta).compose(_p1, _q, _s);
+    } else nuevo(punta).copy(f);
+  }
+  return n;
+}
+// el tamaño del árbol abierto de frente: la cámara y la versión dibujada lo encuadran entero
+const _medida = crearPose();
+function medirArbol(r, abanico) {
+  const n = colocarRamas(trazar(r), nivelesEfectivos(r), 0, abanico, _medida); let ancho = 0.5, alto = TRONCO;
+  for (let i = 0; i < n; i++) { const e = _medida.punta[i].elements; ancho = Math.max(ancho, Math.abs(e[12])); alto = Math.max(alto, e[13]); }
+  return { ancho: ancho * 2, alto };
 }
 
-/* ---------- el árbol en 3D: cada rama es un cilindro; se juntan en una sola malla para que el celular lo aguante ---------- */
-const TRONCO = 1.35, RADIO_TRONCO = 0.17, ADELGAZA = 0.72;
+/* ---------- contar: las ramas de un nivel se encienden de una en una, o por grupos cuando son muchas ---------- */
+const CONTAR_DE_A_UNA = 16;
+const conteo = { nivel: 0, van: 0, pasos: 0, porPaso: 1, reloj: 0, corre: false };
+let foco = null;   // el nivel resaltado; null: todos a color
+function gruposDe(r, n) { let g = 1; while (g * r.ramas <= CONTAR_DE_A_UNA && g < ramasDelNivel(r, n)) g *= r.ramas; return g; }
+function contar(n) {
+  foco = n; const total = ramasDelNivel(regla, n); conteo.nivel = n; conteo.pasos = gruposDe(regla, n); conteo.porPaso = total / conteo.pasos; conteo.van = 0; conteo.reloj = -0.45; conteo.corre = true; conteo.fin = false;
+  marcarControles(); sucio = true;
+}
+function detenerConteo() { if (!conteo.corre && !conteo.fin) return; conteo.corre = conteo.fin = false; sucio = true; }
+function avanzarConteo(dt) {
+  if (!conteo.corre || central.crece < conteo.nivel) return;   // primero termina de crecer
+  conteo.reloj += dt; const cada = conteo.pasos <= 4 ? 0.5 : conteo.pasos <= 9 ? 0.34 : 0.24;
+  while (conteo.corre && conteo.reloj >= cada) {
+    conteo.reloj -= cada; conteo.van++; sucio = true; tono(420 * Math.pow(2, conteo.van / 14), 0, 0.16, 0.09);
+    if (conteo.van >= conteo.pasos) { conteo.corre = false; conteo.fin = true; tono(990, 0.12, 0.3, 0.08); }
+    leerCuenta();
+  }
+}
+function tono(freq, t0, dur, vol, tipo = "sine") {
+  try {
+    const audio = contexto(), o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + t0;
+    o.type = tipo; o.frequency.value = freq; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur + 0.05);
+  } catch (error) { console.warn("LIVIMA: este navegador no dejó sonar el aviso", error); }
+}
+// qué tanta luz lleva la rama i: el nivel elegido se enciende y los demás se apagan un poco
+const APAGADA = 0.2, POR_CONTAR = 0.42;
+function luzDe(q, elegido, contando) {
+  if (elegido === null) return 1;
+  if (q.nivel !== elegido) return q.nivel < elegido ? APAGADA + 0.12 : APAGADA;
+  return contando && Math.floor(q.orden / conteo.porPaso) >= conteo.van ? POR_CONTAR : 1.35;
+}
+// los números que quedan sobre las ramas contadas: { x, y, z, texto }, en el sistema del árbol
+function etiquetas(esq, { punta }) {
+  if (!conteo.corre && !conteo.fin) return [];
+  const L = [], i0 = esq.inicio[conteo.nivel];
+  for (let k = 0; k < conteo.van; k++) {
+    let x = 0, y = -Infinity, z = 0; const p = conteo.porPaso;
+    for (let j = 0; j < p; j++) { const e = punta[i0 + k * p + j].elements; x += e[12] / p; z += e[14] / p; y = Math.max(y, e[13]); }
+    L.push({ x, y, z, texto: String((k + 1) * p) });
+  }
+  return L;
+}
+
+/* ---------- el árbol en 3D: ramas, nudos y puntas instanciados ---------- */
 const BASE_RAMA = new THREE.CylinderGeometry(ADELGAZA, 1, 1, 7, 1); BASE_RAMA.translate(0, 0.5, 0);
-const matRama = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
-const GEO_PUNTAS = {
-  hojas: new THREE.IcosahedronGeometry(1, 0),
-  flores: (() => { const g = new THREE.SphereGeometry(1, 8, 6); g.scale(1, 0.55, 1); return g; })(),
-  fibo: (() => {   // la espiral de la cola de Fibo, hecha tubo
-    const puntos = []; for (let a = 0; a < Math.PI * 3; a += 0.2) { const r = 0.12 * Math.exp(0.3 * a); puntos.push(new THREE.Vector3(r * Math.cos(a), r * Math.sin(a), 0)); }
-    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos), 40, 0.07, 5, false);
-  })()
-};
-const COLOR_PUNTAS = { hojas: ["#5FA845", "#4A9B2E", "#86C35A"], flores: ["#D9701A", "#E8902F", "#F2B705"], fibo: ["#1F8A8A", "#2AA3A3"] };
-const matPuntas = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.7 });
-const cafe = new THREE.Color("rgb(110,68,35)"), verde = new THREE.Color("rgb(74,155,46)");
-function construirArbol(r) {
-  const EN = nivelesEfectivos(r), azar = azarCon(r.semilla), geos = [], puntas = [];
-  const m4 = () => new THREE.Matrix4(), color = new THREE.Color();
-  const rama = (m, largo, radio, nivel) => {
-    const g = BASE_RAMA.clone();
-    g.applyMatrix4(m4().makeScale(radio, largo, radio)); g.applyMatrix4(m);
-    color.copy(cafe).lerp(verde, nivel / Math.max(1, EN));
-    const n = g.attributes.position.count, colores = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) colores.set([color.r, color.g, color.b], i * 3);
-    g.setAttribute("color", new THREE.BufferAttribute(colores, 3)); geos.push(g);
-    const fin = m.clone().multiply(m4().makeTranslation(0, largo, 0));
-    if (nivel >= EN) { puntas.push({ m: fin, largo }); return; }
-    const sp = r.ang * D2R, hijos = r.ramas === 2 ? [-sp, sp] : [-sp, 0, sp];
-    // cada nivel abre sus ramas en otro plano: así el árbol se ve redondo desde todos los lados
-    const giro = (r.ramas === 2 ? Math.PI / 2 : Math.PI / 3) * (nivel + 1);
-    for (const k of hijos) {
-      let a = k, giroExtra = 0, nl = largo * r.rat;
-      if (r.naturaleza) { a += (azar() - 0.5) * sp * 0.7; nl *= 0.82 + azar() * 0.34; giroExtra = (azar() - 0.5) * 0.9; }
-      const hijo = fin.clone().multiply(m4().makeRotationY(giro + giroExtra)).multiply(m4().makeRotationZ(a));
-      rama(hijo, nl, radio * r.rat, nivel + 1);
-    }
-  };
-  rama(m4(), TRONCO, RADIO_TRONCO, 0);
-  const g = new THREE.Group();
-  const madera = new THREE.Mesh(mergeGeometries(geos), matRama); madera.castShadow = madera.receiveShadow = true; g.add(madera);
-  geos.forEach(x => x.dispose());
-  const im = new THREE.InstancedMesh(GEO_PUNTAS[r.puntas], matPuntas, puntas.length), cc = new THREE.Color(), azarColor = azarCon(r.semilla + 3);
-  const q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3();
-  puntas.forEach(({ m, largo }, i) => {
-    p.setFromMatrixPosition(m); e.set(azarColor() * TAU, azarColor() * TAU, azarColor() * TAU); q.setFromEuler(e);
-    // las puntas no se achican tanto como las ramas: así un árbol de muchos niveles sigue frondoso
-    const t = r.puntas === "fibo" ? Math.max(0.2, largo * 0.8) : r.puntas === "flores" ? Math.max(0.1, largo * 0.38) : Math.max(0.17, largo * 0.7);
-    im.setMatrixAt(i, m4().compose(p, q, s.set(t, t, t)));
-    const lista = COLOR_PUNTAS[r.puntas]; im.setColorAt(i, cc.set(lista[i % lista.length]));
-  });
-  im.castShadow = true; g.add(im);
-  return g;
+const GEO_NUDO = new THREE.SphereGeometry(1, 8, 6);
+// cada instancia pone su color, y ese mismo color es su luz: el brillo sale solo de las ramas encendidas
+function materialDeLuz(fuerza, o = {}) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.7, ...o });
+  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * ${fuerza.toFixed(2)};`); };
+  m.customProgramCacheKey = () => "luz" + fuerza; return m;
 }
-const desechar = g => g.traverse(o => { if (o.isMesh && o.geometry !== BASE_RAMA && !Object.values(GEO_PUNTAS).includes(o.geometry)) o.geometry.dispose(); });
+const matRama = materialDeLuz(0.62), matPunta = materialDeLuz(0.4, { side: THREE.DoubleSide });
+const GEO_PUNTAS = {
+  nada: null,
+  hojas: (() => { const f = new THREE.Shape(); f.moveTo(0, 0); f.quadraticCurveTo(0.42, 0.38, 0, 1); f.quadraticCurveTo(-0.42, 0.38, 0, 0); const g = new THREE.ShapeGeometry(f, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.abs(p.getX(i)) * 0.5); g.computeVertexNormals(); return g; })(),
+  flores: (() => { const g = []; for (let k = 0; k < 5; k++) { const p = new THREE.CircleGeometry(0.26, 8); p.scale(0.72, 1, 1); p.translate(0, 0.3, 0.03); p.rotateZ(k * TAU / 5); g.push(p); } const c = new THREE.SphereGeometry(0.15, 8, 6); c.scale(1, 1, 0.6); g.push(c); const u = unir(g.map(q => q.toNonIndexed())); u.translate(0, 0.35, 0); return u; })(),
+  fibo: (() => { const p = []; for (let a = 0; a < Math.PI * 3.4; a += 0.2) { const r = 0.06 * Math.exp(0.2 * a); p.push(new THREE.Vector3(r * Math.cos(a), r * Math.sin(a) + 0.42, 0)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 40, 0.045, 5, false); })()
+};
+const COLOR_PUNTAS = { hojas: ["#6FC24F", "#58AE3C", "#9BD76C"], flores: ["#FF9A4A", "#FFC04D", "#FF7F6B"], fibo: ["#3FD0C8", "#6BE3DA"] };
+const _m = new THREE.Matrix4(), _e = new THREE.Matrix4(), _c = new THREE.Color(), COLORES = COLOR_NIVEL.map(c => new THREE.Color(c));
+function crearArbol(r, padre) {
+  const g = new THREE.Group(); padre.add(g);
+  const N = 1100, madera = new THREE.InstancedMesh(BASE_RAMA, matRama, N), nudos = new THREE.InstancedMesh(GEO_NUDO, matRama, N), pose = crearPose();
+  for (const m of [madera, nudos]) { m.setColorAt(0, _c.set("#fff")); m.frustumCulled = false; g.add(m); } madera.castShadow = true;
+  let esq = null, vestido = null, puntas = null;
+  const arbol = { g, r, crece: 1, redondo: 1, abanico: 0, pose, get esq() { return esq; },
+    regla(nueva) { arbol.r = nueva; esq = trazar(nueva); },
+    pintar(elegido = null, contando = false) {
+      const EN = Math.ceil(arbol.crece), n = colocarRamas(esq, arbol.crece, arbol.redondo, arbol.abanico, pose), { base, punta, largo } = pose, desnudo = arbol.r.puntas === "nada";
+      for (let i = 0; i < n; i++) {
+        const q = esq.ramas[i], radio = radioDe(q.nivel), b = brote(arbol.crece, q.nivel), luz = luzDe(q, elegido, contando), ancho = radio * (luz > 1 ? 1.45 : 1);
+        madera.setMatrixAt(i, _m.copy(base[i]).multiply(_e.makeScale(ancho, Math.max(1e-4, largo[i]), ancho)));
+        // un nudo donde la rama se divide y un botón en cada punta: es lo que se cuenta
+        const esPunta = q.nivel === EN, t = b * (esPunta ? (desnudo ? Math.max(radio * 2.1, q.largo * 0.085) : 0.001) : ancho * 1.25);
+        nudos.setMatrixAt(i, _m.copy(punta[i]).multiply(_e.makeScale(t, t, t)));
+        _c.copy(COLORES[q.nivel]).multiplyScalar(luz); madera.setColorAt(i, _c); nudos.setColorAt(i, _c);
+      }
+      for (const m of [madera, nudos]) { m.count = n; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
+      if (vestido !== arbol.r.puntas) {
+        if (puntas) { g.remove(puntas); puntas.dispose(); puntas = null; } vestido = arbol.r.puntas;
+        if (GEO_PUNTAS[vestido]) { puntas = new THREE.InstancedMesh(GEO_PUNTAS[vestido], matPunta, 740); puntas.setColorAt(0, _c); puntas.frustumCulled = false; puntas.castShadow = true; g.add(puntas); }
+      }
+      if (puntas) {
+        // una sola pieza por punta y más corta que su rama: vestir el árbol no tapa la cuenta
+        const i0 = esq.inicio[EN], lista = COLOR_PUNTAS[vestido]; let k = 0;
+        for (let i = i0; i < n; i++, k++) { const q = esq.ramas[i], t = limitar(q.largo * 0.62, 0.05, 0.19) * brote(arbol.crece, EN); puntas.setMatrixAt(k, _m.copy(punta[i]).multiply(_e.makeScale(t, t, t))); puntas.setColorAt(k, _c.set(lista[k % lista.length]).multiplyScalar(elegido === null || elegido === EN ? 1 : 0.3)); }
+        puntas.count = k; puntas.instanceMatrix.needsUpdate = puntas.instanceColor.needsUpdate = true;
+      }
+    },
+    quitar() { padre.remove(g); madera.dispose(); nudos.dispose(); if (puntas) puntas.dispose(); }
+  };
+  arbol.regla(r); return arbol;
+}
+
+/* ---------- el árbol del centro: crece, se abre y se cuenta; el mismo estado sirve al 3D y a la versión dibujada ---------- */
+const NIVELES_POR_S = 2.1, ABRIR_S = 0.9;
+const central = { crece: 1, redondo: 1, abanico: 0, en3D: null, esq: trazar(regla), pose: crearPose() };
+let sucio = true, verRedondo = false, nivelPisado = null, vueltas = 0;
+const enAbanico = () => vista === "regla" && etapa === "cuenta" ? 1 : 0, suave = e => e * e * (3 - 2 * e);
+// mientras se pide la predicción el árbol se queda en el primer nivel: si no, bastaría contar
+const pidiendo = () => vista === "regla" && etapa === "cuenta" && cuenta && cuenta.estado === "pide";
+const nivelVisible = () => pidiendo() ? 1 : nivelesEfectivos(regla);
+const loQueSeVe = () => ({ ...regla, niv: Math.max(2, nivelVisible()) });   // lo que hay que encuadrar
+function moverCentral(dt) {
+  const meta = nivelVisible(), redondo = vista !== "regla" || (verRedondo && etapa === "forma") ? 1 : 0, abanico = enAbanico();
+  if (central.crece !== meta) { central.crece = acercar(central.crece, meta, dt * Math.max(NIVELES_POR_S, Math.abs(meta - central.crece) * 1.1)); sucio = true; }
+  if (central.redondo !== redondo) { central.redondo = acercar(central.redondo, redondo, dt / ABRIR_S); sucio = true; }
+  if (central.abanico !== abanico) { central.abanico = acercar(central.abanico, abanico, dt / ABRIR_S); sucio = true; }
+  avanzarConteo(dt);
+  if (!sucio) return; sucio = false;
+  const elegido = vista === "regla" ? (etapa === "cuenta" && !pidiendo() ? foco : null) : nivelPisado !== null && nivelPisado <= central.crece ? nivelPisado : null, contando = vista === "regla" && etapa === "cuenta" && (conteo.corre || conteo.fin);
+  if (usarLigera) { dibujarArbol(lienzoArbol, { elegido, contando }); return; }
+  const a = central.en3D; if (!a) return; a.crece = central.crece; a.redondo = suave(central.redondo); a.abanico = suave(central.abanico); a.pintar(elegido, contando); ponerNumeros(contando ? etiquetas(a.esq, a.pose) : []);
+}
+function rehacerArbol() { central.esq = trazar(regla); if (central.en3D) central.en3D.regla({ ...regla }); sucio = true; }
+
+/* ---------- el dibujo en 2D: para la versión dibujada y para descargar ---------- */
+const lienzoArbol = document.createElement("canvas"); lienzoArbol.width = 900; lienzoArbol.height = 900;
+function dibujarArbol(c, { elegido = null, contando = false, crece = central.crece, abanico = suave(central.abanico) } = {}) {
+  const x = c.getContext("2d"), W = c.width, H = c.height, { pose, esq } = central, { base, punta } = pose, n = colocarRamas(esq, crece, 0, abanico, pose), t = medirArbol(loQueSeVe(), abanico), k = Math.min((W - 90) / t.ancho, (H - 130) / t.alto), EN = Math.ceil(crece);
+  const X = v => W / 2 + v * k, Y0 = H - 48, YY = v => Y0 - v * k; x.fillStyle = "#10203F"; x.fillRect(0, 0, W, H); x.fillStyle = "#1E3B2C"; x.fillRect(0, Y0, W, 48); x.lineCap = "round";
+  for (let i = 0; i < n; i++) {
+    const q = esq.ramas[i], a = base[i].elements, b = punta[i].elements, luz = luzDe(q, elegido, contando); if (!brote(crece, q.nivel)) continue;
+    x.globalAlpha = Math.min(1, luz); x.strokeStyle = x.fillStyle = COLOR_NIVEL[q.nivel]; x.lineWidth = Math.max(1.5, radioDe(q.nivel) * 2 * k * (luz > 1 ? 1.5 : 1)); x.beginPath(); x.moveTo(X(a[12]), YY(a[13])); x.lineTo(X(b[12]), YY(b[13])); x.stroke();
+    const p = regla.puntas, r = q.nivel === EN ? Math.max(2, q.largo * k * (p === "nada" ? 0.085 : 0.2)) : x.lineWidth * 0.62; if (q.nivel === EN && p !== "nada") x.fillStyle = COLOR_PUNTAS[p][q.orden % COLOR_PUNTAS[p].length];
+    x.beginPath(); x.arc(X(b[12]), YY(b[13]), r, 0, TAU); x.fill();
+  }
+  x.globalAlpha = 1; x.textAlign = "center"; x.textBaseline = "alphabetic";
+  if (contando) for (const e of etiquetas(esq, pose)) { const letra = limitar(15 * W / (c.clientWidth || W), 26, 52); x.font = `700 ${letra}px system-ui, sans-serif`; x.lineWidth = letra / 4; x.strokeStyle = "#10203F"; x.strokeText(e.texto, X(e.x), YY(e.y) - 12); x.fillStyle = "#fff"; x.fillText(e.texto, X(e.x), YY(e.y) - 12); }
+}
 
 /* ---------- los controles de la regla ---------- */
+let etapa = "cuenta";
+for (let n = 1; n <= 8; n++) {
+  const b = document.createElement("button"); b.type = "button"; b.dataset.nivel = n; b.style.setProperty("--tono", COLOR_NIVEL[n]); b.innerHTML = `${n}<span></span>`;
+  // el nivel que se toca crece y queda resaltado; si ya estaba, se apaga el resalte
+  b.onclick = () => { detenerConteo(); foco = foco === n && nivelesEfectivos(regla) === n ? null : n; nivelesMovidos = true; if (nivelesEfectivos(regla) !== n) { regla.niv = n; tono(330 + n * 60, 0, 0.12, 0.07); cambioDeRegla(); } marcarControles(); sucio = true; };
+  $("niveles").append(b);
+}
+function leerCuenta() {
+  const EN = nivelesEfectivos(regla), n = foco ?? EN, total = ramasDelNivel(regla, n), r = regla.ramas;
+  let t;
+  if (conteo.corre) t = conteo.porPaso === 1 ? !conteo.van ? `<b>Nivel ${n}.</b> Empieza la cuenta.<small>Se enciende una rama cada vez.</small>` : `<b>Nivel ${n}: van ${conteo.van} ${conteo.van === 1 ? "rama" : "ramas"}.</b><small>Cuenta con los números que se encienden.</small>` : `<b>Nivel ${n}: van ${numero(conteo.van * conteo.porPaso)}.</b><small>Son muchas: se cuentan ${conteo.pasos} grupos de ${numero(conteo.porPaso)}.</small>`;
+  else t = `<b>Nivel ${n}: ${numero(total)} ramas.</b> ${n === 1 ? "Son las primeras: el tronco se dividió en " + r + "." : `${numero(total / r)} × ${r}, porque cada rama del nivel ${n - 1} se dividió en ${r}.`}<small>${conteo.fin && conteo.porPaso > 1 ? `${conteo.pasos} grupos de ${numero(conteo.porPaso)}. ` : ""}Hasta aquí, el árbol tiene ${numero((Math.pow(r, n + 1) - 1) / (r - 1))} ramas con el tronco.</small>`;
+  $("lectura").innerHTML = t;
+}
 function marcarControles() {
-  $("niveles").max = regla.ramas === 3 ? 6 : 8; $("niveles").value = regla.niv = Math.min(regla.niv, +$("niveles").max);
-  $("angulo").value = regla.ang; $("proporcion").value = Math.round(regla.rat * 100);
-  $("nivelesValor").textContent = regla.niv; $("anguloValor").textContent = regla.ang + "°"; $("proporcionValor").textContent = regla.rat.toFixed(2).replace(".", ",");
+  const EN = nivelesEfectivos(regla), tope = topeNiveles(regla.ramas), oculta = !cuenta || cuenta.estado === "pide";
+  document.querySelectorAll("[data-nivel]").forEach(b => {
+    const n = +b.dataset.nivel, visto = n <= EN && !oculta; b.disabled = n > tope; b.classList.toggle("crecido", visto); b.setAttribute("aria-pressed", String(!oculta && n === (foco ?? -1))); b.lastElementChild.textContent = visto ? numero(ramasDelNivel(regla, n)) : "";
+    b.setAttribute("aria-label", n > tope ? `Nivel ${n}, no disponible de a 3 ramas` : visto ? `Nivel ${n}, ${ramasDelNivel(regla, n)} ramas` : `Nivel ${n}`);
+  });
+  $("angulo").value = regla.ang; $("proporcion").value = Math.round(regla.rat * 100); $("anguloValor").textContent = regla.ang + "°"; $("proporcionValor").textContent = decimal(regla.rat);
   document.querySelectorAll("[data-ramas]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.ramas === regla.ramas)));
   document.querySelectorAll("[data-puntas]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.puntas === regla.puntas)));
-  $("btnNaturaleza").setAttribute("aria-pressed", String(regla.naturaleza));
-  const EN = nivelesEfectivos(regla), puntas = Math.pow(regla.ramas, EN);
-  const serie = Array.from({ length: Math.min(EN, 6) }, (_, i) => Math.pow(regla.ramas, i + 1)).join(", ") + (EN > 6 ? "..." : "");
-  $("lectura").innerHTML = `En las puntas hay <b>${puntas.toLocaleString("es-CO")}</b> ramitas (${regla.ramas} elevado a ${EN}).<small>Ramas nuevas por nivel: ${serie}. Cada rama es un arbolito: eso es la autosemejanza.</small>`;
+  $("btnNaturaleza").setAttribute("aria-pressed", String(regla.naturaleza)); $("btnContar").disabled = oculta || conteo.corre; $("btnTodos").disabled = oculta || foco === null;
+  $("btnContar").textContent = `Contar nivel ${foco ?? EN}`;
+  $("btnRedondo").hidden = usarLigera; $("btnRedondo").textContent = verRedondo ? "Verlo de frente" : "Verlo en redondo";
+  // mientras se predice solo se ve la pregunta
+  $("niveles").hidden = $("lectura").hidden = $("filaCuenta").hidden = etapa !== "cuenta" || oculta;
+  leerCuenta();
+  const l = [0, 1, 2, 3].map(n => decimal(TRONCO * Math.pow(regla.rat, n)) + " m").join(", ");
+  $("lecturaForma").innerHTML = regla.naturaleza ? "<b>Al natural:</b> la regla es la misma, pero cada rama la cumple con un pequeño cambio, como en un árbol de verdad." : `Del tronco hacia arriba: ${l}…<small>Cada rama mide ${decimal(regla.rat)} de la anterior y se abre ${regla.ang}° hacia cada lado.</small>`;
+  const puntas = numero(ramasDelNivel(regla, EN)), que = { hojas: "una hoja", flores: "una flor", fibo: "una espiral de Fibo" }[regla.puntas];
+  $("lecturaViste").innerHTML = que ? `Cada punta lleva ${que}: son <b>${puntas}</b>, las mismas ramas del nivel ${EN}.` : `Sin vestir se ven las <b>${puntas}</b> puntas. Escoge qué lleva cada una.`;
+  $("lecturaPlanta").innerHTML = plantados.length ? `Tu bosque tiene <b>${plantados.length}</b> ${plantados.length === 1 ? "árbol" : "árboles"}. Cambia la regla y planta otro distinto.` : `Este árbol guarda su regla: ${EN} niveles, de a ${regla.ramas}, ${regla.ang}° y ${decimal(regla.rat)}.`;
+  $("btnQuitar").hidden = !plantados.length;
 }
-let cuadroPendiente = 0;
+let pideEncuadre = 0;
 function cambioDeRegla() {
-  marcarControles();
-  // los deslizadores disparan muchos cambios por segundo: el árbol se rehace una vez por cuadro
-  cancelAnimationFrame(cuadroPendiente);
-  cuadroPendiente = requestAnimationFrame(() => { rehacerArbol(); guardar(); });
+  if (conteo.nivel > nivelesEfectivos(regla)) detenerConteo(); if (foco !== null && foco > nivelesEfectivos(regla)) foco = nivelesEfectivos(regla);
+  rehacerArbol(); marcarControles(); guardar();
+  // la cámara acompaña el tamaño del árbol, sin perseguir cada paso del deslizador
+  clearTimeout(pideEncuadre); pideEncuadre = setTimeout(() => { if (vista === "regla") reencuadrar(500); }, 120);
 }
-$("niveles").oninput = e => { regla.niv = +e.target.value; cambioDeRegla(); };
 $("angulo").oninput = e => { regla.ang = +e.target.value; cambioDeRegla(); };
 $("proporcion").oninput = e => { regla.rat = +e.target.value / 100; cambioDeRegla(); };
-document.querySelectorAll("[data-ramas]").forEach(b => b.onclick = () => { regla.ramas = +b.dataset.ramas; cambioDeRegla(); });
+document.querySelectorAll("[data-ramas]").forEach(b => b.onclick = () => { detenerConteo(); regla.ramas = +b.dataset.ramas; regla.niv = nivelesEfectivos(regla); cambioDeRegla(); });
 document.querySelectorAll("[data-puntas]").forEach(b => b.onclick = () => { regla.puntas = b.dataset.puntas; cambioDeRegla(); });
-$("btnNaturaleza").onclick = () => {
-  regla.naturaleza = !regla.naturaleza; cambioDeRegla();
-  if (regla.naturaleza) decirMati("Así se ve más vivo: las ramas se tuercen y cambian de tamaño. Un árbol de verdad repite la regla, pero siempre le pone su toque único.", { segundos: 7 });
-};
+$("btnNaturaleza").onclick = () => { regla.naturaleza = !regla.naturaleza; cambioDeRegla(); };
+$("btnContar").onclick = () => { if (!conteo.corre) contar(foco ?? nivelesEfectivos(regla)); };
+$("btnTodos").onclick = () => { detenerConteo(); foco = null; marcarControles(); sucio = true; };
+$("btnRedondo").onclick = () => { verRedondo = !verRedondo; marcarControles(); };
 $("btnAzar").onclick = () => {
-  regla.niv = 3 + Math.floor(Math.random() * 4); regla.ang = 14 + Math.floor(Math.random() * 26); regla.rat = Math.round((0.6 + Math.random() * 0.16) * 100) / 100;
+  regla.niv = 3 + Math.floor(Math.random() * 3); regla.ang = 16 + Math.floor(Math.random() * 24); regla.rat = Math.round((0.6 + Math.random() * 0.14) * 100) / 100;
   regla.semilla = Math.floor(Math.random() * 99999); cambioDeRegla();
 };
 $("nombreArbol").oninput = () => { nombreArbol = $("nombreArbol").value.trim(); guardar(); };
 $("btnDescargar").onclick = () => {
-  const c = document.createElement("canvas"); c.width = 900; c.height = 860; dibujarArbol2D(c, regla);
+  const c = document.createElement("canvas"); c.width = c.height = 1000; dibujarArbol(c, { crece: nivelesEfectivos(regla), abanico: 0 }); sucio = true;
   const salida = document.createElement("canvas"); salida.width = c.width; salida.height = c.height + 70;
   const ctx = salida.getContext("2d"); ctx.drawImage(c, 0, 0);
   ctx.fillStyle = NAVY; ctx.fillRect(0, c.height, c.width, 70); ctx.fillStyle = "#fff"; ctx.font = "700 26px Georgia, serif"; ctx.textBaseline = "middle";
@@ -284,29 +406,38 @@ $("btnDescargar").onclick = () => {
     document.body.appendChild(enlace); enlace.click(); enlace.remove(); setTimeout(() => URL.revokeObjectURL(enlace.href), 4000);
   });
 };
+function elegirEtapa(nueva) {
+  etapa = nueva; detenerConteo(); if (nueva !== "forma") verRedondo = false;
+  document.querySelectorAll("[data-etapa]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.etapa === nueva)));
+  document.querySelectorAll("#panelRegla [data-en]").forEach(e => { e.hidden = e.dataset.en !== nueva; });
+  marcarControles(); sucio = true; latir(); if (paneles) paneles.medir(); if (vista === "regla") reencuadrar(700);
+}
+document.querySelectorAll("[data-etapa]").forEach(b => b.onclick = () => elegirEtapa(b.dataset.etapa));
 
 /* ---------- el bosque: cada árbol plantado queda sembrado alrededor del claro ---------- */
 let plantados = [], ranuras = [];
-const ESCALA_PLANTADO = 0.55;
-const arbolesDelBosque = [];   // { grupo, letrero, circulo }
-$("btnPlantar").onclick = () => {
-  const campo = $("nombreArbol").closest("label");
-  if (!nombreArbol && !campo.classList.contains("pedir") && !panelAlLado()) {
-    campo.classList.add("pedir"); $("nombreArbol").focus();
-    decirMati("Ponle nombre a tu árbol y vuelve a tocar «Plantar mi árbol».", { segundos: 6 }); return;
-  }
-  if (nivelesEfectivos(regla) < NIVELES_PARA_INSIGNIA) { decirMati(`Sube a ${NIVELES_PARA_INSIGNIA} niveles o más para que sea un buen fractal antes de plantarlo.`, { segundos: 6 }); return; }
+const ESCALA_PLANTADO = 0.5, CRECER_PLANTADO_S = 1.6, MIRAR_PLANTADO_MS = 2600;
+const arbolesDelBosque = [];   // { grupo, solido, arbol, meta }
+$("btnPlantar").onclick = async () => {
+  if (!nombreArbol) { $("nombreArbol").focus(); decirMati("Ponle nombre a tu árbol y vuelve a tocar «Plantar mi árbol».", { segundos: 6 }); return; }
+  if (nivelesEfectivos(regla) < NIVELES_PARA_INSIGNIA) { decirMati(`Sube a ${NIVELES_PARA_INSIGNIA} niveles o más, en el paso 1, para que se note que la regla se repite.`, { segundos: 6 }); return; }
   const tope = usarLigera ? 9 : ranuras.length;
   if (plantados.length >= tope) { decirMati("Ya no cabe otro árbol alrededor del claro. Quita el último que plantaste para sembrar uno nuevo.", { segundos: 7 }); return; }
-  plantados.push({ ...regla, nombre: nombreArbol || `Árbol ${plantados.length + 1}` });
-  guardar(); sembrarBosque(); marcarPlantados();
-  const primero = plantados.length === 1;
-  decirMati(primero
-    ? `<b>Insignia Guardián del Bosque Infinito.</b> Plantaste «${plantados[0].nombre}»: hiciste crecer un árbol fractal repitiendo una regla. Cambia la regla y planta otro: así nace tu bosque.`
-    : `Plantaste «${plantados[plantados.length - 1].nombre}». Tu bosque ya tiene ${plantados.length} árboles, y cada uno guarda su propia regla.`, { segundos: 9 });
+  plantados.push({ ...regla, nombre: nombreArbol }); guardar(); sembrarBosque(plantados.length - 1); marcarControles();
+  const ultimo = plantados[plantados.length - 1];
+  decirMati(plantados.length === 1
+    ? `<b>Insignia Guardián del Bosque Infinito.</b> Plantaste «${plantados[0].nombre}». Cambia la regla y planta otro: así nace tu bosque.`
+    : `Plantaste «${ultimo.nombre}». Tu bosque ya tiene ${plantados.length} árboles, y cada uno guarda su propia regla.`, { segundos: 9 });
+  if (mundo) await mirarPlantado(plantados.length - 1);
 };
-$("btnQuitar").onclick = () => { plantados.pop(); guardar(); sembrarBosque(); marcarPlantados(); };
-function marcarPlantados() { $("btnQuitar").hidden = !plantados.length; }
+$("btnQuitar").onclick = () => { const q = plantados.pop(); guardar(); sembrarBosque(); marcarControles(); if (q) decirMati(`Quitaste «${q.nombre}».`, { segundos: 4 }); };
+// la cámara va a ver crecer el árbol recién plantado y vuelve a la mesa
+let mirando = 0, viendoPlantado = false;
+async function mirarPlantado(i) {
+  const p = ranuras[i], este = ++mirando, centro = new THREE.Vector3(p.x, mundo.alturaLocal(p.x, p.z) + 1.2, p.z), hacia = new THREE.Vector3(-p.x, 1.1, -p.z).normalize();
+  viendoPlantado = true; await mundo.viajar(centro.clone().addScaledVector(hacia, 4.6), centro, 900);
+  await new Promise(r => setTimeout(r, MIRAR_PLANTADO_MS)); if (este === mirando) { viendoPlantado = false; if (vista === "regla") reencuadrar(900); }
+}
 function letreroDe(texto) {
   return texturaLetrero(512, 128, (x, w, h) => {
     x.fillStyle = "#FBF6EA"; x.fillRect(0, 0, w, h); x.fillStyle = "#4A9B2E"; x.fillRect(0, h - 12, w, 12);
@@ -315,368 +446,414 @@ function letreroDe(texto) {
     x.fillText(texto, w / 2, h / 2 - 4);
   });
 }
-function sembrarBosque() {
+function sembrarBosque(nuevo = -1) {
   if (!mundo) return;
-  arbolesDelBosque.forEach(a => { mundo.escena.remove(a.grupo); desechar(a.grupo); a.circulo[3] = false; });
+  arbolesDelBosque.forEach(a => { a.arbol.quitar(); mundo.escena.remove(a.grupo); fisica.solidos.splice(fisica.solidos.indexOf(a.solido), 1); });
   arbolesDelBosque.length = 0;
   plantados.slice(0, ranuras.length).forEach((p, i) => {
-    const { x, z } = ranuras[i], y = mundo.alturaLocal(x, z);
-    const grupo = new THREE.Group(); grupo.position.set(x, y, z); mundo.escena.add(grupo);
-    const arbol = construirArbol(p); arbol.scale.setScalar(ESCALA_PLANTADO); grupo.add(arbol);
-    // un montículo de tierra y su letrerito con el nombre
-    const tierra = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 0.16, 14), mundo.M("#6B4F33", { roughness: 1 })); tierra.position.y = 0.04; grupo.add(tierra);
-    const estaca = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.6, 0.05), mundo.M("#7A5230")); estaca.position.set(0.55, 0.3, 0.2); grupo.add(estaca);
-    const letrero = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.18, 0.03), [mundo.M(NAVY), mundo.M(NAVY), mundo.M(NAVY), mundo.M(NAVY), conLuz(letreroDe(p.nombre), 0.35), mundo.M(NAVY)]);
-    letrero.position.set(0.55, 0.62, 0.22); grupo.add(letrero);
-    grupo.rotation.y = Math.atan2(-x, -z) + Math.PI;   // el letrero mira hacia el claro
-    const circulo = [x, z, 0.4]; circulos.push(circulo);
-    arbolesDelBosque.push({ grupo, circulo });
+    const { x, z } = ranuras[i], y = mundo.alturaLocal(x, z), grupo = new THREE.Group(); grupo.position.set(x, y, z); grupo.rotation.y = Math.atan2(-x, -z); mundo.escena.add(grupo);   // el letrero mira hacia el claro
+    const soporte = new THREE.Group(); soporte.scale.setScalar(ESCALA_PLANTADO); grupo.add(soporte); const arbol = crearArbol({ ...p }, soporte), meta = nivelesEfectivos(p); arbol.redondo = 0.35; arbol.crece = i === nuevo ? 0 : meta; arbol.pintar();
+    const pieza = (g, m, a, b, c) => { const q = new THREE.Mesh(g, m); q.position.set(a, b, c); q.castShadow = q.receiveShadow = true; grupo.add(q); return q; };
+    pieza(new THREE.CylinderGeometry(0.42, 0.55, 0.16, 14), materia("piedra", "#6B4F33"), 0, 0.04, 0); pieza(new THREE.BoxGeometry(0.05, 0.6, 0.05), mundo.M("#7A5230"), 0.55, 0.3, 0.34);
+    pieza(new THREE.BoxGeometry(0.72, 0.18, 0.03), [mundo.M(NAVY), mundo.M(NAVY), mundo.M(NAVY), mundo.M(NAVY), conLuz(letreroDe(p.nombre), 0.4), mundo.M(NAVY)], 0.55, 0.62, 0.36);
+    arbolesDelBosque.push({ grupo, arbol, meta, solido: fisica.circulo(x, z, 0.42) });
   });
 }
+function crecerBosque(dt) { for (const a of arbolesDelBosque) if (a.arbol.crece < a.meta) { a.arbol.crece = Math.min(a.meta, a.arbol.crece + dt * a.meta / CRECER_PLANTADO_S); a.arbol.pintar(); } }
 
 /* ---------- guardar y recuperar lo hecho ---------- */
 const guardado = almacen("livima_bosque3d");
 let yaAvisado = false;
 function guardar() {
-  const ok = guardado.guardar({ regla, nombre: nombreArbol, plantados });
-  if (!ok && !yaAvisado) { yaAvisado = true; avisar("Este navegador no deja guardar: tu árbol y tu bosque siguen aquí, pero se perderán si cierras la página."); }
+  if (!guardado.guardar({ regla, nombre: nombreArbol, plantados }) && !yaAvisado) { yaAvisado = true; avisar("Este navegador no deja guardar: tu árbol y tu bosque siguen aquí, pero se perderán si cierras la página."); }
+}
+function limpia(r) {
+  const entre = (v, a, b, d) => Number.isFinite(+v) ? limitar(+v, a, b) : d;
+  return { niv: Math.round(entre(r.niv, 1, 8, 4)), ang: entre(r.ang, 10, 45, 26), rat: entre(r.rat, 0.5, 0.78, 0.7), ramas: r.ramas === 3 ? 3 : 2, puntas: PUNTAS.includes(r.puntas) ? r.puntas : "nada", naturaleza: !!r.naturaleza, semilla: Number.isInteger(r.semilla) ? r.semilla : 7 };
 }
 function recuperar() {
-  const previo = guardado.leer();
-  if (!previo || !previo.regla) return false;
-  const r = previo.regla, entre = (v, a, b, d) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : d;
-  Object.assign(regla, { niv: entre(r.niv, 1, 8, 4), ang: entre(r.ang, 10, 45, 24), rat: entre(r.rat, 0.5, 0.78, 0.7), ramas: r.ramas === 3 ? 3 : 2,
-    puntas: ["hojas", "fibo", "flores"].includes(r.puntas) ? r.puntas : "hojas", naturaleza: !!r.naturaleza, semilla: Number.isInteger(r.semilla) ? r.semilla : 7 });
-  nombreArbol = typeof previo.nombre === "string" ? previo.nombre : "";
-  plantados = Array.isArray(previo.plantados) ? previo.plantados.filter(p => p && Number.isFinite(+p.niv)).map(p => ({ ...regla, ...p, ramas: p.ramas === 3 ? 3 : 2 })) : [];
+  const previo = guardado.leer(); if (!previo || !previo.regla) return false;
+  Object.assign(regla, limpia(previo.regla)); nombreArbol = typeof previo.nombre === "string" ? previo.nombre : "";
+  plantados = Array.isArray(previo.plantados) ? previo.plantados.filter(p => p && Number.isFinite(+p.niv)).map(p => ({ ...limpia(p), nombre: typeof p.nombre === "string" ? p.nombre : "Árbol" })) : [];
   return true;
 }
 
-/* ---------- mensajes de Mati y avisos ---------- */
-let globoTimer = 0, avisoTimer = 0;
-const bajoLaBarra = () => `${document.querySelector(".hud").getBoundingClientRect().bottom + 8}px`;
+/* ---------- mensajes de Mati ---------- */
+let globoTimer = 0;
 function decirMati(html, { segundos = 0 } = {}) {
-  $("globoTexto").innerHTML = html; $("globo").style.top = bajoLaBarra(); $("globo").hidden = false;
-  clearTimeout(globoTimer);
+  $("globoTexto").innerHTML = html; $("globo").hidden = false; clearTimeout(globoTimer);
   if (segundos) globoTimer = setTimeout(() => { $("globo").hidden = true; }, segundos * 1000);
 }
 $("globoCerrar").onclick = () => { $("globo").hidden = true; };
-function avisar(texto) {
-  $("aviso").textContent = texto; $("aviso").style.top = bajoLaBarra(); $("aviso").hidden = false;
-  clearTimeout(avisoTimer); avisoTimer = setTimeout(() => { $("aviso").hidden = true; }, 4500);
-}
 
-/* ---------- el mundo 3D o la vista ligera ---------- */
-const usarLigera = new URLSearchParams(location.search).has("ligera") || !hayWebGL();
-let mundo = null, recorrido = null, portal = null, R_MATI = null, guias = null, troncos = [];
-let rincon = null, cruce = null, arbolGigante = null;
-const circulos = [], obstaculos = [];
+/* ---------- el mundo 3D o la versión dibujada ---------- */
+const pidenLigera = new URLSearchParams(location.search).has("ligera"), usarLigera = pidenLigera || !hayWebGL() || recuerdaDibujada();
+let mundo = null, recorrido = null, portal = null, R_MATI = null, guias = null, troncos = [], rincon = null, cruce = null, fisica = null, paneles = null, despeje = null, cuenta = null, nivelesMovidos = false;
 const Y = ALTO_PISO_PARADA;
-// el árbol gigante en su jardinera de piedra, en el centro del claro; el vivero, a un lado, mirándolo
-const ARBOL = { x: 0.4, z: -1.3, jardinera: 1.5, alto: 0.45 };
-const VIVERO = { x: -3.3, z: 2.5, ancho: 2.6, fondo: 1.8, alto: 2.3, giro: -0.6 };
-const PORTAL = { x: 1.8, z: 5.7 };
-const JUEGO = { x: 7.6, z: 4.6 };   // corrido hacia la llegada: el tronco del centro lo tapaba
-const ATRIL = { x: 7.0, z: 3.7 };
+// el árbol, en su jardinera, en el centro del claro; el vivero, a un lado
+const ARBOL = { x: 0, z: 0, jardinera: 0.72, alto: 0.3, escala: 0.6 }, BASE_ARBOL = Y + ARBOL.alto + 0.02;
+const VIVERO = { x: -2.75, z: 3.75, ancho: 2.7, fondo: 1.9, alto: 2.35, giro: 2.51 };
+const PORTAL = { x: 1.8, z: 5.7 }, JUEGO = { x: 7.6, z: 4.6 }, ATRIL = { x: 7.0, z: 3.7 };
 const DESTINO_JUEGO = "06-bosque-infinito-juego.html", DESTINO_GUIA = "06-bosque-infinito-guia.html";
-const ARRIBA_JARDINERA = Y + ARBOL.alto;
-const ESCALA_GIGANTE = 1.45;   // el del centro es gigante: Mati camina debajo de sus ramas
+const RUMBO_CAMARA = -85 * D2R;   // desde el costado donde no hay nada en medio: el bosque plantado queda al fondo
+const LUCES = [];   // en calidad baja no se calcula el brillo: a cada luz de esta lista la acompaña un halo
+const enVivero = (x, z) => ({ x: VIVERO.x + x * Math.cos(VIVERO.giro) + z * Math.sin(VIVERO.giro), z: VIVERO.z - x * Math.sin(VIVERO.giro) + z * Math.cos(VIVERO.giro) });
+let grupoVivero = null;   // se esconde en la mesa: queda entre la cámara y el árbol
+const AL_CERRAR = { x: Math.sin(RUMBO_CAMARA) * 3, z: Math.cos(RUMBO_CAMARA) * 3 };   // donde queda Mati al dejar la mesa: con el árbol entero al frente
 
-function rehacerArbol() {
-  if (usarLigera) { dibujarArbol2D(lienzoArbol, regla); return; }
-  if (arbolGigante) { mundo.escena.remove(arbolGigante); desechar(arbolGigante); }
-  arbolGigante = construirArbol(regla); arbolGigante.scale.setScalar(ESCALA_GIGANTE); arbolGigante.position.set(ARBOL.x, ARRIBA_JARDINERA, ARBOL.z); mundo.escena.add(arbolGigante);
+/* El piso repite la regla: el primer anillo tiene 2 partes, el segundo 4, y así hasta 32. Al pisar un anillo se enciende ese nivel del árbol */
+const ANILLO = { desde: 0.92, ancho: 0.82, cuantos: 5 };
+const anilloDe = (x, z) => { const k = Math.floor((Math.hypot(x - ARBOL.x, z - ARBOL.z) - ANILLO.desde) / ANILLO.ancho) + 1; return k >= 1 && k <= ANILLO.cuantos ? k : null; };
+const APOTEMA = 6 * Math.cos(Math.PI / 6), enElPiso = (x, z) => [0, 1, 2, 3, 4, 5].every(k => x * Math.sin(k * Math.PI / 3) + z * Math.cos(k * Math.PI / 3) <= APOTEMA);
+let anilloVivo = null, letreroNivel = null;
+function pisoDeLaRegla() {
+  const R = ANILLO.desde + ANILLO.ancho * ANILLO.cuantos, L = 2048, c = document.createElement("canvas"); c.width = c.height = L; const x = c.getContext("2d"), k = L / 2 / R, azar = azarFijo(61);
+  x.fillStyle = "#3C4438"; x.fillRect(0, 0, L, L); x.translate(L / 2, L / 2);
+  for (let n = 1; n <= ANILLO.cuantos; n++) {
+    const r0 = (ANILLO.desde + (n - 1) * ANILLO.ancho) * k + 5, r1 = r0 + ANILLO.ancho * k - 10, partes = 2 ** n;
+    for (let i = 0; i < partes; i++) {   // cada parte es una losa grande, hecha de piezas para que no se vea lisa
+      const a0 = i / partes * TAU, a1 = (i + 1) / partes * TAU, piezas = Math.max(1, Math.round(32 / partes)) * 2, junta = 9 / r1;
+      for (let j = 0; j < piezas; j++) for (let f = 0; f < 3; f++) {
+        const b0 = a0 + junta + (a1 - a0 - junta * 2) * j / piezas, b1 = a0 + junta + (a1 - a0 - junta * 2) * (j + 1) / piezas, q0 = r0 + (r1 - r0) * f / 3, q1 = r0 + (r1 - r0) * (f + 1) / 3;
+        x.fillStyle = variar(i % 2 ? "#CFC4A8" : "#9FA58C", azar, 0.07); x.beginPath(); x.arc(0, 0, q1 - 1.5, b0, b1 - 2 / r1); x.arc(0, 0, q0 + 1.5, b1 - 2 / r1, b0, true); x.closePath(); x.fill();
+      }
+      x.fillStyle = COLOR_NIVEL[n]; x.beginPath(); x.arc(0, 0, r1, a0 + junta, a1 - junta); x.arc(0, 0, r1 - 15, a1 - junta, a0 + junta, true); x.closePath(); x.fill();   // el borde lleva el color de su nivel
+    }
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const piso = mundo.malla(new THREE.CircleGeometry(R, 72), new THREE.MeshStandardMaterial({ map: t, ...relieveDe(t, { fuerza: 1.2, liso: 0.5 }) }), ARBOL.x, Y + 0.054, ARBOL.z); piso.rotation.x = -Math.PI / 2; piso.castShadow = false;
+  anilloVivo = mundo.malla(new THREE.RingGeometry(0.98, 1, 72, 1), new THREE.MeshStandardMaterial({ color: "#000", emissive: "#fff", emissiveIntensity: 0.9, transparent: true, opacity: 0.5, depthWrite: false }), ARBOL.x, Y + 0.062, ARBOL.z); anilloVivo.rotation.x = -Math.PI / 2; anilloVivo.castShadow = false; anilloVivo.visible = false;
+  letreroNivel = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false })); letreroNivel.scale.set(1.15, 0.32, 1); letreroNivel.visible = false; mundo.escena.add(letreroNivel);
+}
+const texNivel = {}; let altoCopa = 1.6;
+function pisar(n) {
+  if (n === nivelPisado) return; nivelPisado = n; altoCopa = medirArbol(loQueSeVe(), 0).alto * ARBOL.escala; sucio = true; if (!anilloVivo) return;
+  anilloVivo.visible = letreroNivel.visible = n !== null; if (n === null) return;
+  anilloVivo.geometry.dispose(); anilloVivo.geometry = new THREE.RingGeometry(ANILLO.desde + (n - 1) * ANILLO.ancho + 0.03, ANILLO.desde + n * ANILLO.ancho - 0.03, 72, 1); anilloVivo.material.emissive.set(COLOR_NIVEL[n]);
+  const hay = n <= nivelesEfectivos(regla), clave = n + "-" + regla.ramas + hay;
+  letreroNivel.material.map = texNivel[clave] || (texNivel[clave] = texturaLetrero(600, 168, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = "rgba(16,32,63,.92)"; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 34); x.fill(); x.strokeStyle = COLOR_NIVEL[n]; x.lineWidth = 8; x.stroke(); x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 64px Georgia, serif"; x.fillText(hay ? `Nivel ${n}: ${ramasDelNivel(regla, n)} ramas` : `Nivel ${n}: aún no crece`, w / 2, h / 2 + 4, w - 50); }));
+  letreroNivel.material.needsUpdate = true;
 }
 
-// La jardinera de piedra del mapa, con su tierra
+// los números sobre las ramas contadas: siempre por delante, para que ninguna rama los tape
+const NUMEROS = [], texNumero = {};
+function ponerNumeros(L) {
+  const cerca2 = L.length > 1 ? Math.min(...L.slice(1).map((e, i) => Math.hypot(e.x - L[i].x, e.y - L[i].y))) : 9, t = limitar(cerca2 * 1.05, 0.2, 0.42) * escalaNumero();
+  while (NUMEROS.length < L.length) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); s.renderOrder = 20; central.en3D.g.add(s); NUMEROS.push(s); }
+  NUMEROS.forEach((s, i) => {
+    s.visible = i < L.length; if (!s.visible) return; const e = L[i];
+    const m = texNumero[e.texto] || (texNumero[e.texto] = texturaLetrero(160, 96, (x, w, h) => { x.clearRect(0, 0, w, h); x.textAlign = "center"; x.textBaseline = "middle"; x.font = `700 ${e.texto.length > 2 ? 60 : 74}px system-ui, sans-serif`; x.lineWidth = 16; x.lineJoin = "round"; x.strokeStyle = "#0B1830"; x.strokeText(e.texto, w / 2, h / 2 + 4); x.fillStyle = "#fff"; x.fillText(e.texto, w / 2, h / 2 + 4); }));
+    if (s.material.map !== m) { s.material.map = m; s.material.needsUpdate = true; }
+    s.scale.set(t * 1.67, t, 1); s.position.set(e.x, e.y + t * 0.62 + (cerca2 < 0.3 && i % 2 ? t * 0.8 : 0), e.z);   // si van muy juntos, se alternan en dos renglones
+  });
+}
+// en un lienzo pequeño los números crecen, para que se lean en el celular
+const escalaNumero = () => limitar(430 / Math.max(200, $("mundo").clientHeight), 0.8, 1.35);
+
+// La jardinera de piedra, con su tierra y una placa a cada lado
 function jardinera() {
   const { M, malla } = mundo, A = ARBOL;
-  malla(new THREE.CylinderGeometry(A.jardinera, A.jardinera + 0.12, A.alto, 28), M("#A8A296", { roughness: 0.95 }), A.x, Y + A.alto / 2, A.z);
-  malla(new THREE.CylinderGeometry(A.jardinera - 0.15, A.jardinera - 0.15, 0.05, 28), M("#5B4630", { roughness: 1 }), A.x, Y + A.alto - 0.01, A.z);
-  circulos.push([A.x, A.z, A.jardinera + 0.15]);
-  // una placa con la regla, al frente de la jardinera
+  malla(new THREE.CylinderGeometry(A.jardinera, A.jardinera + 0.08, A.alto, 36), materia("piedra", "#A8A296", { metros: true }), A.x, Y + A.alto / 2, A.z);
+  malla(new THREE.CylinderGeometry(A.jardinera - 0.12, A.jardinera - 0.12, 0.05, 28), materia("piedra", "#4E3B28", { repetir: 2 }), A.x, Y + A.alto - 0.01, A.z);
+  fisica.circulo(A.x, A.z, A.jardinera + 0.08, [-1, Y + A.alto]); fisica.circulo(A.x, A.z, 0.13);
   const placa = texturaLetrero(768, 200, (x, w, h) => {
     x.fillStyle = NAVY; x.fillRect(0, 0, w, h); x.fillStyle = "#8BD46A"; x.fillRect(0, h - 14, w, 14);
-    x.fillStyle = "#FBF6EA"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 64px Georgia, serif"; x.fillText("El árbol de la regla", w / 2, 70);
-    x.font = "500 34px 'Segoe UI', Arial, sans-serif"; x.fillText("cada rama se parte en ramas más cortas", w / 2, 140);
+    x.fillStyle = "#FBF6EA"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 62px Georgia, serif"; x.fillText("El árbol de la regla", w / 2, 70);
+    x.font = "500 34px 'Segoe UI', Arial, sans-serif"; x.fillText("Pisa un anillo y mira qué nivel se enciende", w / 2, 140, w - 40);
   });
-  const m = malla(new THREE.BoxGeometry(1.5, 0.39, 0.04), [M(NAVY), M(NAVY), M(NAVY), M(NAVY), conLuz(placa, 0.35), M(NAVY)], A.x, Y + 0.25, A.z + A.jardinera + 0.14);
-  m.castShadow = false;
+  const g = new THREE.Group(); g.position.set(A.x, Y, A.z); g.rotation.y = Math.atan2(PORTAL.x, PORTAL.z); mundo.escena.add(g);
+  malla(new THREE.BoxGeometry(1.0, 0.26, 0.04), [M(NAVY), M(NAVY), M(NAVY), M(NAVY), conLuz(placa, 0.4), M(NAVY)], 0, 0.16, A.jardinera + 0.1, g).castShadow = false;
 }
-
-// El vivero: estructura de guadua con polisombra verde, una mesa con la regla y las bolsas de plántulas
+// El vivero: guadua, polisombra y la mesa de la regla. Se entra por el frente
 function vivero() {
-  const { M, malla, escena } = mundo, V = VIVERO, guadua = M("#B9A065", { roughness: 0.7 });
-  const g = new THREE.Group(); g.position.set(V.x, Y, V.z); g.rotation.y = V.giro; escena.add(g);
-  const esquinas = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => [sx * V.ancho / 2, sz * V.fondo / 2]);
-  esquinas.forEach(([x, z]) => malla(new THREE.CylinderGeometry(0.06, 0.07, V.alto, 10), guadua, x, V.alto / 2, z, g));
+  const { M, malla, escena } = mundo, V = VIVERO, guadua = materia("madera", "#C2A866", { repetir: [1, 3] });
+  const g = new THREE.Group(); g.position.set(V.x, Y, V.z); g.rotation.y = V.giro; escena.add(g); grupoVivero = g;
+  const esquinas = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [a * V.ancho / 2, b * V.fondo / 2]);
+  repetir(g, new THREE.CylinderGeometry(0.055, 0.065, V.alto, 10), guadua, esquinas.map(([x, z]) => ({ x, y: V.alto / 2, z })));
+  repetir(g, new THREE.CylinderGeometry(0.04, 0.04, 1, 8).rotateZ(Math.PI / 2), guadua, [-1, 0, 1].map(k => ({ x: 0, y: V.alto, z: k * V.fondo / 2, s: [V.ancho + 0.3, 1, 1] })));
   const polisombra = new THREE.MeshStandardMaterial({ color: "#2F6E1C", roughness: 0.9, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
-  const techo = malla(new THREE.BoxGeometry(V.ancho + 0.3, 0.03, V.fondo + 0.3), polisombra, 0, V.alto + 0.02, 0, g); techo.castShadow = false;
-  malla(new THREE.BoxGeometry(V.ancho + 0.3, 0.6, 0.02), polisombra, 0, V.alto - 0.28, -V.fondo / 2 - 0.15, g).castShadow = false;
-  // la mesa de la regla, con un tablerito
-  malla(new THREE.BoxGeometry(1.5, 0.06, 0.7), M("#7A5230"), 0, 0.86, -0.2, g);
-  [[-0.68, -0.48], [0.68, -0.48], [-0.68, 0.08], [0.68, 0.08]].forEach(([x, z]) => malla(new THREE.BoxGeometry(0.06, 0.86, 0.06), M("#5c3d22"), x, 0.43, z, g));
+  malla(new THREE.BoxGeometry(V.ancho + 0.3, 0.03, V.fondo + 0.3), polisombra, 0, V.alto + 0.05, 0, g).castShadow = false;
+  malla(new THREE.BoxGeometry(1.5, 0.06, 0.62), materia("madera", "#8A5E36", { metros: true }), 0, 0.86, -0.5, g);
+  repetir(g, new THREE.BoxGeometry(0.06, 0.86, 0.06), M("#5c3d22"), [[-0.68, -0.74], [0.68, -0.74], [-0.68, -0.26], [0.68, -0.26]].map(([x, z]) => ({ x, y: 0.43, z })));
   const tablero = texturaLetrero(512, 320, (x, w, h) => {
-    x.fillStyle = "#24343a"; x.fillRect(0, 0, w, h); x.strokeStyle = "#FFF3C4"; x.fillStyle = "#FFF3C4"; x.lineWidth = 5; x.lineCap = "round";
-    x.font = "700 40px Georgia, serif"; x.textAlign = "center"; x.fillText("La regla", w / 2, 52);
-    const r = (x0, y0, a, l, n) => { const x1 = x0 + l * Math.sin(a), y1 = y0 - l * Math.cos(a); x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); if (n) { r(x1, y1, a - 0.45, l * 0.7, n - 1); r(x1, y1, a + 0.45, l * 0.7, n - 1); } };
-    r(w / 2, h - 24, 0, 78, 4);
+    x.fillStyle = "#24343a"; x.fillRect(0, 0, w, h); x.lineCap = "round"; x.fillStyle = "#FFF3C4"; x.font = "700 40px Georgia, serif"; x.textAlign = "center"; x.fillText("La regla", w / 2, 52);
+    const r = (x0, y0, a, l, n) => { const x1 = x0 + l * Math.sin(a), y1 = y0 - l * Math.cos(a); x.strokeStyle = COLOR_NIVEL[n]; x.lineWidth = 7 - n; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); if (n < 4) { r(x1, y1, a - 0.45, l * 0.7, n + 1); r(x1, y1, a + 0.45, l * 0.7, n + 1); } }; r(w / 2, h - 24, 0, 78, 0);
   });
-  const t = malla(new THREE.BoxGeometry(0.9, 0.56, 0.04), [M("#5c3d22"), M("#5c3d22"), M("#5c3d22"), M("#5c3d22"), conLuz(tablero, 0.3), M("#5c3d22")], 0, 1.25, -0.5, g);
-  t.rotation.x = -0.25;
-  // bolsas negras de vivero con plántulas, en el suelo
-  for (let k = 0; k < 10; k++) {
-    const x = -1.1 + (k % 5) * 0.22, z = 0.45 + Math.floor(k / 5) * 0.24;
-    malla(new THREE.CylinderGeometry(0.08, 0.07, 0.16, 8), M("#26231F", { roughness: 0.6 }), x, 0.08, z, g);
-    const brote = malla(new THREE.IcosahedronGeometry(0.07 + (k % 3) * 0.02, 0), M("#5FA845"), x, 0.24 + (k % 3) * 0.03, z, g); brote.castShadow = false;
-  }
-  // el nombre del lugar, en el frente
-  const nombre = texturaLetrero(1024, 200, (x, w, h) => {
-    x.fillStyle = NAVY; x.fillRect(0, 0, w, h); x.fillStyle = "#8BD46A"; x.fillRect(0, h - 16, w, 16);
-    x.fillStyle = "#FBF6EA"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 96px Georgia, 'Times New Roman', serif"; x.fillText("Vivero de la regla", w / 2, h / 2 - 6);
-  });
-  malla(new THREE.BoxGeometry(2.0, 0.39, 0.04), [M(NAVY), M(NAVY), M(NAVY), M(NAVY), conLuz(nombre), M(NAVY)], 0, V.alto - 0.3, V.fondo / 2 + 0.16, g).castShadow = false;
-  // choque: los horcones y la mesa, ya girados
-  const enMundo = (x, z) => ({ x: V.x + x * Math.cos(V.giro) + z * Math.sin(V.giro), z: V.z - x * Math.sin(V.giro) + z * Math.cos(V.giro) });
-  esquinas.forEach(([x, z]) => { const p = enMundo(x, z); circulos.push([p.x, p.z, 0.15]); });
-  [-0.5, 0, 0.5].forEach(x => { const p = enMundo(x, -0.2); circulos.push([p.x, p.z, 0.38]); });
+  malla(new THREE.BoxGeometry(0.9, 0.56, 0.04), [M("#5c3d22"), M("#5c3d22"), M("#5c3d22"), M("#5c3d22"), conLuz(tablero, 0.4), M("#5c3d22")], 0, 1.25, -0.74, g).rotation.x = -0.2;
+  // plántulas en su bolsa: cada una ya trae la primera división
+  const azar = azarFijo(17), bolsas = [], tallos = [], hojitas = [];
+  for (let k = 0; k < 14; k++) { const x = (k < 7 ? -1.18 : 1.0) + (k % 7 % 2) * 0.2, z = -0.7 + Math.floor(k % 7 / 2) * 0.23, alto = 0.12 + azar() * 0.1, giro = azar() * 6; bolsas.push({ x, y: 0.08, z, s: 0.9 + azar() * 0.2 }); tallos.push({ x, y: 0.16 + alto / 2, z, s: [1, alto, 1] }); for (const s of [0, Math.PI]) hojitas.push({ x, y: 0.16 + alto, z, giro: giro + s, inclina: 0.7, s: 0.13 + azar() * 0.05, tono: variar("#6DB94C", azar, 0.14) }); }
+  repetir(g, new THREE.CylinderGeometry(0.08, 0.07, 0.16, 10), M("#26231F", { roughness: 0.5 }), bolsas); repetir(g, new THREE.CylinderGeometry(0.008, 0.01, 1, 5), M("#5A8A3C"), tallos); repetir(g, GEO_PUNTAS.hojas, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.6 }), hojitas);
+  const nombre = texturaLetrero(1024, 200, (x, w, h) => { x.fillStyle = NAVY; x.fillRect(0, 0, w, h); x.fillStyle = "#8BD46A"; x.fillRect(0, h - 16, w, 16); x.fillStyle = "#FBF6EA"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 96px Georgia, 'Times New Roman', serif"; x.fillText("Vivero de la regla", w / 2, h / 2 - 6); });
+  malla(new THREE.BoxGeometry(2.0, 0.39, 0.04), [M(NAVY), M(NAVY), M(NAVY), M(NAVY), conLuz(nombre, 0.42), M(NAVY)], 0, V.alto + 0.28, V.fondo / 2 + 0.1, g).castShadow = false;
+  // tres bombillos colgados de la guadua
+  const focos = [-0.9, 0, 0.9].map(x => ({ x, y: V.alto - 0.3, z: 0.1 })); repetir(g, new THREE.CylinderGeometry(0.006, 0.006, 0.28, 4), M("#2b2724"), focos.map(p => ({ ...p, y: p.y + 0.17 }))); repetir(g, new THREE.SphereGeometry(0.055, 12, 8), new THREE.MeshStandardMaterial({ color: "#FFE3A6", emissive: "#FFBE58", emissiveIntensity: 2.2 }), focos, { sombra: false });
+  focos.forEach(p => { const q = enVivero(p.x, p.z); LUCES.push([q.x, Y + p.y, q.z, 0.9, "#FFB85C"]); }); const luz = new THREE.PointLight("#FFD9A0", 9, 8, 1.6), c = enVivero(0, 0.2); luz.position.set(c.x, Y + V.alto - 0.35, c.z); escena.add(luz);
+  esquinas.forEach(([x, z]) => { const p = enVivero(x, z); fisica.circulo(p.x, p.z, 0.1); }); { const p = enVivero(0, -0.5); fisica.caja(p.x, p.z, 1.5, 0.62, V.giro, [-1, Y + 0.9]); }
+  for (const x of [-1.08, 1.1]) { const p = enVivero(x, -0.4); fisica.caja(p.x, p.z, 0.34, 0.9, V.giro, [-1, Y + 0.35]); }
+  fisica.superficie((x, z) => { const dx = x - V.x, dz = z - V.z; return Math.abs(dx * Math.cos(V.giro) - dz * Math.sin(V.giro)) < V.ancho / 2 + 0.15 && Math.abs(dx * Math.sin(V.giro) + dz * Math.cos(V.giro)) < V.fondo / 2 + 0.15; }, Y + V.alto + 0.06, { bajo: Y + V.alto - 0.1 });
+}
+/* Lo que se repite en el claro: helechos (que también repiten su regla), hongos que alumbran y luciérnagas */
+function sotobosque() {
+  const { escena } = mundo, azar = azarFijo(29), matas = [], hongos = [], pies = [], piedras = [];
+  const libre = (x, z) => !enElPiso(x * 0.97, z * 0.97) && z > mundo.rioLocal(x) + 6.5 && Math.hypot(x - PORTAL.x, z - PORTAL.z - 1.5) > 2.6 && !(x > 5 && z > 2 && z < 7.5) && Math.hypot(x + 2.9, z - 7.2) > 1.6 && !ranuras.some(r => Math.hypot(r.x - x, r.z - z) < 1.1);
+  for (let k = 0; k < 400 && matas.length < 78; k++) { const a = azar() * TAU, r = 6.3 + azar() * azar() * 6, x = Math.sin(a) * r, z = Math.cos(a) * r; if (!libre(x, z)) continue; matas.push({ x, y: mundo.alturaLocal(x, z) - 0.02, z, giro: azar() * 6.28, inclina: (azar() - 0.5) * 0.16, s: 0.55 + azar() * 0.65, tono: variar("#5E9C4A", azar, 0.16, 0.05) }); }
+  for (let k = 0; k < 300 && hongos.length < 54; k++) { const a = azar() * TAU, r = 6.1 + azar() * 3.6, cx = Math.sin(a) * r, cz = Math.cos(a) * r; if (!libre(cx, cz)) continue; const n = 2 + Math.floor(azar() * 3), tono = azar() < 0.6 ? "#49D9C6" : "#8FA8FF"; LUCES.push([cx, mundo.alturaLocal(cx, cz) + 0.18, cz, 0.5, tono]); for (let i = 0; i < n; i++) { const x = cx + (azar() - 0.5) * 0.4, z = cz + (azar() - 0.5) * 0.4, y = mundo.alturaLocal(x, z), alto = 0.1 + azar() * 0.13; pies.push({ x, y: y + alto / 2, z, s: [1, alto, 1] }); hongos.push({ x, y: y + alto, z, s: 0.055 + azar() * 0.055, inclina: (azar() - 0.5) * 0.4, tono }); } }
+  for (let k = 0; k < 60 && piedras.length < 16; k++) { const a = azar() * TAU, r = 6.4 + azar() * 4, x = Math.sin(a) * r, z = Math.cos(a) * r; if (libre(x, z)) piedras.push({ x, y: mundo.alturaLocal(x, z) + 0.04, z, giro: azar() * 6, s: 0.14 + azar() * 0.24, tono: variar("#7F8B86", azar, 0.12) }); }
+  // la fronda: un eje con pares de hojuelas cada vez más cortas, como las ramas del árbol
+  const P = [], fronda = giro => { const g = [], N = 13, v = new THREE.Vector3(); for (let i = 0; i < N; i++) { const t = (i + 0.6) / N, l = 0.27 * Math.sin(Math.PI * Math.min(1, t * 0.86 + 0.16)) + 0.015, r = t * 0.86, y = 0.62 * Math.sin(t * 2.1) , w = 0.034; for (const s of [-1, 1]) g.push(...[[r - w, y, 0], [r + w, y + 0.02, 0], [r + 0.07, y - 0.03, s * l]].flat(), ...(s < 0 ? [] : [])); g.push(r - 0.03, y - 0.01, -0.008, r + 0.045, y + 0.03, 0, r - 0.03, y - 0.01, 0.008); } const b = new THREE.BufferGeometry(); b.setAttribute("position", new THREE.Float32BufferAttribute(g, 3)); b.rotateY(giro); return b; };
+  for (let k = 0; k < 8; k++) P.push(fronda(k * TAU / 8 + (k % 2) * 0.2)); const helecho = unir(P); helecho.computeVertexNormals();
+  const mat = mundo.conViento(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.7 }), { base: 0.2, lento: 0.025, rapido: 0.01 }); mat.customProgramCacheKey = () => "helecho6"; repetir(escena, helecho, mat, matas);
+  const copa = new THREE.SphereGeometry(1, 12, 6, 0, TAU, 0, Math.PI / 2); copa.scale(1, 0.72, 1); repetir(escena, copa, materialDeLuz(1.15, { side: THREE.DoubleSide }), hongos, { sombra: false }); repetir(escena, new THREE.CylinderGeometry(0.012, 0.018, 1, 6), new THREE.MeshStandardMaterial({ color: "#E7E1CF", roughness: 0.8 }), pies);
+  ponerPiedras(escena, piedras); piedras.filter(p => p.s > 0.24).forEach(p => fisica.circulo(p.x, p.z, p.s, [-3, p.y + p.s * 0.6]));
+  luciernagas(azar);
+}
+function luciernagas(azar) {
+  const N_L = 60, base = [], fase = []; for (let k = 0; k < N_L; k++) { const a = azar() * TAU, r = 6.4 + azar() * 6, x = Math.cos(a) * r, z = Math.max(mundo.rioLocal(Math.cos(a) * r) + 6, Math.sin(a) * r + 1.5); base.push(x, mundo.alturaLocal(x, z) + 0.5 + azar() * 1.5, z); fase.push(azar() * 40); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(base, 3)); g.setAttribute("fase", new THREE.Float32BufferAttribute(fase, 1)); const uni = { t: { value: 0 }, alto: { value: 600 } }, medida = new THREE.Vector2();
+  const p = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: uni,
+    vertexShader: "attribute float fase; uniform float t,alto; varying float v; void main(){ vec3 q=position+vec3(sin(t*.31+fase)*.9+sin(t*.83+fase*2.)*.3,sin(t*.52+fase*1.7)*.35,cos(t*.27+fase*1.3)*.9); v=pow(max(sin(t*1.1+fase*3.),0.),3.); vec4 m=modelViewMatrix*vec4(q,1.); gl_Position=projectionMatrix*m; gl_PointSize=min(.16*alto*projectionMatrix[1][1]/gl_Position.w,60.); }",
+    fragmentShader: "varying float v; void main(){ float r=length(gl_PointCoord-.5)*2.; float a=pow(max(1.-r,0.),2.2)*v; gl_FragColor=vec4(vec3(.85,1.,.42)*1.6*a,a); }" }));
+  p.onBeforeRender = r => { r.getDrawingBufferSize(medida); uni.alto.value = medida.y / 2; }; p.frustumCulled = false; mundo.escena.add(p); mundo.alAnimar.push(t => { uni.t.value = t; });
 }
 
-// los sitios para plantar: un anillo alrededor del claro, lejos del río, del portal, del tótem y del rincón del juego
+// los sitios para plantar: un anillo alrededor del claro, lejos del río, del portal, del tótem, del rincón del juego y de la cámara de la mesa
 function buscarRanuras() {
-  const lista = [];
-  for (let k = 0; k < 36; k++) {
-    const a = k * TAU / 36, x = Math.sin(a) * 8.4, z = Math.cos(a) * 8.4 - 0.5;
-    if (z < mundo.rioLocal(x) + 9.5) continue;
-    if (x > 5.2 && z > -2.8 && z < 6.8) continue;                 // el rincón del juego y la guía
-    if (Math.hypot(x - PORTAL.x, z - PORTAL.z) < 3.4) continue;
-    if (Math.hypot(x + 2.9, z - 7.2) < 2.6) continue;              // el tótem
+  const lista = [], desvio = (x, z, rumbo) => Math.abs(Math.atan2(Math.sin(Math.atan2(x, z) - rumbo), Math.cos(Math.atan2(x, z) - rumbo)));
+  for (let k = 0; k < 40; k++) {
+    const a = k * TAU / 40, x = Math.sin(a) * 8.6, z = Math.cos(a) * 8.6;
+    if (z < mundo.rioLocal(x) + 9 || desvio(x, z, RUMBO_CAMARA) < 0.62) continue;
+    if (x > 5.2 && z > 0.6 && z < 7.4 || Math.hypot(x - PORTAL.x, z - PORTAL.z) < 3.5 || Math.hypot(x + 2.9, z - 7.2) < 2.6) continue;
     if (lista.some(p => Math.hypot(p.x - x, p.z - z) < 2.9)) continue;
     lista.push({ x, z });
   }
-  // primero los que se ven detrás del árbol gigante desde la cámara de la regla: así el bosque crece a la vista
-  const fondo = RUMBO_CAMARA_ARBOL + Math.PI, lejania = p => Math.abs(Math.atan2(Math.sin(Math.atan2(p.x - ARBOL.x, p.z - ARBOL.z) - fondo), Math.cos(Math.atan2(p.x - ARBOL.x, p.z - ARBOL.z) - fondo)));
-  return lista.sort((a, b) => lejania(a) - lejania(b)).slice(0, 9);
+  return lista.sort((a, b) => desvio(a.x, a.z, RUMBO_CAMARA + Math.PI) - desvio(b.x, b.z, RUMBO_CAMARA + Math.PI)).slice(0, 9);   // primero los que se ven detrás del árbol
 }
-
+function construirSuelos(plaza) {
+  fisica = crearFisica({ limites: { xMin: -60, xMax: 60, zMin: -40, zMax: 60 }, permitido: (x, z) => z > mundo.rioLocal(x) + 7.5, terreno: (x, z) => mundo.alturaLocal(x, z) });   // se puede llegar a la playa, pero no meterse al río
+  plaza.userData.matas.forEach(m => fisica.circulo(...m)); troncos.forEach(t => fisica.circulo(...t));
+  fisica.superficie(enElPiso, Y + 0.05); fisica.circulo(PORTAL.x, PORTAL.z, 0.8); fisica.caja(-2.9, 7.2, 1.15, 0.45, 0.35);
+}
 function construirEstacion() {
-  pisoDeParada(mundo, { radio: 6, color: "#8BD46A", tinta: "#2F6E1C", huecos: [[335, 25]] });   // el jardín se abre hacia el rincón del juego
-  jardinera();
-  vivero();
-  rehacerArbol();
-  ranuras = buscarRanuras();
+  const plaza = pisoDeParada(mundo, { radio: 6, color: "#8BD46A", tinta: "#2F6E1C", huecos: [[335, 25], [215, 300]] });   // el jardín se abre hacia el rincón del juego y hacia la cámara de la mesa
+  construirSuelos(plaza); pisoDeLaRegla(); jardinera(); vivero();
+  central.en3D = crearArbol({ ...regla }, mundo.escena); central.en3D.g.position.set(ARBOL.x, BASE_ARBOL, ARBOL.z); central.en3D.g.rotation.y = RUMBO_CAMARA; central.en3D.g.scale.setScalar(ARBOL.escala);   // a esta medida se ve entero también caminando
+  ranuras = buscarRanuras(); sotobosque();
   portal = crearPortal(mundo, { x: PORTAL.x, z: PORTAL.z, giro: Math.atan2(-PORTAL.x, -PORTAL.z), color: "#8BD46A" });
-  totemDeParada(mundo, { x: -2.9, z: 7.2, giro: 0.35, grado: "6°", parada: 6, nombre: ["El Bosque", "Infinito"], lema: ["Una regla", "repetida"],
-    frase: ["Cada rama", "es un", "arbolito"], acento: "#8BD46A", hondo: "#2F6E1C" });
+  totemDeParada(mundo, { x: -2.9, z: 7.2, giro: 0.35, grado: "6°", parada: 6, nombre: ["El Bosque", "Infinito"], lema: ["Una regla", "repetida"], frase: ["Cada rama", "es un", "arbolito"], acento: "#8BD46A", hondo: "#2F6E1C" });
   rincon = crearRincon(mundo, OPCIONES_RINCON);
-  LUGARES.push(...rincon.lugares);
-  // Mati, el mismo del mapa en 3D: es el estudiante
-  guias = personajes(mundo);
-  R_MATI = guias.crearPersonaje("mati"); R_MATI.raiz.visible = false;
-  mundo.alAnimar.push((tiempo, dt) => { if (!recorrido || !recorrido.activo) guias.animarPersonaje(R_MATI, tiempo, dt, 0); });
+  LUGARES.push(...rincon.lugares); rincon.circulos.forEach(c => fisica.circulo(...c)); fisica.superficie((x, z) => rincon.piso(x, z) !== null, (x, z) => rincon.piso(x, z));
+  { const halos = crearHalos(mundo.escena, LUCES), segun = n => { halos.visible = n === "baja"; }; mundo.calidad.alCambiar(segun); segun(mundo.calidad.nivel); }
+  guias = personajes(mundo); R_MATI = guias.crearPersonaje("mati"); R_MATI.raiz.visible = false;
+  mundo.alAnimar.push((tiempo, dt) => {
+    if (!recorrido || !recorrido.activo) guias.animarPersonaje(R_MATI, tiempo, dt, 0);
+    moverCentral(dt); correrNeblina(dt); crecerBosque(dt); girarArbol(dt);
+    if (letreroNivel.visible) { const c = mundo.camara.position, d = Math.hypot(c.x - ARBOL.x, c.z - ARBOL.z) || 1; letreroNivel.position.set(ARBOL.x + (c.x - ARBOL.x) / d * 0.3, BASE_ARBOL + altoCopa + 0.2, ARBOL.z + (c.z - ARBOL.z) / d * 0.3); }
+  });
+}
+// en la mesa, la neblina de la noche cubre lo que está detrás del árbol: las ramas se cuentan sobre un fondo liso
+const NEBLINA = { junto: 1.2, hondo: 10, segundos: 1.1, color: new THREE.Color("#152B52") }; let neblina = 0, nieblaDeAntes = null;
+function correrNeblina(dt) {
+  const f = mundo.escena.fog; if (!f) return; nieblaDeAntes = nieblaDeAntes || { near: f.near, far: f.far, color: f.color.clone() };
+  const meta = vista === "regla" && !viendoPlantado ? 1 : 0; if (neblina === meta && !meta) return; neblina = acercar(neblina, meta, dt / NEBLINA.segundos);
+  const d = mundo.camara.position.distanceTo(central.en3D.g.position), e = neblina * neblina * (3 - 2 * neblina), a = nieblaDeAntes;
+  f.near = a.near + (d + NEBLINA.junto - a.near) * e; f.far = a.far + (d + NEBLINA.hondo - a.far) * e; f.color.copy(a.color).lerp(NEBLINA.color, e);
+}
+// en redondo el árbol da vueltas despacio, y con el dedo se gira a gusto; de frente vuelve a mirar a la cámara
+let agarre = null;
+function girarArbol(dt) {
+  const g = central.en3D.g; if (vista === "regla" && verRedondo) { if (!agarre) vueltas += dt * 0.35; }
+  else if (vista === "regla") { vueltas = Math.atan2(Math.sin(vueltas), Math.cos(vueltas)); vueltas = acercar(vueltas, 0, dt * 3.4); }
+  g.rotation.y = RUMBO_CAMARA + vueltas;
 }
 
 /* ---------- el rincón del juego y el atril: 3d/rincon.js ---------- */
 function arbolDelAtril(x, cx, cy) {
-  x.strokeStyle = "#6E4423"; x.lineWidth = 6; x.lineCap = "round";
-  const r = (x0, y0, a, l, n) => { const x1 = x0 + l * Math.sin(a), y1 = y0 - l * Math.cos(a); x.strokeStyle = n > 1 ? "#6E4423" : "#4A9B2E"; x.lineWidth = Math.max(2, n * 1.6); x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); if (n) { r(x1, y1, a - 0.42, l * 0.7, n - 1); r(x1, y1, a + 0.42, l * 0.7, n - 1); } };
-  r(cx, cy + 130, 0, 80, 5);
+  x.lineCap = "round"; const r = (x0, y0, a, l, n) => { const x1 = x0 + l * Math.sin(a), y1 = y0 - l * Math.cos(a); x.strokeStyle = n < 4 ? "#6E4423" : "#4A9B2E"; x.lineWidth = 7 - n; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); if (n < 5) { r(x1, y1, a - 0.42, l * 0.7, n + 1); r(x1, y1, a + 0.42, l * 0.7, n + 1); } };
+  r(cx, cy + 130, 0, 80, 0);
 }
 const OPCIONES_RINCON = {
   juego: { ...JUEGO, titulo: "El bosque sin fin", destino: DESTINO_JUEGO, tarjeta: "tu tarjeta de guardabosques" },
   guia: { ...ATRIL, destino: DESTINO_GUIA, grado: "6°", nombre: "El Bosque Infinito", acento: "#4A9B2E", hondo: "#2F6E1C", dibujo: arbolDelAtril },
-  vistas: {
-    mostrar: v => mostrarPanel(v),
-    recorrer: inicio => irARecorrido(inicio),
-    avisar: texto => avisar(texto),
-    ocultarGlobo: () => { $("globo").hidden = true; },
-    cruzar: (destino, opciones) => cruzarPortal(destino, opciones)
-  }
+  vistas: { mostrar: v => mostrarPanel(v), recorrer: inicio => irARecorrido(inicio), avisar: texto => avisar(texto), ocultarGlobo: () => { $("globo").hidden = true; }, cruzar: (destino, opciones) => cruzarPortal(destino, opciones) }
 };
 
 /* ---------- las vistas de la estación ---------- */
 let vista = "llegada";
+const PANEL_DE = { regla: "panelRegla", registro: "registro", guia: "panelGuia" };
 function mostrarPanel(nueva) {
-  vista = nueva;
+  if (nueva !== "regla") { detenerConteo(); agarre = null; mirando++; viendoPlantado = false; } else pisar(null);
+  vista = nueva; sucio = true;
   if (recorrido && nueva !== "recorrido") recorrido.desactivar();
-  if (R_MATI && nueva !== "recorrido") R_MATI.raiz.visible = false;
-  $("panelRegla").hidden = nueva !== "regla";
-  $("panelRecorrido").hidden = nueva !== "recorrido";
+  if (R_MATI) R_MATI.raiz.visible = nueva === "recorrido";
+  $("panelRegla").hidden = nueva !== "regla"; $("panelRecorrido").hidden = nueva !== "recorrido";
   if (rincon) rincon.mostrar(nueva);
-  latir();
+  if (grupoVivero) grupoVivero.visible = nueva !== "regla";
+  latir(); if (mundo) { mundo.lente = nueva === "regla" ? LENTE_ARBOL : LENTE_NORMAL; mundo.camara.updateProjectionMatrix(); }
+  if (paneles) paneles.mostrar(PANEL_DE[nueva]); if (usarLigera) requestAnimationFrame(ponerLamina);
 }
-const panelAlLado = () => matchMedia("(min-width: 760px)").matches;
-function rectanguloLibre() {
-  const panel = $("panelRegla").getBoundingClientRect(), arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 6;
-  return panelAlLado()
-    ? { x0: 0, x1: Math.max(innerWidth * 0.3, panel.left - 12), y0: arriba, y1: innerHeight }
-    : { x0: 0, x1: innerWidth, y0: arriba, y1: Math.max(arriba + innerHeight * 0.22, panel.top - 8) };
-}
-// el árbol se encuadra entero en el espacio libre, visto desde el vivero. El tamaño es el del árbol más grande posible:
-// así el encuadre no salta al mover los deslizadores, como el tronco fijo del clásico
-const ALTO_MAXIMO_ARBOL = 7.8;
-const RUMBO_CAMARA_ARBOL = -100 * D2R, DISTANCIA_MAX_ARBOL = 10.5;   // más lejos quedarían en medio los árboles de la ronda
+/* La cámara de la mesa mira el árbol de frente y lo encuadra entero. El lienzo ya mide solo el espacio libre: 3d/paneles.js.
+   El lente es más cerrado que al caminar, para verlo de lejos y sin deformarlo */
+const LENTE_ARBOL = 34, LENTE_NORMAL = 45, MARGEN = 1.14, LUGAR_NUMEROS = 0.45;
 function encuadrarArbol(ms = 900) {
-  const libre = rectanguloLibre(), camara = mundo.camara;
-  const tanMedio = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)), aspecto = innerWidth / innerHeight;
-  const fraccionAncho = (libre.x1 - libre.x0) / innerWidth, fraccionAlto = (libre.y1 - libre.y0) / innerHeight;
-  const tam = ALTO_MAXIMO_ARBOL;
-  const distancia = Math.min(DISTANCIA_MAX_ARBOL, Math.max(4, tam / (fraccionAlto * 2 * tanMedio), tam * 0.95 / (fraccionAncho * 2 * tanMedio * aspecto)));
-  const nx = ((libre.x0 + libre.x1) / innerWidth) - 1, ny = 1 - ((libre.y0 + libre.y1) / innerHeight);
-  const mitadAlto = distancia * tanMedio, mitadAncho = mitadAlto * aspecto;
-  const centro = new THREE.Vector3(ARBOL.x, ARRIBA_JARDINERA + tam / 2 - 0.3, ARBOL.z);
-  // desde el costado del claro donde no hay nada en medio: ni el vivero, ni el portal, ni el tótem; el bosque plantado queda al fondo
-  const d = new THREE.Vector3(Math.sin(RUMBO_CAMARA_ARBOL), 0.1, Math.cos(RUMBO_CAMARA_ARBOL)).normalize();
-  const derecha = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), d).normalize(), sube = new THREE.Vector3().crossVectors(d, derecha).normalize();
-  const mira = centro.clone().add(derecha.multiplyScalar(-nx * mitadAncho)).add(sube.multiplyScalar(-ny * mitadAlto));
-  return mundo.viajar(mira.clone().addScaledVector(d, distancia), mira, ms);
+  const m = medirArbol(loQueSeVe(), enAbanico()), k = ARBOL.escala, abajo = 0.36, a = Math.max(m.ancho, 2.2) * k * MARGEN, h = ((Math.max(m.alto, 2.6) + LUGAR_NUMEROS) * k + abajo) * 1.06;
+  const tan = Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)), d = new THREE.Vector3(Math.sin(RUMBO_CAMARA), 0.02, Math.cos(RUMBO_CAMARA)).normalize();
+  const centro = new THREE.Vector3(ARBOL.x, BASE_ARBOL - abajo + h / 2, ARBOL.z), lejos = Math.max(h / (2 * tan), a / (2 * tan * mundo.camara.aspect));
+  return mundo.viajar(centro.clone().addScaledVector(d, lejos), centro, ms);
 }
-function ajustarLigera() {
-  const panel = $("panelRegla"); if ($("ligera").hidden || panel.hidden) return;
-  const arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 10, r = panel.getBoundingClientRect();
-  const fondo = panelAlLado() ? innerHeight - 12 : r.top - 10, ancho = panelAlLado() ? r.left - 24 : innerWidth - 24;
-  const lado = Math.max(140, Math.min(ancho, (fondo - arriba) * 640 / 560, 640));
-  $("ligera").style.paddingTop = arriba + "px";
-  if (panelAlLado()) $("ligera").style.paddingRight = (innerWidth - r.left + 12) + "px";
-  lienzoArbol.style.width = lado + "px";
+function reencuadrar(ms) {
+  if (usarLigera) { ponerLamina(); return; }
+  if (!mundo || vista === "recorrido" || viendoPlantado) return;   // caminando, la cámara va detrás de Mati y se acomoda sola
+  if (vista === "regla") encuadrarArbol(ms); else if (rincon) rincon.reencuadrar(vista, ms);
 }
-addEventListener("resize", () => { if (usarLigera) ajustarLigera(); else if (mundo && vista === "regla") encuadrarArbol(0); });
-async function irARegla() {
-  mostrarPanel("regla"); $("globo").hidden = true;
-  if (usarLigera) { $("ligera").replaceChildren(lienzoArbol); $("ligera").hidden = false; ajustarLigera(); return; }
-  mundo.soltarEncuadre();
-  await encuadrarArbol();
+// en la versión dibujada, la lámina llena el espacio que deja el panel
+function ponerLamina() {
+  if ($("ligera").firstChild !== lienzoArbol) $("ligera").replaceChildren(lienzoArbol);
+  if (vista === "cruce") { $("ligera").replaceChildren(); return; }
+  const arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 8, panel = $(PANEL_DE[vista] || "panelRecorrido").getBoundingClientRect(), alLado = panel.width && panel.width < innerWidth - 40 && panel.left > 40;
+  const ancho = (alLado ? panel.left : innerWidth) - 24, alto = (alLado ? innerHeight : panel.top) - arriba - 12, lado = Math.max(110, Math.min(ancho, alto, 720));
+  Object.assign(lienzoArbol.style, { width: lado + "px", height: lado + "px", left: 12 + (ancho - lado) / 2 + "px", top: arriba + Math.max(0, (alto - lado) / 2) + "px" });
+}
+async function irARegla(cual) {
+  mostrarPanel("regla"); if (cual) elegirEtapa(cual); $("globo").hidden = true;
+  if (mundo) { mundo.soltarEncuadre(); mundo.camara.clearViewOffset(); await encuadrarArbol(); }
+}
+// cerrar la mesa, por la X o tocando por fuera: Mati queda de pie sobre los anillos, mirando el árbol
+function cerrarTablero() {
+  $("globo").hidden = true; if (usarLigera) { mostrarPanel("recorrido"); return; }
+  const { x, z } = AL_CERRAR; irARecorrido({ x, y: Y + 0.05, z, yaw: rumboHacia(ARBOL.x - x, ARBOL.z - z), ms: 700 });
+}
+// tocar el árbol no cierra la mesa: se arrastra para girarlo
+function enElArbol(e) {
+  if (vista !== "regla") return false; if (usarLigera) { const r = lienzoArbol.getBoundingClientRect(); return e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; }
+  const r = $("mundo").getBoundingClientRect(), medida = medirArbol(loQueSeVe(), enAbanico()), ancho = medida.ancho * ARBOL.escala, alto = medida.alto * ARBOL.escala, a = new THREE.Vector3(ARBOL.x, BASE_ARBOL + alto / 2, ARBOL.z), k = r.height / (2 * Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)) * a.distanceTo(mundo.camara.position)); a.project(mundo.camara);
+  return Math.abs(e.clientX - r.left - (a.x + 1) / 2 * r.width) < ancho / 2 * k + 24 && Math.abs(e.clientY - r.top - (1 - a.y) / 2 * r.height) < alto / 2 * k + 24;
+}
+function conectarGiro() {
+  const s = $("mundo"), conToque = e => CON_DEDOS && e.pointerType === "touch", agarrar = e => { if (!enElArbol(e)) return false; agarre = { x: e.clientX, van: 0 }; return true; };
+  const arrastrar = e => { if (!agarre) return; const d = e.clientX - agarre.x; agarre.x = e.clientX; agarre.van += Math.abs(d); if (agarre.van > 8 && !verRedondo && etapa === "forma") { verRedondo = true; marcarControles(); } if (verRedondo) vueltas += d * 0.011; }, soltar = () => { agarre = null; };
+  // el dedo usa eventos de toque y no de puntero: el iPhone corta los punteros a mitad de un arrastre (ver 3d/dedos.js)
+  s.addEventListener("pointerdown", e => { if (!conToque(e) && agarrar(e)) s.setPointerCapture(e.pointerId); }); s.addEventListener("pointermove", e => { if (!conToque(e)) arrastrar(e); }); for (const n of ["pointerup", "pointercancel"]) s.addEventListener(n, e => { if (!conToque(e)) soltar(); });
+  let dedo = null; const elDedo = e => [...e.changedTouches].find(q => q.identifier === dedo);
+  s.addEventListener("touchstart", e => { const q = e.changedTouches[0]; if (dedo === null && agarrar(q)) { dedo = q.identifier; if (e.cancelable) e.preventDefault(); } }, { passive: false });
+  s.addEventListener("touchmove", e => { const q = elDedo(e); if (!q) return; if (e.cancelable) e.preventDefault(); arrastrar(q); }, { passive: false });
+  for (const n of ["touchend", "touchcancel"]) addEventListener(n, e => { if (dedo !== null && (elDedo(e) || !e.touches.length)) { dedo = null; soltar(); } }, { passive: true });
 }
 
 /* ---------- mundo libre: el estudiante camina como Mati ---------- */
 const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
 const PASO_EXTRA_TERCERA = 1.8;   // la cámara va 3,4 m detrás de Mati
-const PISTA_CAMINAR = (ES_TACTIL
-  ? "Eres Mati. Mueve la palanca para caminar y arrastra la pantalla para mirar."
-  : "Eres Mati. Camina con W, A, S, D o las flechas y mueve el ratón para mirar; con E usas lo que tienes cerca.")
-  + " En el vivero cambias la regla y el árbol del centro crece contigo. Planta tus árboles y arma tu propio bosque infinito.";
-// lo que hay cerca decide el botón principal, como los portales del mapa
+const PISTA_CAMINAR = (ES_TACTIL ? "Eres Mati. Camina con la palanca y arrastra para mirar." : "Eres Mati. Camina con W, A, S, D o las flechas y mueve el ratón para mirar; con E usas lo que tienes cerca.") + " Pisa los anillos del piso: cada uno enciende un nivel del árbol.";
 let cerca = null;
 const LUGARES = [
-  { id: "vivero", x: VIVERO.x + Math.sin(VIVERO.giro) * 0.9, z: VIVERO.z + Math.cos(VIVERO.giro) * 0.9, radio: 1.6, texto: "Cambiar la regla del árbol", accion: () => irARegla() },
-  { id: "arbol", x: ARBOL.x, z: ARBOL.z, radio: ARBOL.jardinera + 1.1, texto: "Cambiar la regla del árbol", accion: () => irARegla() },
+  { id: "vivero", ...enVivero(0, 0.35), radio: 1.5, texto: "Cambiar la regla del árbol", accion: () => irARegla() },
+  { id: "arbol", x: ARBOL.x, z: ARBOL.z, radio: ARBOL.jardinera + 0.75, texto: "Cambiar la regla del árbol", accion: () => irARegla() },
   { id: "portal", x: PORTAL.x, z: PORTAL.z, radio: 1.6, texto: "Volver a la ronda", accion: () => cruzarPortal("index.html#g6") }
   // el portal del juego y el atril se agregan al construir el rincón
 ];
 function actualizarCerca(x, z, forzar = false) {
-  let nuevo = null;
-  for (const l of LUGARES) if (Math.hypot(x - l.x, z - l.z) < l.radio) { nuevo = l; break; }
-  if (nuevo === cerca && !forzar) return;
-  cerca = nuevo;
-  $("btnAccion").textContent = cerca ? cerca.texto + (ES_TACTIL ? "" : " (E)") : "Ir al vivero";
+  const nuevo = LUGARES.find(l => Math.hypot(x - l.x, z - l.z) < l.radio) || null; if (nuevo === cerca && !forzar) return;
+  cerca = nuevo; $("btnAccion").textContent = cerca ? cerca.texto + (ES_TACTIL ? "" : " (E)") : "Ir al vivero";
 }
-$("btnAccion").onclick = () => { $("globo").hidden = true; if (cerca) cerca.accion(); else irARegla(); };
+botonConDosDedos($("btnAccion"), () => { $("globo").hidden = true; if (cerca) cerca.accion(); else irARegla(); });
 addEventListener("keydown", e => {
   if (e.code !== "KeyE" || !recorrido || !recorrido.activo || !cerca || e.target.closest("input, textarea")) return;
   e.preventDefault(); $("globo").hidden = true; cerca.accion();
 });
-let ultimaPos = { x: 0, z: 0 };
+let ultimaPos = { x: PORTAL.x, y: Y + 0.05, z: PORTAL.z - 2.3 };
 function moverMati({ x, y, z, rumbo, vel, tercera, dt }) {
-  ultimaPos = { x, z };
-  actualizarCerca(x, z);
-  R_MATI.raiz.visible = tercera;
-  R_MATI.raiz.position.set(x, y, z);
-  let giro = rumbo - R_MATI.raiz.rotation.y; giro = Math.atan2(Math.sin(giro), Math.cos(giro));
-  R_MATI.raiz.rotation.y += giro * Math.min(1, dt * 9);
+  ultimaPos = { x, y, z }; actualizarCerca(x, z); pisar(y < Y + 0.6 ? anilloDe(x, z) : null);
+  R_MATI.raiz.visible = tercera; R_MATI.raiz.position.set(x, y, z);
+  let giro = rumbo - R_MATI.raiz.rotation.y; giro = Math.atan2(Math.sin(giro), Math.cos(giro)); R_MATI.raiz.rotation.y += giro * Math.min(1, dt * 9);
   guias.animarPersonaje(R_MATI, mundo.reloj.t, dt, vel);
 }
-$("btnVista").onclick = () => {
+botonConDosDedos($("btnVista"), () => {
   const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras);
   $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con mis ojos" : "Ver a Mati";
   $("btnVista").blur();   // el foco vuelve a la escena: se sigue caminando sin tocar otra parte
-};
-$("btnSalto").hidden = !ES_TACTIL;
-$("btnSalto").onclick = () => recorrido.saltar();
-async function irARecorrido(inicio) {
-  if (!recorrido) return;
-  mostrarPanel("recorrido");
-  cerca = undefined; actualizarCerca(inicio ? inicio.x : ultimaPos.x, inicio ? inicio.z : ultimaPos.z, true);
-  await recorrido.activar(inicio);
-}
-// al dejar la mesa se queda de pie frente al vivero, mirando el árbol
-document.querySelectorAll("[data-recorrer]").forEach(b => b.onclick = () => {
-  $("globo").hidden = true;
-  const x = VIVERO.x + Math.sin(VIVERO.giro) * 1.5, z = VIVERO.z + Math.cos(VIVERO.giro) * 1.5;
-  irARecorrido({ x, z, yaw: rumboHacia(ARBOL.x - x, ARBOL.z - z), ms: 700 });
 });
-
-/* ---------- el portal del juego, el atril y el cruce de portales (3d/rincon.js) ---------- */
+$("btnSalto").hidden = !ES_TACTIL; botonConDosDedos($("btnSalto"), () => recorrido.saltar(), { alBajar: true });
+async function irARecorrido(inicio) {
+  if (!recorrido) return; mostrarPanel("recorrido");
+  if (!inicio) inicio = { ...ultimaPos, yaw: recorrido.rumboVista, ms: 600 };
+  R_MATI.raiz.position.set(inicio.x, inicio.y ?? fisica.piso(inicio.x, inicio.z).y, inicio.z); R_MATI.raiz.rotation.y = inicio.yaw + Math.PI;   // desde el primer cuadro está en su sitio
+  cerca = undefined; actualizarCerca(inicio.x, inicio.z, true); await recorrido.activar(inicio);
+}
 const cruzarPortal = (destino, opciones = {}) => cruce.cruzar(destino, { puerta: portal, ...opciones });
 document.querySelector(".hud .volver").addEventListener("click", e => { e.preventDefault(); cruzarPortal(e.currentTarget.getAttribute("href")); });
 
 /* ---------- arranque ---------- */
-const habiaAvance = recuperar();
-$("nombreArbol").value = nombreArbol;
-marcarControles(); marcarPlantados();
+const habiaAvance = recuperar(); $("nombreArbol").value = nombreArbol; rehacerArbol();
+// la predicción va antes que la cuenta: 3d/mision.js
+const NIVEL_DE_PRUEBA = 3;
+cuenta = pedirPrediccion({ panel: "panelRegla", antesDe: "#niveles", tapar: ["#lectura"], caso: () => "ramas" + regla.ramas, activa: () => vista === "regla" && etapa === "cuenta",
+  pregunta: () => `en el nivel 1 hay ${regla.ramas} ramas, y cada una se divide en ${regla.ramas}. ¿Cuántas habrá en el nivel ${NIVEL_DE_PRUEBA}?`, unidad: "ramas", real: () => ramasDelNivel(regla, NIVEL_DE_PRUEBA),
+  alResponder: () => { regla.niv = NIVEL_DE_PRUEBA; cambioDeRegla(); contar(NIVEL_DE_PRUEBA); },
+  comenta: (dijo, r, ok) => `${ok ? "¡Exacto!" : `Dijiste ${dijo}.`} ${Array(NIVEL_DE_PRUEBA).fill(regla.ramas).join(" × ")} = <b>${r}</b>. Ahora sube de nivel.` });
+{ let antes = null; new MutationObserver(() => { if (cuenta.estado !== antes) { antes = cuenta.estado; marcarControles(); sucio = true; if (paneles) paneles.medir(); if (vista === "regla") reencuadrar(700); } }).observe(document.querySelector("#panelRegla .prediccion"), { attributes: true, childList: true }); }
+elegirEtapa("cuenta");
 const antesDeCruzar = () => { $("globo").hidden = true; mostrarPanel("cruce"); if (recorrido) recorrido.desactivar(); };
-if (usarLigera) {
-  rehacerArbol();
-  rincon = crearRincon(null, OPCIONES_RINCON);
-  cruce = crearCruce({ mundo: null, antes: antesDeCruzar });
-  $("mundo").hidden = true;
-  document.querySelectorAll("[data-recorrer]").forEach(b => { b.hidden = true; });
-  $("velo").classList.remove("on");
-  if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D: estás en la vista ligera, con la misma regla y el mismo árbol.");
-  irARegla();
-  decirMati(habiaAvance ? "Aquí está tu árbol, tal como lo dejaste." : "Mueve los niveles y mira cómo se duplican las ramas: 2, 4, 8, 16... Cambia el ángulo y la proporción.", { segundos: 9 });
-} else {
-  mundo = crearMundo($("mundo"), { slot: 5 });
-  // el claro, su anillo de árboles plantados y la salida del portal quedan sin árboles de la ronda
-  const zonaLibre = (x, z) => (x > -4 && x < 8 && z > 4 && z < 18) || Math.hypot(x, z + 0.5) < 11;
-  ({ troncos } = construirRonda(mundo, { zonaLibre }));
-  construirEstacion();
-  sembrarBosque();
-  cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => { rincon.apagar(); irARecorrido(); } });
-  recorrido = crearRecorrido(mundo, {
-    limites: { xMin: -60, xMax: 60, zMin: -40, zMax: 60 },
-    permitido: (x, z) => z > mundo.rioLocal(x) + 7.5,   // se puede llegar a la playa, pero no meterse al río
-    piso: (x, z) => {
-      if (Math.hypot(x, z) < 5.4) return ALTO_PISO_PARADA;
-      const enLaLosa = rincon.piso(x, z); if (enLaLosa !== null) return enLaLosa;
-      return mundo.alturaLocal(x, z);
-    },
-    alMoverse: moverMati,
-    obstaculos,
-    // la misma lista se sigue usando: los árboles que se plantan después también se chocan
-    circulos: (circulos.push(...troncos, [PORTAL.x, PORTAL.z, 0.8], ...rincon.circulos), circulos)
+function armarPaneles() {
+  paneles = crearPaneles({
+    tabla: { panelRegla: { titulo: "La regla del árbol", cerrar: cerrarTablero }, registro: { titulo: "Portal del juego", cerrar: () => $("regSeguir").click() }, panelGuia: { titulo: "La guía", cerrar: () => $("guiaSeguir").click() } },
+    lienzo: $("mundo"), mundo: () => mundo, esTrabajo: enElArbol, alMedir: reencuadrar,
+    abrir: id => { if (id === "registro") rincon.abrirRegistro(); else if (id === "panelGuia") rincon.abrirGuia(); else irARegla(); }
   });
+}
+if (usarLigera) {
+  rincon = crearRincon(null, OPCIONES_RINCON); cruce = crearCruce({ mundo: null, antes: antesDeCruzar });
+  $("mundo").hidden = true; $("ligera").hidden = false;
+  document.querySelectorAll("#btnVista,#btnSalto,#btnAccion").forEach(b => { b.hidden = true; }); $("lugaresDibujo").hidden = false; $("panelRecorrido").classList.add("dibujo"); $("dibujoMesa").onclick = () => irARegla();
+  $("velo").classList.remove("on");
+  if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D. Estás en la versión dibujada, con la misma regla y el mismo árbol.");
+  else if (!pidenLigera) avisar("Sigues en la versión dibujada. Para volver al 3D, abre Ajustes.");
+  armarPaneles();
+  { let antes = performance.now(); const cuadro = t => { moverCentral(Math.min(0.05, Math.max(0, t - antes) / 1000)); antes = t; requestAnimationFrame(cuadro); }; requestAnimationFrame(cuadro); }
+  irARegla(); decirMati(habiaAvance ? "Aquí está tu árbol, tal como lo dejaste." : "Responde y mira cómo se encienden las ramas, una por una.", { segundos: 9 });
+} else {
+  // la hora de esta estación es la noche, con luna: el fondo oscuro deja ver cada rama con el color de su nivel
+  const NOCHE_CLARA = { ...HORAS.noche, arriba: "#10294F", abajo: "#3B5B94", sol: "#C3D0FF", fuerzaSol: 1.9, cieloLuz: "#A6BAEC", sueloLuz: "#46563F", fuerzaCielo: 0.85, dirSol: [-0.5, 0.7, 0.45], exposicion: 1.35, brilloCielo: 0.55, niebla: [60, 420] };
+  try { mundo = crearMundo($("mundo"), { slot: 5, atmosfera: { hora: NOCHE_CLARA, crearImagen, crearCalidad, segunColor, sembrarPalmas,
+    alRendirse: () => ofrecerDibujada({ motivo: "Tu equipo dibuja el 3D muy despacio.", guardarTodo: guardar, alSeguir: () => { mundo.calidad.seguirEn3D(); avisar("Sigues en 3D. Puedes cambiar en Ajustes cuando quieras."); } }) } }); }
+  catch (error) { console.error("El 3D no arrancó:", error); abrirVersion(true); throw error; }
+  $("mundo").addEventListener("webglcontextlost", e => { e.preventDefault(); ofrecerDibujada({ motivo: "El equipo cerró el 3D para liberar memoria.", guardarTodo: guardar }); });
+  const zonaLibre = (x, z) => (x > -4 && x < 8 && z > 4 && z < 18) || Math.hypot(x, z) < 11 || (x < 0 && x > -17 && Math.abs(z - 0.9) < 5);   // el claro, la salida del portal y el lugar de la cámara
+  ({ troncos } = construirRonda(mundo, { zonaLibre }));
+  construirEstacion(); sembrarBosque(); armarPaneles(); conectarGiro();
+  cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => { rincon.apagar(); irARecorrido(); } });
+  recorrido = crearRecorrido(mundo, { fisica, alMoverse: moverMati, alRescatar: () => avisar("Mati quedó sin salida y volvió a un lugar despejado.", 5), distancia: p => Math.hypot(p.x - VIVERO.x, p.z - VIVERO.z) < 1.6 ? 2.6 : innerWidth < innerHeight ? 4.4 : 4.3 });
   // se sale por donde se entró: el portal del mapa, el del juego o el atril de la guía
-  const desde = new URLSearchParams(location.search).get("desde");
-  const { puerta, paso } = rincon.puertaDeLlegada(desde, portal);
+  const desde = new URLSearchParams(location.search).get("desde"), { puerta, paso } = rincon.puertaDeLlegada(desde, portal);
   mundo.colocar(puerta.centro.clone().addScaledVector(puerta.normal, -0.6), puerta.centro.clone().addScaledVector(puerta.normal, 4));
   // se llega viendo a Mati desde atrás: un paso más lejos, para que la cámara no quede dentro del portal
   const salida = puerta.centro.clone().addScaledVector(puerta.normal, paso + PASO_EXTRA_TERCERA);
   requestAnimationFrame(() => requestAnimationFrame(async () => {
     $("velo").classList.remove("on");
     await irARecorrido({ x: salida.x, z: salida.z, yaw: Math.atan2(-puerta.normal.x, -puerta.normal.z), ms: 1500 });
-    if (!desde) decirMati(habiaAvance ? `Tu árbol sigue en el claro${plantados.length ? ` y tu bosque tiene ${plantados.length} ${plantados.length === 1 ? "árbol" : "árboles"}` : ""}. ` + PISTA_CAMINAR : PISTA_CAMINAR, { segundos: 14 });
+    if (!desde && vista === "recorrido") decirMati((habiaAvance && plantados.length ? `Tu bosque tiene ${plantados.length} ${plantados.length === 1 ? "árbol" : "árboles"}. ` : "") + PISTA_CAMINAR, { segundos: 14 });
   }));
 }
-/* ---------- la misión, las partes de la regla y la predicción: 3d/mision.js ---------- */
-const etapas = porEtapas("panelRegla", [
-  { nombre: "1. Niveles", ver: ["#grupoNiveles", "#lectura"] },
-  { nombre: "2. Forma", ver: [".par:not(.fila)", "#grupoRamas"] },
-  { nombre: "3. Vestir", ver: ["#grupoPuntas", "#filaAzar"] },
-  { nombre: "4. Plantar", ver: ["#grupoNombre", "#btnPlantar", "#btnQuitar"] }
-], { alCambiar: () => { if (mundo && vista === "regla") encuadrarArbol(400); } });
-let nivelesMovidos = false; $("niveles").addEventListener("input", () => { nivelesMovidos = true; });
-const NIVEL_DE_PRUEBA = 3;
-const cuenta = pedirPrediccion({ panel: "panelRegla", antesDe: "#lectura", tapar: ["#lectura"], caso: () => "ramas" + regla.ramas, activa: () => vista === "regla" && (panelAlLado() || etapas.actual === 0),
-  pregunta: () => `con ${regla.ramas} ramas por división y 1 nivel hay ${regla.ramas} puntas. ¿Cuántas habrá con ${NIVEL_DE_PRUEBA} niveles?`, unidad: "puntas", real: () => Math.pow(regla.ramas, NIVEL_DE_PRUEBA),
-  alResponder: () => { regla.niv = NIVEL_DE_PRUEBA; cambioDeRegla(); },
-  comenta: (dijo, r, ok) => `${ok ? "¡Exacto!" : `Dijiste ${dijo}.`} Cada punta se divide en ${regla.ramas}: ${Array(NIVEL_DE_PRUEBA).fill(regla.ramas).join(" × ")} = <b>${r}</b>. Sube otro nivel y vuelve a multiplicar por ${regla.ramas}.` });
+/* ---------- la misión: 3d/mision.js ---------- */
 crearMision({ clave: "livima_bosque3d", insignia: "Guardián del Bosque Infinito", pasos: [
-  { texto: "Predice cuántas puntas nacen", ayuda: "Piensa qué le pasa a cada rama en el siguiente nivel.", hecho: () => cuenta.respondidas >= 1, ir: () => { irARegla(); etapas.ir(0); }, boton: "Predecir" },
-  { texto: "Cambia los niveles y mira", ayuda: "Mueve el control y sigue la multiplicación.", hecho: () => nivelesMovidos, ir: () => { irARegla(); etapas.ir(0); }, boton: "Al vivero" },
-  { texto: "Planta tu árbol con nombre", ayuda: `Necesita ${NIVELES_PARA_INSIGNIA} niveles o más.`, hecho: () => plantados.length >= 1, ir: () => { irARegla(); etapas.ir(3); }, boton: "Plantar" },
-  { texto: "Planta otro con otra regla", ayuda: "Cambia ramas, ángulo o proporción y compáralos.", hecho: () => plantados.length >= 2, ir: () => { irARegla(); etapas.ir(1); }, boton: "Cambiar" }
+  { texto: "Predice cuántas ramas nacen", ayuda: "Piensa qué le pasa a cada rama en el siguiente nivel.", hecho: () => cuenta.respondidas >= 1, ir: () => irARegla("cuenta"), boton: "Predecir" },
+  { texto: "Sube de nivel y cuenta", ayuda: "Toca un nivel y luego «Contar».", hecho: () => nivelesMovidos, ir: () => irARegla("cuenta"), boton: "Contar" },
+  { texto: "Planta tu árbol con nombre", ayuda: `Necesita ${NIVELES_PARA_INSIGNIA} niveles o más.`, hecho: () => plantados.length >= 1, ir: () => irARegla("planta"), boton: "Plantar" },
+  { texto: "Planta otro con otra regla", ayuda: "Cambia ramas, ángulo o proporción y compáralos.", hecho: () => plantados.length >= 2, ir: () => irARegla("forma"), boton: "Cambiar" }
 ] });
-window.__estacion = { get mundo() { return mundo; }, get recorrido() { return recorrido; }, regla, get plantados() { return plantados; }, get ranuras() { return ranuras; }, irARegla, cambioDeRegla };   // para las pruebas automáticas
+// la lista de la misión también lleva su X y su Volver
+{ const lista = $("misionLista"), ficha = document.querySelector(".mision-ficha"), cerrar = () => { if (!lista.hidden) ficha.click(); }; const poner = () => { if (!lista.hidden && !lista.querySelector(".cabeza")) lista.prepend(cabeza("La misión", { volver: cerrar, cerrar })); }; new MutationObserver(poner).observe(lista, { childList: true, attributes: true }); addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); }); }
+crearAjustes({ mundo, recorrido, guardarTodo: guardar, dibujada: usarLigera });
+paneles.conMenus([$("misionLista"), document.querySelector(".ajustes")]);
+if (mundo) {
+  // Mati, lo que lleva y Fibo se ven enteros mientras se camina: ni el mensaje ni los mandos les quedan encima
+  const cajaMati = new THREE.Box3(), cajaFibo = new THREE.Box3(), cajaCopa = new THREE.Box3();
+  despeje = despejarVista({ THREE, mundo, activa: () => vista === "recorrido" && recorrido.activo && recorrido.tercera, cuerpos: () => {
+    const p = R_MATI.raiz.position; cajaMati.min.set(p.x - 0.28, p.y, p.z - 0.28); cajaMati.max.set(p.x + 0.28, p.y + 1.62, p.z + 0.28); const f = recorrido.fibo, l = [cajaMati];
+    if (nivelPisado !== null) { cajaCopa.min.set(ARBOL.x - 0.1, BASE_ARBOL, ARBOL.z - 0.1); cajaCopa.max.set(ARBOL.x + 0.1, BASE_ARBOL + altoCopa + 0.45, ARBOL.z + 0.1); l.push(cajaCopa); }   // sobre los anillos, el árbol entero también queda a la vista
+    if (f && f.visible) { cajaFibo.setFromCenterAndSize(f.position, new THREE.Vector3(0.5, 0.8, 0.5)); l.push(cajaFibo); } return l; } });
+}
+window.__estacion = { get paneles() { return paneles; }, get despeje() { return despeje; }, get vista() { return vista; }, get rincon() { return rincon; }, get fisica() { return fisica; }, get cerca() { return cerca && cerca.id; }, get mundo() { return mundo; }, get recorrido() { return recorrido; }, get plantados() { return plantados; }, get ranuras() { return ranuras; }, get foco() { return foco; },
+  LUGARES, regla, central, conteo, cuenta, cerrarTablero, irARecorrido, irARegla, elegirEtapa, contar, cambioDeRegla };   // para las pruebas automáticas
 window.__listo = true;
 </script>
 </body>
