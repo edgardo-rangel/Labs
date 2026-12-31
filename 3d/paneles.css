@@ -46,6 +46,7 @@
   .acoplado :is(.barra.con-cabeza,.registro.con-cabeza,.guia.con-cabeza){left:auto;right:0;top:0;bottom:0;width:min(394px,48vw);max-height:none!important;border-width:0 0 0 3px;border-left:3px solid var(--acento)}
   .acoplado .registro.con-cabeza{border-left-color:#33E0D6}
   .acoplado .hud{right:min(394px,48vw)}
+  .acoplado .hud .volver .largo{display:none}
 }
 
 body>.globo,body>.aviso{top:var(--bajo-barra,74px)!important}

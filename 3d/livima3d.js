@@ -438,7 +438,7 @@ export function crearMundo(canvas, { slot = 1, noche = false, atmosfera = null }
     THREE, renderer, escena, camara, mira, reloj, pedirCuadro, alAnimar, irA, viajar, colocar, soltarEncuadre, caja, material, malla, M,
     // el lente con que se calculan los encuadres; algunas vistas (las mesas vistas desde arriba) usan otro
     get lente() { return lente; }, set lente(v) { lente = campoVision = v; camara.fov = v; },
-    abrirCampo, uvBajoPuntero, alturaLocal, rioLocal, texHojas, conViento, NIVEL_LOCAL_AGUA: NIVEL_AGUA - S.h, slot: S, colorSuelo, resplandor, sol, calidad, atmosfera, ajustarTamano, get CALIDAD_LIGERA() { return calidad ? calidad.nivel === "baja" : CALIDAD_LIGERA; }
+    abrirCampo, uvBajoPuntero, alturaLocal, rioLocal, texHojas, conViento, NIVEL_LOCAL_AGUA: NIVEL_AGUA - S.h, slot: S, colorSuelo, resplandor, sol, hemi, cielo: cieloMat, imagen, calidad, atmosfera, ajustarTamano, get CALIDAD_LIGERA() { return calidad ? calidad.nivel === "baja" : CALIDAD_LIGERA; }
   };
 }
 
