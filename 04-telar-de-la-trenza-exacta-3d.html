@@ -171,10 +171,10 @@
   </div>
 </div>
 
-<!-- mundo libre: el estudiante es Yine -->
+<!-- mundo libre: el estudiante orienta a Yine -->
 <div class="barra" id="panelRecorrido" hidden>
   <div class="fila">
-    <button class="btn" id="btnVista" aria-pressed="true">Ver con mis ojos</button>
+    <button class="btn" id="btnVista" aria-pressed="true">Ver con sus ojos</button>
     <button class="btn" id="btnSalto" hidden>Saltar</button>
     <button class="btn principal" id="btnAccion">Ir a la manilla</button>
   </div>
@@ -1051,12 +1051,12 @@ function ajustarLigera() {
   $("ligera").style.paddingTop = arriba + "px"; if (panelAlLado()) $("ligera").style.paddingRight = (innerWidth - r.left + 12) + "px";
 }
 
-/* ---------- mundo libre: el estudiante camina como Yine ---------- */
+/* ---------- mundo libre: el estudiante orienta a Yine ---------- */
 const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
 const PASO_EXTRA_TERCERA = 1.8;
 const PISTA_CAMINAR = (ES_TACTIL
-  ? "Eres Yine. Mueve la palanca para caminar y arrastra la pantalla para mirar."
-  : "Eres Yine. Camina con W, A, S, D o las flechas y mueve el ratón para mirar; con E usas lo que tienes cerca.")
+  ? "Orienta a Yine: mueve la palanca para que camine y arrastra la pantalla para mirar."
+  : "Orienta a Yine con W, A, S, D o las flechas y mueve el ratón para mirar; con E usa lo que tiene cerca.")
   + " En el centro está la mano gigante con su manilla, el broche al frente. A la izquierda, fuera de la plaza, están el telar y la vitrina de los encargos.";
 let cerca = null;
 const LUGARES = [
@@ -1087,7 +1087,7 @@ function moverYine({ x, y, z, rumbo, vel, tercera, dt }) {
 }
 $("btnVista").onclick = () => {
   const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras);
-  $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con mis ojos" : "Ver a Yine";
+  $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con sus ojos" : "Ver a Yine";
   $("btnVista").blur();
 };
 $("btnSalto").hidden = !ES_TACTIL;

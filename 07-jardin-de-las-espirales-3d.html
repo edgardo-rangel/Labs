@@ -109,10 +109,10 @@
   </div>
 </div>
 
-<!-- mundo libre: el estudiante es Mati -->
+<!-- mundo libre: el estudiante orienta a Mati -->
 <div class="barra" id="panelRecorrido" hidden>
   <div class="fila">
-    <button class="btn" id="btnVista" aria-pressed="true">Ver con mis ojos</button>
+    <button class="btn" id="btnVista" aria-pressed="true">Ver con sus ojos</button>
     <button class="btn" id="btnSalto" hidden>Saltar</button>
     <button class="btn principal" id="btnAccion">Ir a la consola</button>
   </div>
@@ -811,10 +811,10 @@ function cerrarTablero() {
 }
 const enElEspirografo = e => { if (vista !== "consola") return vista === "piezas"; const r = $("mundo").getBoundingClientRect(); return Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < Math.min(r.width, r.height) / 2; };
 
-/* ---------- mundo libre: el estudiante camina como Mati ---------- */
+/* ---------- mundo libre: el estudiante orienta a Mati ---------- */
 const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
 const PASO_EXTRA_TERCERA = 1.8;   // la cámara va 3,4 m detrás de Mati
-const PISTA_CAMINAR = (ES_TACTIL ? "Eres Mati. Camina con la palanca y arrastra para mirar." : "Eres Mati. Camina con W, A, S, D o las flechas y mueve el ratón para mirar; con E usas lo que tienes cerca.") + " En la consola escoges las piezas y el lápiz gigante dibuja una flor bajo tus pies.";
+const PISTA_CAMINAR = (ES_TACTIL ? "Orienta a Mati: mueve la palanca para que camine y arrastra la pantalla para mirar." : "Orienta a Mati con W, A, S, D o las flechas y mueve el ratón para mirar; con E usa lo que tiene cerca.") + " En la consola escoges las piezas y el lápiz gigante dibuja una flor a su alrededor.";
 let cerca = null;
 const LUGARES = [
   { id: "consola", x: CONSOLA.x, z: CONSOLA.z, radio: 1.4, texto: "Usar la consola", accion: () => irAConsola() },
@@ -839,7 +839,7 @@ function moverMati({ x, y, z, rumbo, vel, tercera, dt }) {
 }
 botonConDosDedos($("btnVista"), () => {
   const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras);
-  $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con mis ojos" : "Ver a Mati";
+  $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con sus ojos" : "Ver a Mati";
   $("btnVista").blur();   // el foco vuelve a la escena: se sigue caminando sin tocar otra parte
 });
 $("btnSalto").hidden = !ES_TACTIL; botonConDosDedos($("btnSalto"), () => recorrido.saltar(), { alBajar: true });

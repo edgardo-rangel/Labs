@@ -174,10 +174,10 @@
   </div>
 </div>
 
-<!-- mundo libre: el estudiante es Arte -->
+<!-- mundo libre: el estudiante orienta a Arte -->
 <div class="barra" id="panelRecorrido" hidden>
   <div class="fila">
-    <button class="btn" id="btnVista" aria-pressed="true">Ver con mis ojos</button>
+    <button class="btn" id="btnVista" aria-pressed="true">Ver con sus ojos</button>
     <button class="btn" id="btnSalto" hidden>Saltar</button>
     <button class="btn principal" id="btnAccion">Ir al campo</button>
   </div>
@@ -1253,12 +1253,12 @@ function ajustarLigera() {
   $("ligera").style.paddingTop = arriba + "px"; if (panelAlLado()) $("ligera").style.paddingRight = (innerWidth - r.left + 12) + "px";
 }
 
-/* ---------- mundo libre: el estudiante camina como Arte ---------- */
+/* ---------- mundo libre: el estudiante orienta a Arte ---------- */
 const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
 const PASO_EXTRA_TERCERA = 1.8;
 const PISTA_CAMINAR = (ES_TACTIL
-  ? "Eres Arte. Mueve la palanca para caminar y arrastra la pantalla para mirar."
-  : "Eres Arte. Camina con W, A, S, D o las flechas y mueve el ratón para mirar; con E usas lo que tienes cerca.")
+  ? "Orienta a Arte: mueve la palanca para que camine y arrastra la pantalla para mirar."
+  : "Orienta a Arte con W, A, S, D o las flechas y mueve el ratón para mirar; con E usa lo que tiene cerca.")
   + " Detrás, a la izquierda, está el campo del colegio con el teodolito y sus cuatro objetivos. Al frente, bajando al Sinú, el malecón. A la derecha, el caballete de pintor.";
 let cerca = null;
 const LUGAR_TEO = { id: "teodolito", x: 0, z: 0, radio: 1.8, texto: "Usar el teodolito", accion: () => irA("campo") };
@@ -1291,7 +1291,7 @@ function moverArte({ x, y, z, rumbo, vel, tercera, dt }) {
 }
 $("btnVista").onclick = () => {
   const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras);
-  $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con mis ojos" : "Ver a Arte";
+  $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con sus ojos" : "Ver a Arte";
   $("btnVista").blur();
 };
 $("btnSalto").hidden = !ES_TACTIL;

@@ -249,10 +249,10 @@
   </div>
 </div>
 
-<!-- mundo libre: el estudiante es Arte -->
+<!-- mundo libre: el estudiante orienta a Arte -->
 <div class="barra" id="panelRecorrido" hidden>
   <div class="fila">
-    <button class="btn" id="btnVista" aria-pressed="true">Ver con mis ojos</button>
+    <button class="btn" id="btnVista" aria-pressed="true">Ver con sus ojos</button>
     <button class="btn" id="btnSalto" hidden>Saltar</button>
     <button class="btn principal" id="btnAccion">Tejer el sombrero</button>
   </div>
@@ -1370,12 +1370,12 @@ function ajustarLigera() {
   $("ligera").style.paddingTop = arriba + "px"; if (panelAlLado()) $("ligera").style.paddingRight = (innerWidth - r.left + 12) + "px";
 }
 
-/* ---------- mundo libre: el estudiante camina como Arte ---------- */
+/* ---------- mundo libre: el estudiante orienta a Arte ---------- */
 const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
 const PASO_EXTRA_TERCERA = 1.8;
 const PISTA_CAMINAR = (ES_TACTIL
-  ? "Eres Arte. Mueve la palanca para caminar y arrastra la pantalla para mirar."
-  : "Eres Arte. Camina con W, A, S, D o las flechas y mueve el ratón para mirar; con E usas lo que tienes cerca.")
+  ? "Orienta a Arte: mueve la palanca para que camine y arrastra la pantalla para mirar."
+  : "Orienta a Arte con W, A, S, D o las flechas y mueve el ratón para mirar; con E usa lo que tiene cerca.")
   + " En el centro está el sombrero vueltiao gigante: puedes tejerlo como en Tuchín o hacer tu propia versión. Atrás a la izquierda, el telar circular; abajo a la derecha, el mercado artesanal con sus encargos.";
 let cerca = null;
 const LUGARES = [
@@ -1406,7 +1406,7 @@ function moverArte({ x, y, z, rumbo, vel, tercera, dt }) {
 }
 $("btnVista").onclick = () => {
   const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras);
-  $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con mis ojos" : "Ver a Arte";
+  $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con sus ojos" : "Ver a Arte";
   $("btnVista").blur();
 };
 $("btnSalto").hidden = !ES_TACTIL;

@@ -163,10 +163,10 @@
   </div>
 </div>
 
-<!-- mundo libre: el estudiante es Arte -->
+<!-- mundo libre: el estudiante orienta a Arte -->
 <div class="barra" id="panelRecorrido" hidden>
   <div class="fila">
-    <button class="btn" id="btnVista" aria-pressed="true">Ver con mis ojos</button>
+    <button class="btn" id="btnVista" aria-pressed="true">Ver con sus ojos</button>
     <button class="btn" id="btnSalto" hidden>Saltar</button>
     <button class="btn principal" id="btnAccion">Clasificar mi basura</button>
   </div>
@@ -804,10 +804,10 @@ function ajustarLigera() {
   $("ligera").style.paddingTop = arriba + "px"; if (panelAlLado()) $("ligera").style.paddingRight = (innerWidth - r.left + 12) + "px";
 }
 
-/* ---------- mundo libre: el estudiante camina como Arte ---------- */
+/* ---------- mundo libre: el estudiante orienta a Arte ---------- */
 const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
 const PASO_EXTRA_TERCERA = 1.8;
-const PISTA_CAMINAR = (ES_TACTIL ? "Eres Arte. Mueve la palanca para caminar y arrastra la pantalla para mirar." : "Eres Arte. Camina con W, A, S, D o las flechas y mueve el ratón para mirar; con E usas lo que tienes cerca.")
+const PISTA_CAMINAR = (ES_TACTIL ? "Orienta a Arte: mueve la palanca para que camine y arrastra la pantalla para mirar." : "Orienta a Arte con W, A, S, D o las flechas y mueve el ratón para mirar; con E usa lo que tiene cerca.")
   + " En el centro está el punto ecológico; a un lado, la montaña de la basura de Montería, y al otro, tu instalación de datos.";
 let cerca = null;
 const pMon = enGrupo(MONTANA, GIRO_MONTANA, 0, 3.2), pIns = enGrupo(INST, GIRO_INST, 0, 3.9);
@@ -831,7 +831,7 @@ function moverArte({ x, y, z, rumbo, vel, tercera, dt }) {
   let giro = rumbo - R_ARTE.raiz.rotation.y; giro = Math.atan2(Math.sin(giro), Math.cos(giro)); R_ARTE.raiz.rotation.y += giro * Math.min(1, dt * 9);
   guias.animarPersonaje(R_ARTE, mundo.reloj.t, dt, vel);
 }
-$("btnVista").onclick = () => { const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras); $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con mis ojos" : "Ver a Arte"; $("btnVista").blur(); };
+$("btnVista").onclick = () => { const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras); $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con sus ojos" : "Ver a Arte"; $("btnVista").blur(); };
 $("btnSalto").hidden = !ES_TACTIL; $("btnSalto").onclick = () => recorrido.saltar();
 async function irARecorrido(inicio) { if (!recorrido) return; mostrarPanel("recorrido"); cerca = undefined; actualizarCerca(inicio ? inicio.x : ultimaPos.x, inicio ? inicio.z : ultimaPos.z, true); await recorrido.activar(inicio); }
 document.querySelectorAll("[data-recorrer]").forEach(b => b.onclick = () => {
@@ -884,7 +884,7 @@ if (usarLigera) {
   requestAnimationFrame(() => requestAnimationFrame(async () => {
     $("velo").classList.remove("on");
     await irARecorrido({ x: salida.x, z: salida.z, yaw: Math.atan2(-puerta.normal.x, -puerta.normal.z), ms: 1500 });
-    if (!desde) decirArte(habiaAvance ? "Tu auditoría sigue como la dejaste. " + PISTA_CAMINAR : ES_TACTIL ? "Eres Arte. Mueve la palanca para caminar. En 2022 Montería aprovechó apenas el 6,71% de sus residuos, y la meta es el 20%. ¿Cómo va tu basura?" : "En 2022 Montería aprovechó apenas el 6,71% de sus residuos, cuando la meta es el 20%. Esa brecha es un problema que puedes medir tú mismo: audita tu propia basura y conviértela en una instalación de datos. " + PISTA_CAMINAR, { segundos: 15 });
+    if (!desde) decirArte(habiaAvance ? "Tu auditoría sigue como la dejaste. " + PISTA_CAMINAR : ES_TACTIL ? "Orienta a Arte: mueve la palanca para que camine. En 2022 Montería aprovechó apenas el 6,71% de sus residuos, y la meta es el 20%. ¿Cómo va tu basura?" : "En 2022 Montería aprovechó apenas el 6,71% de sus residuos, cuando la meta es el 20%. Esa brecha es un problema que puedes medir tú mismo: audita tu propia basura y conviértela en una instalación de datos. " + PISTA_CAMINAR, { segundos: 15 });
   }));
 }
 /* ---------- la misión y la predicción: 3d/mision.js ---------- */

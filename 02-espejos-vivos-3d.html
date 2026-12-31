@@ -85,10 +85,10 @@
   </div>
 </div>
 
-<!-- mundo libre: el estudiante es Mati -->
+<!-- mundo libre: el estudiante orienta a Mati -->
 <div class="barra" id="panelRecorrido" hidden>
   <div class="fila">
-    <button class="btn" id="btnVista" aria-pressed="true">Ver con mis ojos</button>
+    <button class="btn" id="btnVista" aria-pressed="true">Ver con sus ojos</button>
     <button class="btn" id="btnSalto" hidden>Saltar</button>
     <button class="btn principal" id="btnAccion">Ir al bastidor</button>
   </div>
@@ -778,12 +778,12 @@ $("btnDescargar").onclick = () => {
   });
 };
 
-/* ---------- mundo libre: el estudiante camina como Mati ---------- */
+/* ---------- mundo libre: el estudiante orienta a Mati ---------- */
 const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
 const PASO_EXTRA_TERCERA = 1.8;   // la cámara va 3,4 m detrás de Mati
 const PISTA_CAMINAR = (ES_TACTIL
-  ? "Eres Mati. Mueve la palanca para caminar y arrastra la pantalla para mirar. Acércate al bastidor para pintar."
-  : "Eres Mati. Camina con W, A, S, D o las flechas, salta con la barra espaciadora y mueve el ratón para mirar. Acércate al bastidor y pulsa E para pintar.")
+  ? "Orienta a Mati: mueve la palanca para que camine y arrastra la pantalla para mirar. Al llegar al bastidor puedes pintar."
+  : "Orienta a Mati con W, A, S, D o las flechas, salta con la barra espaciadora y mueve el ratón para mirar. Al llegar al bastidor, pulsa E para pintar.")
   + " A la derecha del taller están el portal del juego y la guía.";
 // lo que hay cerca decide el botón principal, como los portales del mapa
 let cerca = null;
@@ -816,7 +816,7 @@ function moverMati({ x, y, z, rumbo, vel, tercera, dt }) {
 }
 botonConDosDedos($("btnVista"), () => {
   const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras);
-  $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con mis ojos" : "Ver a Mati";
+  $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con sus ojos" : "Ver a Mati";
   $("btnVista").blur();   // el foco vuelve a la escena: se sigue caminando sin tocar otra parte
 });
 $("btnSalto").hidden = !ES_TACTIL;
@@ -874,7 +874,7 @@ if (usarLigera) {
   cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => { rincon.apagar(); irARecorrido(); } });
   recorrido = crearRecorrido(mundo, { fisica, alMoverse: moverMati, alRescatar: () => avisar("Mati quedó sin salida y volvió a un lugar despejado.", 5) });
   avisarCambioLienzo();
-  // se sale del portal: la cámara empieza dentro del remolino, el destello se apaga y el estudiante ya camina como Mati
+  // se sale del portal: la cámara empieza dentro del remolino, el destello se apaga y el estudiante orienta a Mati
   // se sale por donde se entró: el portal del mapa, el del juego o el atril de la guía
   const desde = new URLSearchParams(location.search).get("desde");
   const { puerta, paso } = rincon.puertaDeLlegada(desde, portal);

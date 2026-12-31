@@ -139,10 +139,10 @@
   </div>
 </div>
 
-<!-- mundo libre: el estudiante es Arte -->
+<!-- mundo libre: el estudiante orienta a Arte -->
 <div class="barra" id="panelRecorrido" hidden>
   <div class="fila">
-    <button class="btn" id="btnVista" aria-pressed="true">Ver con mis ojos</button>
+    <button class="btn" id="btnVista" aria-pressed="true">Ver con sus ojos</button>
     <button class="btn" id="btnSalto" hidden>Saltar</button>
     <button class="btn principal" id="btnAccion">Pintar mi Reloj Biológico</button>
   </div>
@@ -743,10 +743,10 @@ function ajustarLigera() {
   $("ligera").style.paddingTop = arriba + "px"; if (panelAlLado()) $("ligera").style.paddingRight = (innerWidth - r.left + 12) + "px";
 }
 
-/* ---------- mundo libre: el estudiante camina como Arte ---------- */
+/* ---------- mundo libre: el estudiante orienta a Arte ---------- */
 const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
 const PASO_EXTRA_TERCERA = 1.8;
-const PISTA_CAMINAR = (ES_TACTIL ? "Eres Arte. Mueve la palanca para caminar y arrastra la pantalla para mirar." : "Eres Arte. Camina con W, A, S, D o las flechas y mueve el ratón para mirar; con E usas lo que tienes cerca.")
+const PISTA_CAMINAR = (ES_TACTIL ? "Orienta a Arte: mueve la palanca para que camine y arrastra la pantalla para mirar." : "Orienta a Arte con W, A, S, D o las flechas y mueve el ratón para mirar; con E usa lo que tiene cerca.")
   + " El mandala del piso de la plaza es tu Reloj Biológico. Por el camino de adoquín llegas al reloj de sol, al termómetro gigante y a la pizarra con la curva del día.";
 let cerca = null;
 const LUGARES = [
@@ -768,7 +768,7 @@ function moverArte({ x, y, z, rumbo, vel, tercera, dt }) {
   let giro = rumbo - R_ARTE.raiz.rotation.y; giro = Math.atan2(Math.sin(giro), Math.cos(giro)); R_ARTE.raiz.rotation.y += giro * Math.min(1, dt * 9);
   guias.animarPersonaje(R_ARTE, mundo.reloj.t, dt, vel);
 }
-$("btnVista").onclick = () => { const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras); $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con mis ojos" : "Ver a Arte"; $("btnVista").blur(); };
+$("btnVista").onclick = () => { const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras); $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con sus ojos" : "Ver a Arte"; $("btnVista").blur(); };
 $("btnSalto").hidden = !ES_TACTIL; $("btnSalto").onclick = () => recorrido.saltar();
 async function irARecorrido(inicio) { if (!recorrido) return; mostrarPanel("recorrido"); cerca = undefined; actualizarCerca(inicio ? inicio.x : ultimaPos.x, inicio ? inicio.z : ultimaPos.z, true); await recorrido.activar(inicio); }
 document.querySelectorAll("[data-recorrer]").forEach(b => b.onclick = () => {
@@ -820,7 +820,7 @@ if (usarLigera) {
   requestAnimationFrame(() => requestAnimationFrame(async () => {
     $("velo").classList.remove("on");
     await irARecorrido({ x: salida.x, z: salida.z, yaw: Math.atan2(-puerta.normal.x, -puerta.normal.z), ms: 1500 });
-    if (!desde) decirArte(habiaAvance ? "Tu reloj sigue como lo dejaste. " + PISTA_CAMINAR : ES_TACTIL ? "Eres Arte. Mueve la palanca para caminar. Tu temperatura sube y baja cada día casi como una onda: aquí vas a leerla y a dibujar la tuya." : "Tu temperatura sube y baja cada día casi como una onda: más fría de madrugada y más caliente al atardecer. " + PISTA_CAMINAR, { segundos: 15 });
+    if (!desde) decirArte(habiaAvance ? "Tu reloj sigue como lo dejaste. " + PISTA_CAMINAR : ES_TACTIL ? "Orienta a Arte: mueve la palanca para que camine. Tu temperatura sube y baja cada día casi como una onda: aquí vas a leerla y a dibujar la tuya." : "Tu temperatura sube y baja cada día casi como una onda: más fría de madrugada y más caliente al atardecer. " + PISTA_CAMINAR, { segundos: 15 });
   }));
 }
 /* ---------- la misión, un parámetro a la vez y la predicción: 3d/mision.js ---------- */
