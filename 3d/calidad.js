@@ -51,6 +51,7 @@ export function crearCalidad(renderer, { aplicar, alRendirse = () => {} }) {
     seguirEn3D() { vencido = true; },   // el estudiante prefiere el 3D aunque vaya lento
     cuadro(s) {
       if (pedida !== "auto" || !(s > 0) || s > PAUSA_LARGA_S) return;
+      if (document.hidden || !document.hasFocus()) { cuadros = tiempo = 0; return; }   // una ventana de fondo se dibuja despacio a propósito: no es lentitud del equipo
       if (espera > 0) { espera -= Math.min(s, 0.5); return; }   // los primeros segundos se van en cargar y compilar
       cuadros++; tiempo += s; if (tiempo < VENTANA_S) return;
       const fps = cuadros / tiempo; cuadros = tiempo = 0;
@@ -58,7 +59,10 @@ export function crearCalidad(renderer, { aplicar, alRendirse = () => {} }) {
       falta = enElPiso && fps < RENDIRSE ? falta + 1 : 0;
       if (falta >= VENTANAS_PARA_RENDIRSE && !vencido) { vencido = true; alRendirse(fps); return; }
       if (fps < LENTO) { sobra = 0; bajar(); }
-      else if (fps > HOLGADO && !bajo && escalon > 0 && ++sobra >= 2) { sobra = 0; poner(nivel, escalon - 1); }
+      else if (fps > HOLGADO && !bajo && ++sobra >= 2) {   // le sobra: primero más nitidez y después un nivel más, sin pasar de lo que da el equipo
+        sobra = 0; const i = NIVELES.indexOf(nivel);
+        if (escalon > 0) poner(nivel, escalon - 1); else if (i < NIVELES.indexOf(nivelDelEquipo(renderer)) && !dedosEnPantalla()) poner(NIVELES[i + 1], 1);
+      }
     }
   };
 }
