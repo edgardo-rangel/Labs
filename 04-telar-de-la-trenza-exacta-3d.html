@@ -13,73 +13,79 @@
 </script>
 <script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
 <link rel="stylesheet" href="3d/estacion.css">
+<link rel="stylesheet" href="3d/paneles.css">
 <style>
-  /* color del grado (8°, Yine) y estilos de los paneles: lo común está en 3d/estacion.css */
+  /* color del grado y estilos de la consola y del taller: lo común está en 3d/estacion.css */
   :root{ --acento:#1F8A8A; --acento-hondo:#16696A; }
-  .panel-tr{gap:6px}
-  .grupo{background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:4px 10px 6px;min-width:0}
-  .grupo>span{display:block;font-size:13px;font-weight:700;color:var(--marino);margin-bottom:3px}
-  .datos{display:flex;flex-wrap:wrap;gap:4px}
-  .chip{background:#ffffffee;border:1.5px solid var(--linea);border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700;color:var(--marino);white-space:nowrap}
-  .chip.ok{background:#E6F4EA;border-color:#7BC08F;color:#1E6B3A} .chip.no{background:#FDECEA;border-color:#E8A29A;color:#A2281C}
-  .lectura{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid var(--acento);border-radius:10px;padding:5px 10px;font-size:13.5px}
-  .lectura.ok{border-left-color:#4A9B2E} .lectura.no{border-left-color:#D9701A}
-  .lectura:empty{display:none}
-  .lectura .bad{color:#A2281C} .lectura .bien{color:#1E6B3A} .lectura .divs{color:#6A6F78;font-size:12.5px}
-  .pasos2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-  .paso{display:flex;align-items:center;justify-content:space-between;gap:4px;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:2px 4px;min-width:0}
-  .paso span{font-size:12px;font-weight:700;color:var(--marino);text-align:center;line-height:1.15;flex:1;min-width:0}
-  .paso span b{display:block;font:700 17px Georgia,serif}
-  .paso button{width:38px;height:38px;border-radius:9px;border:1.5px solid var(--linea);background:#fff;font:700 20px system-ui;color:var(--marino);cursor:pointer;flex:none}
-  .paso button:disabled{opacity:.4;cursor:default}
-  .editor{width:100%;height:auto;display:block;border-radius:10px;border:1.5px solid var(--linea);background:#F6EEDC;touch-action:none;cursor:crosshair}
-  .muestras{display:flex;gap:5px;flex-wrap:wrap}
-  .muestras button{width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--linea);cursor:pointer;font:700 9px system-ui;color:#555;padding:0}
-  .muestras button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--marino)}
-  .interruptores{display:flex;gap:5px;flex-wrap:wrap}
-  .interruptores button{border:1.5px solid var(--linea);border-radius:999px;background:#fff;padding:3px 10px;font-size:12.5px;min-height:34px;cursor:pointer;color:var(--marino);font-weight:600}
-  .interruptores button[aria-pressed="true"]{background:#EFE6F8;border-color:#6B3FA0;color:#4B2780}
-  .nombre{width:100%;min-height:38px;border:1.5px solid var(--linea);border-radius:8px;padding:2px 8px;font-size:16px;background:#fff;box-sizing:border-box}
-  .cuentas{width:100%;border-collapse:collapse;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;overflow:hidden;font-size:12px}
-  .cuentas th,.cuentas td{padding:2px 5px;border-bottom:1px solid #edf0ea;text-align:right}
-  .cuentas th:first-child,.cuentas td:first-child{text-align:left}
-  .cuentas th{color:var(--gris);font-weight:600}
-  .cuentas tr.tot td{font-weight:700;color:var(--marino)}
-  .punto{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1px #0003}
-  .encargos{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-  .encargos button{border:1.5px solid var(--linea);border-radius:10px;background:#fff;padding:4px 8px;font-size:13px;min-height:38px;cursor:pointer;color:var(--marino);font-weight:600;text-align:left}
-  .encargos button[aria-pressed="true"]{border-color:var(--acento);box-shadow:0 0 0 2px var(--acento)}
-  .encargos button.hecho{background:#E6F4EA;border-color:#7BC08F}
-  .encargos button.hecho::after{content:" ✓";color:#1E6B3A}
-  .pedido{margin:0;font-size:13.5px;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:5px 10px}
-  @media (max-width:759px){
-    .panel-tr{gap:4px}
-    .grupo{padding:2px 8px 4px}
-    .grupo>span{display:none}
-    .chip{font-size:11.5px;padding:1px 8px}
-    .paso button{width:34px;height:34px}
-    .paso span b{font-size:15px}
-    .muestras button{width:29px;height:29px}
-    .interruptores button{min-height:32px;padding:2px 8px;font-size:12px}
-    .btn{min-height:40px;padding:4px 8px;font-size:13px}
-    .fila{gap:4px}
-    .fila .btn{flex:1 1 30%}
-    .panel-tr .lectura{display:none}   /* en celular ese texto sale en el globo de Yine */
-    .ocultar-celular{display:none}
-    .editor{max-height:140px;width:auto;max-width:100%;margin:0 auto}
-    .pedido{font-size:12.5px;padding:3px 8px}
-    .encargos button{min-height:34px;font-size:12px}
-  }
-  @media (min-width:760px){
-    .panel-tr{left:auto;right:max(12px,env(safe-area-inset-right,0px));transform:none;top:calc(60px + env(safe-area-inset-top,0px));bottom:auto;
-      width:340px;max-height:calc(100vh - 72px);overflow:auto;gap:6px}
-    .panel-tr .fila{flex-direction:column;align-items:stretch;gap:6px}
-    .panel-tr .btn{min-height:40px;font-size:14px;padding:6px 10px}
-  }
-  .ligera{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;background:#e9eef3;padding:calc(64px + env(safe-area-inset-top,0px)) 12px 0}
-  .ligera canvas{height:auto;border-radius:16px;border:1.5px solid #c4d6d4;background:#FBFAF6}
-  .pista-cm{margin:0;font-size:13px;color:var(--gris);background:#ffffffe0;border-radius:9px;padding:4px 10px}
-  .paso.medida{justify-content:space-between}
+  .consola,.piezas{gap:6px} .piezas .etapas{flex-wrap:nowrap} .consola .etapas{flex-wrap:nowrap}
+  .grupo{min-width:0} .grupo>span{display:block;font-size:13.5px;font-weight:700;color:var(--marino);margin-bottom:3px}
+  .grupo .seg{display:flex} .grupo .seg button{flex:1;padding:6px 4px;font-size:15px}
+  .lectura{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid var(--acento);border-radius:10px;padding:6px 12px;font-size:14.5px;line-height:1.35}
+  .lectura small{display:block;color:var(--gris);font-size:13px} .lectura.bien{background:#E6F4F3}
+  .consola>.fila,.piezas>.fila{position:sticky;bottom:0;z-index:2;background:var(--papel);padding:4px 0;margin-bottom:-4px}
+  .fila.par{flex-wrap:nowrap} .btn:disabled{opacity:.55;cursor:default}
+  .control{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;font-size:14px;font-weight:700;color:var(--marino)} .control input{width:100%;min-height:36px}
+  .geo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#fff;border:1.5px solid var(--linea);border-radius:10px;padding:5px 8px;text-align:center}
+  .geo b{display:block;font:700 21px Georgia,serif;color:var(--marino);line-height:1.1} .geo small{font-size:12.5px;color:var(--gris)}
+  .reto{background:#FFF6EA;border:1.5px solid #F0C9A0;border-radius:10px;padding:7px 12px;font-size:14.5px;line-height:1.35;color:var(--tinta)} .reto p{margin:0 0 6px} .reto b{color:#9a4a0f}
+  .reto div{display:flex;gap:14px;flex-wrap:wrap} .reto label{display:flex;align-items:center;gap:6px;font-weight:600}
+  .consola .reto label input{width:72px;min-height:44px;border:1.5px solid #E0B080;border-radius:8px;padding:2px 6px;font-size:17px;text-align:center;background:#fff}
+  label.nombre{display:block} label.nombre span{display:block;font-size:13.5px;font-weight:700;color:var(--marino);margin-bottom:4px}
+  .consola input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--linea);border-radius:9px;padding:6px 10px;font-size:16px;background:#fff}
+  @media (max-width:520px){ .lectura{font-size:13.5px;padding:5px 10px} .reto{font-size:13.5px} .consola .etapas button{font-size:13.5px;padding-left:4px;padding-right:4px} }
+  @media (max-width:350px){ .consola .etapas button{font-size:13px;padding-left:2px;padding-right:2px} .fila .btn{font-size:14px;padding:6px} .color{width:40px;height:40px} .colores{gap:5px} }
+  @media (max-width:520px) and (max-height:600px){ .lectura small{display:none} .consola{gap:4px} .reto p{margin-bottom:4px} }
+  .medidas{display:grid;grid-template-columns:1fr 1fr;gap:6px} .medidas.tres{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .medidas label{display:flex;flex-direction:column;gap:2px;font-size:14px;font-weight:700;color:var(--marino);min-width:0}
+  .medidas input{width:100%;min-width:0;min-height:44px;border:1.5px solid var(--linea);border-radius:9px;padding:3px 6px;font-size:17px;text-align:center;background:#fff}
+  .medidas input:focus{outline:3px solid var(--acento);outline-offset:0}
+  .mas{background:none;border:0;color:var(--acento-hondo);font-size:14px;font-weight:700;text-decoration:underline;padding:4px 2px;min-height:44px;cursor:pointer;text-align:left}
+  .error{margin:0;color:#A0291C;font-weight:700;font-size:14.5px} .error:empty{display:none}
+  .grupo .seg.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))} .seg button.falta{color:#5b6672;border-style:dashed} .seg button.falta[aria-pressed="true"]{color:#fff}
+  .rectas{margin:0;padding:2px 10px;list-style:none;background:#fff;border:1.5px solid var(--linea);border-radius:10px}
+  .rectas li{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.3fr) 48px;gap:8px;align-items:center;font-size:14px;color:var(--tinta);min-height:32px;border-bottom:1px solid #edf0ea} .rectas li:last-child{border:0}
+  .rectas b{font:700 17px Georgia,serif;color:var(--marino);text-align:right} .rectas svg{width:100%;height:24px;overflow:visible}
+  .piezas .reto label input{width:80px;min-height:44px;border:1.5px solid #E0B080;border-radius:8px;padding:2px 6px;font-size:17px;text-align:center;background:#fff} .piezas .etapas button{white-space:nowrap;padding-left:4px;padding-right:4px;font-size:14px}
+  .medidasDibujo{border-collapse:collapse;width:100%;background:#fff;border:1.5px solid var(--linea);border-radius:10px;font-size:13.5px;text-align:center} .medidasDibujo td,.medidasDibujo th{padding:3px 2px;color:var(--marino)} .medidasDibujo th{font-weight:600;color:#4b5663} .medidasDibujo th:first-child{text-align:left;padding-left:8px} .medidasDibujo tr+tr{border-top:1px solid #edf0ea} .medidasDibujo .gana{color:#2E6B15;font-weight:700} .medidasDibujo .pierde{color:#A0291C;font-weight:700}
+  .punto{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  @media (max-width:380px){ #tablaAgranda{order:2} #panelCanon>.fila{order:3} }
+  .leyenda{margin:0;font-size:13px;color:#4b5663;display:flex;gap:12px;flex-wrap:wrap} .leyenda i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+  .consola .etapas button{padding-left:3px;padding-right:3px;font-size:14px;white-space:nowrap}
+  @media (max-height:420px){ .consola .grupo>span{display:none} .reto{padding:4px 10px} .reto p{margin-bottom:2px} .reto br{display:none} .consola>.fila{position:static} }
+  @media (max-width:350px){ .grupo>span{display:none} .reto p{margin-bottom:3px} .consola .etapas button{font-size:12.5px;padding-left:1px;padding-right:1px} .rectas li{font-size:13px;gap:5px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) 42px} .medidas label{font-size:13px} }
+  .ligera{position:fixed;inset:0;background:linear-gradient(#5D9AD0,#F0DDB4 52%,#7FAE5E 52%,#4F8A3F)}
+  .ligera canvas{position:absolute;box-sizing:border-box;border:7px solid #A9804F;border-radius:14px;background:#FBFAF6;box-shadow:0 8px 20px #0005}
+  #panelRecorrido.dibujo{left:12px!important;right:12px!important;width:auto!important;transform:none!important;pointer-events:auto!important}
+  #panelRecorrido.dibujo .fila{display:flex;height:auto!important;width:auto!important} #panelRecorrido.dibujo .btn{position:static;flex:1 1 40%;box-shadow:none}
+  .parte{display:flex;flex-direction:column;gap:6px} .parte[hidden]{display:none}
+  .relojes{display:flex;flex-wrap:wrap;gap:4px} .chip{background:#fff;border:1.5px solid var(--linea);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;color:var(--marino);white-space:nowrap}
+  .chip.reloj{font:700 16px Georgia,serif;background:#FFF6DC;border-color:#E3B45A} .chip.bien{background:#E6F4F3;border-color:#7FBDB8;color:#16696A} .chip.mal{background:#FCEBD8;border-color:#E9B27A;color:#9A4A0F}
+  .lectura.no{border-left-color:#C9683F;background:#FFF6EE} .lectura.ok{background:#E6F4F3} .lectura:empty{display:none}
+  .tabla{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid var(--linea);border-radius:10px;font-size:13.5px} .tabla th,.tabla td{padding:3px 5px;border-bottom:1px solid #edf0ea;text-align:left} .tabla th{font-size:12.5px;color:#4b5663}
+  .tabla td small{display:block;color:#4b5663;font-size:12px} .consola .tabla input{width:68px;min-height:44px;border:1.5px solid var(--linea);border-radius:8px;padding:2px 4px;font-size:16px;text-align:center} .tabla .marca{font-weight:700;width:20px;text-align:center} .tabla .si{color:#16696A} .tabla .no{color:#A0291C}
+  .formula{margin:0;text-align:center;font:700 14.5px Georgia,serif;color:var(--marino);background:#fff;border:1.5px dashed var(--acento);border-radius:10px;padding:4px 8px} .vacio{margin:0;font-size:14px;color:#4b5663}
+  .campos{display:grid;grid-template-columns:1fr 1fr;gap:6px} .campos[hidden],.campos label[hidden]{display:none} .campos label{display:flex;flex-direction:column;font-size:13px;font-weight:700;color:var(--marino);min-width:0} .campos input{width:100%;min-height:44px;border:1.5px solid var(--linea);border-radius:8px;padding:2px 8px;font-size:16px;text-align:center;background:#fff}
+  .paso{background:#fff;border:1.5px solid var(--linea);border-left:5px solid #DDAA4B;border-radius:10px;padding:5px 10px} .paso-titulo{margin:0 0 2px;font-size:13px;color:#4b5663} .paso-titulo b{font:700 16px Georgia,serif;color:var(--marino)} .paso-texto{margin:0;font-size:14px;line-height:1.35}
+  .situacion{margin:0;font-size:14px;line-height:1.35;color:var(--tinta)}
+  .mover{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:8px;align-items:center} .mover .btn{padding:0;font-size:24px;line-height:1;min-width:44px;min-height:44px} .mover label{display:block;font-size:13.5px;font-weight:700;color:var(--marino);text-align:center} .mover input{width:100%;min-height:34px;accent-color:var(--acento)}
+  .dato{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14.5px;color:var(--marino)} .dato b{color:#A0461C} .dato b.bien{color:#16696A}
+  .reto.cuenta div{justify-content:center} .piezas .reto label{white-space:nowrap} .reto .seg{display:flex} .reto .seg button{flex:1}
+  .dobleces button{line-height:1.15;font-size:13.5px!important} .dobleces small{display:block;font-weight:600;font-size:12.5px;opacity:.85}
+  .grupo .seg.tres button{line-height:1.2} .grupo .seg.tres small{display:block;font-size:13px;font-weight:600}
+  @media (max-width:520px){ .piezas .etapas button{font-size:12.5px;padding-left:1px;padding-right:1px} #panelHoja .reto label input{width:66px} .grupo .seg button{font-size:14px} }
+  @media (max-width:350px){ .piezas .etapas button{font-size:11.5px} #panelHoja .reto div{gap:6px} #panelHoja .reto label{font-size:13px} #panelHoja .reto label input{width:58px} .dobleces button{font-size:12.5px!important} }
+  .lectura{scroll-margin:8px 0 62px}
+  @media (max-width:380px){ .mover label span{display:none} }
+  @media (max-width:350px){ .relojes{gap:3px} .chip{padding:2px 7px;font-size:12.5px} .situacion{font-size:13px} }
+  .pasitos{display:grid;grid-template-columns:1fr 1fr;gap:6px} .pasito{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;background:#fff;border:1.5px solid var(--linea);border-radius:10px;overflow:hidden;text-align:center} .pasito button{min-height:48px;border:0;background:#E6F4F3;color:var(--marino);font:700 24px system-ui;cursor:pointer} .pasito button:disabled{opacity:.35} .pasito span{font-size:12.5px;line-height:1.15;color:#4b5663} .pasito b{display:block;font:700 17px Georgia,serif;color:var(--marino)}
+  .dosbotones{display:grid;grid-template-columns:1fr 1fr;gap:6px} .dosbotones .btn{padding:4px;min-height:48px;font-size:14px}
+  .muestras{display:flex;gap:5px;justify-content:space-between} .muestras button{width:44px;height:44px;max-width:13.4%;border-radius:12px;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--linea),inset 0 -8px 10px #0003,inset 0 6px 8px #fff5;cursor:pointer} .muestras button[aria-pressed=true]{box-shadow:0 0 0 3px var(--marino),inset 0 -8px 10px #0003,inset 0 6px 8px #fff5}
+  #lupa,#unidad{display:block;width:100%;height:auto;border:1.5px solid var(--linea);border-radius:10px;background:#FBF3DF} .seg{display:flex} .seg button{flex:1;min-height:44px} .clientes button{padding:4px 2px;font-size:14px;line-height:1.1} .clientes .hecho::after{content:" ✓";color:#16696A} .clientes .hecho[aria-pressed=true]::after{color:#fff}
+  #panelEncargos .reto label input{width:66px} #panelTelar .seg button{font-size:14px;padding:4px}
+  .piezas>*{flex-shrink:0} #panelEncargos .reto div{flex-wrap:nowrap;gap:10px} #mGuardar{font-size:14px} @media (max-width:520px){ #unidad{height:62px;object-fit:contain} #panelEncargos .situacion{font-size:13.5px} }
+  @media (max-width:520px) and (max-height:770px){ #unidad{display:none} #panelEncargos>.fila{position:static} }
+  .pasito span{white-space:nowrap} @media (max-width:350px),(max-height:420px){ #unidad{display:none} #panelEncargos>.fila,#panelTelar>.fila{position:static} }
+  @media (max-width:350px){ .pasito{grid-template-columns:40px minmax(0,1fr) 40px} .pasito b{font-size:15px} .pasito span{font-size:11.5px} .clientes button{font-size:12.5px} #panelTelar .grupo>span{display:none} }
 </style>
 </head>
 <body>
@@ -99,11 +105,11 @@
     document.body.append(p);
   }, 15000);
 </script>
-<canvas id="mundo" aria-label="Plaza a la orilla del río Sinú con una manilla de chaquiras gigante en la muñeca de una mano de madera gigante, un telar y una vitrina de manos con los encargos"></canvas>
+<canvas id="mundo" aria-label="Taller de chaquiras a la orilla del río Sinú, con una manilla gigante sobre una regla, una mano para probarla, un telar y una tienda de encargos"></canvas>
 <div class="ligera" id="ligera" hidden></div>
 
 <header class="hud">
-  <a class="volver" href="index.html#g8">Volver a la ronda</a>
+  <a class="volver" href="index.html#g8" aria-label="Volver a la ronda">Volver<span class="largo">&nbsp;a la ronda</span></a>
 </header>
 
 <div class="globo" id="globo" role="status" hidden>
@@ -112,63 +118,44 @@
 </div>
 <div class="aviso" id="aviso" role="alert" hidden></div>
 
-<!-- la manilla gigante: muñeca, separador y cuentas -->
-<div class="barra panel-tr" id="panelManilla" hidden>
-  <div class="datos">
-    <span class="chip" id="chN">N = 80</span>
-    <span class="chip" id="chU">u = 8</span>
-    <span class="chip" id="chK">k = 10</span>
+<!-- la mesa de medir y la mano: largo, unidad y cierre -->
+<div class="barra piezas" id="panelManilla" hidden>
+  <div class="etapas" role="group" aria-label="Partes de la manilla"><button type="button" data-parte="mide" aria-pressed="true">1. Mide el largo</button><button type="button" data-parte="cierra" aria-pressed="false">2. Haz que cierre</button></div>
+  <div class="parte" data-p="mide">
+    <div class="pasitos"><div class="pasito" id="pMuneca"></div><div class="pasito" id="pPorCm"></div></div>
+    <canvas id="lupa" width="640" height="104" aria-hidden="true"></canvas>
+    <div class="reto cuenta"><div><label>Largo de la manilla <input type="text" id="largo" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="?" aria-label="Largo de la manilla, en chaquiras"> chaquiras</label></div></div>
   </div>
-  <div class="paso medida" id="filaPorCm"><button id="cmMenos" aria-label="Una chaquira menos por centímetro">−</button><span>Chaquiras en 1 cm<b id="cmOut">5</b></span><button id="cmMas" aria-label="Una chaquira más por centímetro">+</button></div>
-  <p class="pista-cm" id="pistaCm">Pon chaquiras tuyas en fila junto a la regla y cuenta cuántas caben en 1 cm. El 5 es solo una suposición.</p>
-  <div class="pasos2" id="filaAjuste">
-    <div class="paso"><button id="wrMenos" aria-label="Muñeca un centímetro más delgada">−</button><span>Muñeca<b id="wrOut">16 cm</b></span><button id="wrMas" aria-label="Muñeca un centímetro más gruesa">+</button></div>
-    <div class="paso"><button id="spMenos" aria-label="Una columna menos de separador">−</button><span>Separador<b id="spOut">0</b></span><button id="spMas" aria-label="Una columna más de separador">+</button></div>
+  <div class="parte" data-p="cierra" hidden>
+    <div class="relojes"><span class="chip reloj" id="chN"></span><span class="chip" id="chU"></span></div>
+    <div class="pasitos"><div class="pasito" data-paso="ancho"></div><div class="pasito" data-paso="sep"></div></div>
+    <div class="reto cuenta" id="retoK"><div><label>Figuras completas que caben <input type="text" id="kMesa" maxlength="3" inputmode="numeric" autocomplete="off" placeholder="?" aria-label="Figuras completas que caben en la manilla"></label></div></div>
   </div>
-  <p class="lectura" id="calc" aria-live="polite"></p>
-  <table class="cuentas ocultar-celular" id="tablaCuentas" aria-label="Chaquiras por color"></table>
-  <p class="lectura ocultar-celular" id="notaCuentas"></p>
-  <input class="nombre ocultar-celular" id="mNombre" type="text" maxlength="30" placeholder="Nombre de la manilla, ej: Rombos del Sinú" aria-label="Nombre de la manilla">
-  <div class="fila">
-    <button class="btn principal" data-ir="telar">Pintar el módulo en el telar</button>
-    <button class="btn" data-ir="vitrina">Ver los encargos</button>
-    <button class="btn ocultar-celular" id="mGuardar">Descargar la plantilla</button>
-    <button class="btn" data-recorrer>Seguir caminando</button>
-  </div>
+  <p class="lectura" id="msgManilla" aria-live="polite"></p>
+  <div class="campos" id="ponerNombre" hidden><label style="grid-column:1/-1">Nombre de tu manilla<input id="mNombre" type="text" maxlength="30" autocomplete="off" placeholder="Rombos del Sinú"></label></div>
+  <div class="fila par"><button type="button" class="btn" id="mGuardar" hidden>Descargar la plantilla</button><button type="button" class="btn principal" id="btnLargo">Revisar el largo</button><button type="button" class="btn principal" id="btnSeguir" hidden>Tejer mi figura</button><button type="button" class="btn principal" id="btnProbar">Probar en la muñeca</button></div>
 </div>
 
-<!-- el telar: el módulo se pinta aquí y se ve grande en el panel de madera -->
-<div class="barra panel-tr" id="panelTelar" hidden>
-  <canvas class="editor" id="modCv" width="600" height="240" aria-label="Rejilla del módulo: toca una casilla para pintarla con el color elegido"></canvas>
-  <div class="muestras" id="muestras" role="group" aria-label="Color de la chaquira"></div>
-  <div class="interruptores">
-    <button id="tLR" aria-pressed="false">Espejo ↔</button>
-    <button id="tUD" aria-pressed="false">Espejo ↕</button>
-    <button id="tModo" aria-pressed="false">Traslación</button>
-  </div>
-  <div class="pasos2">
-    <div class="paso"><button id="mwMenos" aria-label="Módulo una columna más angosto">−</button><span>Ancho a<b id="mwOut">8</b></span><button id="mwMas" aria-label="Módulo una columna más ancho">+</button></div>
-    <div class="paso" style="justify-content:center"><button id="mBorrar" aria-label="Borrar el módulo" style="width:auto;padding:0 10px;font-size:13px">Borrar</button><button id="mAzar" aria-label="Módulo al azar, simétrico" style="width:auto;padding:0 10px;font-size:13px">Al azar</button></div>
-  </div>
-  <p class="lectura" id="telarMsg" aria-live="polite"></p>
-  <div class="fila">
-    <button class="btn principal" data-ir="manilla">Ver la manilla</button>
-    <button class="btn" data-recorrer>Seguir caminando</button>
-  </div>
+<!-- el telar: la figura se pinta tocando las chaquiras -->
+<div class="barra piezas" id="panelTelar" hidden>
+  <div class="grupo"><span>Escoge un color y toca las chaquiras del telar</span><div class="muestras" id="muestras" role="group" aria-label="Color de la chaquira"></div></div>
+  <div class="grupo"><span>Pintar con espejo</span><div class="seg"><button type="button" id="tLR" aria-pressed="false">Izquierda y derecha</button><button type="button" id="tUD" aria-pressed="false">Arriba y abajo</button></div></div>
+  <div class="grupo"><span>La figura siguiente</span><div class="seg" data-modos role="group" aria-label="Cómo se repite la figura"></div></div>
+  <div class="pasitos"><div class="pasito" data-paso="ancho"></div><div class="dosbotones"><button type="button" class="btn" id="mBorrar">Borrar</button><button type="button" class="btn" id="mAzar">Al azar</button></div></div>
+  <p class="lectura" id="msgTelar" aria-live="polite"></p>
+  <div class="fila"><button type="button" class="btn principal" id="btnLlevar">Llevarla a la mesa</button></div>
 </div>
 
-<!-- la vitrina de muñecas: los encargos -->
-<div class="barra panel-tr" id="panelVitrina" hidden>
-  <div class="encargos" id="encargos"></div>
-  <p class="pedido" id="pedido">Elige un encargo para empezar.</p>
-  <div class="datos"><span class="chip" id="chTu">Tu manilla</span></div>
-  <p class="lectura" id="veredicto" aria-live="polite"></p>
-  <div class="fila">
-    <button class="btn principal" id="entregar" disabled>Entregar la manilla</button>
-    <button class="btn" data-ir="manilla">Ajustar la manilla</button>
-    <button class="btn" data-ir="telar">Ir al telar</button>
-    <button class="btn" data-recorrer>Seguir caminando</button>
-  </div>
+<!-- la tienda: los encargos -->
+<div class="barra piezas" id="panelEncargos" hidden>
+  <div class="seg clientes" id="clientes" role="group" aria-label="Encargo"></div>
+  <p class="situacion" id="pedido"></p>
+  <canvas id="unidad" width="640" height="120" aria-label="Dos figuras seguidas de la manilla que llevas" hidden></canvas>
+  <div class="pasitos" data-e><div class="pasito" data-paso="ancho"></div><div class="pasito" data-paso="sep"></div></div>
+  <div class="seg" data-modos data-e role="group" aria-label="Cómo se repite la figura"></div>
+  <div class="reto cuenta" data-e><div><label><span id="textoK">Figuras</span> <input type="text" id="kTienda" maxlength="3" inputmode="numeric" autocomplete="off" placeholder="?" aria-label="Figuras completas que caben"></label><label id="campoColor" hidden>Color <input type="text" id="pctTienda" maxlength="5" inputmode="decimal" autocomplete="off" placeholder="?" aria-label="Porcentaje de chaquiras de color"> %</label></div></div>
+  <p class="lectura" id="msgTienda" aria-live="polite"></p>
+  <div class="fila par" data-e><button type="button" class="btn" id="btnPintar">Pintar la figura</button><button type="button" class="btn principal" id="btnEntregar">Tejer y entregar</button></div>
 </div>
 
 <!-- mundo libre: el estudiante orienta a Yine -->
@@ -176,7 +163,14 @@
   <div class="fila">
     <button class="btn" id="btnVista" aria-pressed="true">Ver con sus ojos</button>
     <button class="btn" id="btnSalto" hidden>Saltar</button>
-    <button class="btn principal" id="btnAccion">Ir a la manilla</button>
+    <button class="btn principal" id="btnAccion">Ir a la mesa</button>
+  </div>
+  <div class="fila" id="lugaresDibujo" hidden>
+    <button class="btn principal" id="dibujoMesa">La mesa</button>
+    <button class="btn" id="dibujoTelar">El telar</button>
+    <button class="btn" id="dibujoTienda">La tienda</button>
+    <a class="btn" href="04-telar-de-la-trenza-exacta-juego.html">Ir al juego</a>
+    <a class="btn" href="04-telar-de-la-trenza-exacta-guia.html">Abrir la guía</a>
   </div>
 </div>
 
@@ -184,15 +178,32 @@
 
 <script type="module">
 import { THREE, hayWebGL, almacen, crearMundo, construirRonda, pisoDeParada, ALTO_PISO_PARADA, crearPortal, personajes, crearRecorrido } from "./3d/livima3d.js";
+import { mergeGeometries as unir } from "./3d/three.addons.min.js";
 import { texturaLetrero, conLuz, totemDeParada } from "./3d/piezas.js";
 import { crearRincon, crearCruce, rumboHacia } from "./3d/rincon.js";
-import { latir, crearMision, porEtapas, pedirPrediccion } from "./3d/mision.js";
+import { latir, crearMision } from "./3d/mision.js";
+import { crearImagen } from "./3d/atmosfera.js";
+import { crearCalidad } from "./3d/calidad.js";
+import { segunColor, materia, relieveDe } from "./3d/materiales.js";
+import { azarFijo, variar, repetir, sembrarPalmas, ponerPiedras, colgarBanderines } from "./3d/repetidos.js";
+import { botonConDosDedos, avisar, cabeza, crearPaneles, despejarVista, crearAjustes, ofrecerDibujada, recuerdaDibujada, abrirVersion } from "./3d/paneles.js";
+import { crearFisica } from "./3d/fisica.js";
+import { CON_DEDOS } from "./3d/dedos.js";
+import { contexto } from "./3d/sonido.js";
 
 const $ = id => document.getElementById(id);
-const NAVY = "#1B3A6B", TEAL = "#1F8A8A", TEAL_CLARO = "#5FD0CC", TEAL_HONDO = "#16696A", NARANJA = "#D9701A", MORADO = "#6B3FA0", VERDE = "#4A9B2E", ROJO = "#C0392B";
-const fmt = (v, d) => (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toString().replace(".", ",");
-const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const TAU = Math.PI * 2, NAVY = "#1B3A6B", TEAL = "#1F8A8A", TEAL_CLARO = "#5FD0CC", TEAL_HONDO = "#16696A", NARANJA = "#D9701A";
+const TERRACOTA = "#C9683F", MOSTAZA = "#DDAA4B", ARENA = "#E6D2A8", CREMA = "#F4EAD3", ORO = "#E9C15A";
+const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
+const nuevoLienzo = (a, b = a) => { const c = document.createElement("canvas"); c.width = a; c.height = b; return c; };
+const fmt = (v, d = 2) => (Math.round(v * 10 ** d) / 10 ** d).toFixed(d).replace(".", ",");
+const corto = v => String(+v.toFixed(2)).replace(".", ",");
+const leerNumero = s => { const n = parseFloat(String(s).replace(",", ".").replace(/[^0-9.\-]/g, "")); return isFinite(n) ? n : null; };
+const rnd = (a, b) => a + Math.random() * (b - a);
+const botonesDe = (id, lista, elegido, alElegir) => $(id).replaceChildren(...lista.map(([v, html, etiqueta]) => { const b = document.createElement("button"); b.type = "button"; b.innerHTML = html; if (etiqueta) b.setAttribute("aria-label", etiqueta); b.setAttribute("aria-pressed", String(v === elegido)); b.onclick = () => alElegir(v); return b; }));
+function mensaje(id, texto, ok) { const el = $(id); el.innerHTML = texto; el.className = "lectura" + (texto && ok !== undefined ? (ok ? " ok" : " no") : ""); if (paneles) paneles.medir(); if (texto && ok !== undefined && vista !== "llegada") el.scrollIntoView({ block: "nearest" }); }
 
+const MORADO = "#6B3FA0", VERDE = "#4A9B2E", ROJO = "#C0392B", CIERRA = "#2F9A48";
 /* ---------- la manilla: las mismas cuentas del simulador clásico ---------- */
 const CHAQUIRAS_POR_CM = 5;          // una chaquira mide 2 mm
 const FILAS = 7;                      // alto de la manilla, en chaquiras
@@ -201,18 +212,18 @@ const MODULO_MIN = 3, MODULO_MAX = 12;
 const SEP_MAX = 4;
 // 0 es la chaquira de fondo (blanca); las demás son de color
 const BEADS = [
-  { hex: "#F4F1EA", name: "blanca (fondo)" },
+  { hex: "#F1E5CA", name: "blanca (fondo)" },
   { hex: "#23232B", name: "negra" },
-  { hex: "#D0342C", name: "roja" },
-  { hex: "#F2B705", name: "amarilla" },
-  { hex: "#1F5FBF", name: "azul" },
-  { hex: "#1E9E5A", name: "verde" },
-  { hex: "#E8741E", name: "naranja" }
+  { hex: "#D8392B", name: "roja" },
+  { hex: "#F6B62C", name: "amarilla" },
+  { hex: "#2B62B4", name: "azul" },
+  { hex: "#3F9A55", name: "verde" },
+  { hex: "#EE8A2A", name: "naranja" }
 ];
 const POR_CM_MIN = 3, POR_CM_MAX = 8;
 let porCm = 5;   // cuántas chaquiras caben en 1 cm: 5 es un punto de partida, cada estudiante mide las suyas
 // la primera manilla no cierra a propósito: sobran columnas y hay que arreglarla
-let muneca = 16, ancho = 8, sep = 1, modo = "T", colorSel = 2, espejoLR = false, espejoUD = false, nombreManilla = "";
+let muneca = 16, ancho = 8, sep = 1, modo = "T", colorSel = 2, espejoLR = true, espejoUD = false, nombreManilla = "";
 let modulo = rombo(ancho);
 
 // módulo de arranque: un rombo centrado, simétrico en las dos direcciones
@@ -252,74 +263,6 @@ function conteo() {
   return { tot, uno, total, color, pctColor: 100 * color / total };
 }
 
-/* ---------- los encargos de la vitrina ---------- */
-const ENCARGOS = [
-  { id: "sofia", quien: "Sofía", m: 17, pide: "Muñeca de 17 cm. Quiere su figura repetida por traslación, sin separador.",
-    revisa(st) { const f = [];
-      if (modo !== "T") f.push("Sofía pidió traslación, no ida y vuelta.");
-      if (sep !== 0) f.push("Sofía no quiere separador: pon s = 0.");
-      return f; } },
-  { id: "arcadio", quien: "Don Arcadio", m: 18, pide: "Muñeca de 18 cm. Quiere un módulo de 7 columnas y, entre figura y figura, un separador de fondo.",
-    revisa(st) { const f = [];
-      if (ancho !== 7) f.push("Don Arcadio pidió un módulo de 7 columnas (a = 7).");
-      if (sep < 1) f.push("Falta el separador: s tiene que ser por lo menos 1.");
-      else if (ancho === 7 && st.sobra) f.push("90 ÷ (7 + " + sep + ") no es exacto. Busca un s que haga de 7 + s un divisor de 90.");
-      return f; } },
-  { id: "andres", quien: "Andrés", m: 15, pide: "Muñeca de 15 cm. Quiere que la figura vaya de ida y vuelta.",
-    revisa(st) { const f = [];
-      if (modo !== "IV") f.push("Andrés pidió ida y vuelta.");
-      else if (st.sobra === 0 && !st.parOk) f.push("75 es impar, así que cualquier k que lo divida también es impar: con un módulo que no es simétrico, el broche junta dos figuras iguales. La salida es un módulo simétrico de izquierda a derecha.");
-      return f; } },
-  { id: "luz", quien: "La profe Luz", m: 20, pide: "Muñeca de 20 cm. Quiere que las chaquiras de color sean entre el 40 % y el 60 % de toda la manilla.",
-    revisa(st) { const f = [], p = conteo().pctColor;
-      if (p < 40 || p > 60) f.push("Las chaquiras de color son el " + fmt(p, 1) + " %. Tienen que quedar entre 40 % y 60 %: pinta más o menos casillas, o cambia el separador.");
-      return f; } }
-];
-let entregadas = {}, encSel = null;   // { id: diseño que quedó puesto en el brazo }
-
-/* ---------- guardar y recuperar ---------- */
-const guardado = almacen("livima_trenza3d");
-let yaAvisado = false, guardarTimer = 0;
-function guardar() {
-  clearTimeout(guardarTimer);
-  guardarTimer = setTimeout(() => {
-    const ok = guardado.guardar({ muneca, ancho, sep, modo, modulo, nombreManilla, entregadas, porCm });
-    if (!ok && !yaAvisado) { yaAvisado = true; avisar("Este navegador no deja guardar: lo que hagas sigue aquí, pero se perderá si cierras la página."); }
-  }, 250);
-}
-const moduloValido = (m, w) => Array.isArray(m) && m.length === FILAS && m.every(f => Array.isArray(f) && f.length === w && f.every(v => Number.isInteger(v) && v >= 0 && v < BEADS.length));
-function disenoValido(d) {
-  return d && Number.isInteger(d.muneca) && d.muneca >= MUNECA_MIN && d.muneca <= MUNECA_MAX && Number.isInteger(d.ancho) && d.ancho >= MODULO_MIN && d.ancho <= MODULO_MAX
-    && Number.isInteger(d.sep) && d.sep >= 0 && d.sep <= SEP_MAX && (d.modo === "T" || d.modo === "IV") && moduloValido(d.modulo, d.ancho);
-}
-function recuperar() {
-  const p = guardado.leer();
-  if (!p) return false;
-  if (disenoValido(p)) ({ muneca, ancho, sep, modo, modulo } = p);
-  if (Number.isInteger(p.porCm) && p.porCm >= POR_CM_MIN && p.porCm <= POR_CM_MAX) porCm = p.porCm;
-  if (typeof p.nombreManilla === "string") nombreManilla = p.nombreManilla.slice(0, 30);
-  if (p.entregadas && typeof p.entregadas === "object") for (const E of ENCARGOS) if (disenoValido(p.entregadas[E.id])) entregadas[E.id] = p.entregadas[E.id];
-  return true;
-}
-
-/* ---------- mensajes de Yine y avisos ---------- */
-let globoTimer = 0, avisoTimer = 0;
-const bajoLaBarra = () => `${document.querySelector(".hud").getBoundingClientRect().bottom + 8}px`;
-function decirYine(html, { segundos = 0 } = {}) {
-  $("globoTexto").innerHTML = html; $("globo").style.top = bajoLaBarra(); $("globo").hidden = false;
-  clearTimeout(globoTimer); if (segundos) globoTimer = setTimeout(() => { $("globo").hidden = true; }, segundos * 1000);
-}
-$("globoCerrar").onclick = () => { $("globo").hidden = true; };
-function avisar(texto) {
-  $("aviso").textContent = texto; $("aviso").style.top = bajoLaBarra(); $("aviso").hidden = false;
-  clearTimeout(avisoTimer); avisoTimer = setTimeout(() => { $("aviso").hidden = true; }, 4500);
-}
-const panelAlLado = () => matchMedia("(min-width: 760px)").matches;
-function mensaje(id, texto, ok, segundos = 9) {
-  const el = $(id); el.innerHTML = texto; el.className = "lectura" + (texto ? (ok ? " ok" : " no") : "");
-  if (texto && !panelAlLado()) decirYine(texto, { segundos });
-}
-
 /* ---------- dibujo de una chaquira en 2D ---------- */
 function chaquira(ctx, x, y, w, h, hex) {
   const r = Math.min(w, h) * 0.28;
@@ -330,162 +273,6 @@ function chaquira(ctx, x, y, w, h, hex) {
   ctx.strokeStyle = "rgba(0,0,0,0.22)"; ctx.lineWidth = Math.max(0.6, w * 0.05);
   ctx.beginPath(); ctx.roundRect(x + w * 0.06, y + h * 0.06, w * 0.88, h * 0.88, r); ctx.stroke();
 }
-
-/* ---------- el editor del módulo (panel del telar) ---------- */
-const mc = $("modCv"), mx = mc.getContext("2d");
-const celda = () => Math.min((mc.width - 16) / ancho, (mc.height - 16) / FILAS);
-const origen = () => { const s = celda(); return [(mc.width - s * ancho) / 2, (mc.height - s * FILAS) / 2]; };
-function dibujarEditor() {
-  mx.clearRect(0, 0, mc.width, mc.height);
-  const s = celda(), [ox, oy] = origen();
-  mx.fillStyle = "#E5D6B8"; mx.fillRect(ox - 4, oy - 4, s * ancho + 8, s * FILAS + 8);
-  for (let r = 0; r < FILAS; r++) for (let c = 0; c < ancho; c++) chaquira(mx, ox + c * s, oy + r * s, s, s, BEADS[modulo[r][c]].hex);
-  mx.save(); mx.setLineDash([8, 6]); mx.strokeStyle = MORADO; mx.lineWidth = 2.5;
-  if (espejoLR) { mx.beginPath(); mx.moveTo(ox + s * ancho / 2, oy - 4); mx.lineTo(ox + s * ancho / 2, oy + s * FILAS + 4); mx.stroke(); }
-  if (espejoUD) { mx.beginPath(); mx.moveTo(ox - 4, oy + s * FILAS / 2); mx.lineTo(ox + s * ancho + 4, oy + s * FILAS / 2); mx.stroke(); }
-  mx.restore();
-}
-let pintando = false, pinceladas = 0;
-function pintarEn(e) {
-  const rect = mc.getBoundingClientRect(), sx = mc.width / rect.width, sy = mc.height / rect.height;
-  const s = celda(), [ox, oy] = origen();
-  const c = Math.floor(((e.clientX - rect.left) * sx - ox) / s), r = Math.floor(((e.clientY - rect.top) * sy - oy) / s);
-  if (c < 0 || c >= ancho || r < 0 || r >= FILAS) return;
-  const pos = [[r, c]];
-  if (espejoLR) pos.push([r, ancho - 1 - c]);
-  if (espejoUD) pos.push([FILAS - 1 - r, c]);
-  if (espejoLR && espejoUD) pos.push([FILAS - 1 - r, ancho - 1 - c]);
-  let cambio = false;
-  pos.forEach(([rr, cc]) => { if (modulo[rr][cc] !== colorSel) { modulo[rr][cc] = colorSel; cambio = true; } });
-  if (cambio) { pinceladas++; redibujar(); }
-}
-mc.addEventListener("pointerdown", e => { e.preventDefault(); pintando = true; try { mc.setPointerCapture(e.pointerId); } catch (err) { /* sin captura el trazo sigue igual */ } pintarEn(e); });
-mc.addEventListener("pointermove", e => { if (pintando) pintarEn(e); });
-["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => mc.addEventListener(ev, () => { if (pintando && pinceladas) textoTelar(); pintando = false; pinceladas = 0; }));
-function pintarMuestras() {
-  $("muestras").replaceChildren(...BEADS.map((b, i) => {
-    const d = document.createElement("button"); d.type = "button"; d.style.background = b.hex; d.setAttribute("aria-label", "Chaquira " + b.name); d.setAttribute("aria-pressed", String(i === colorSel));
-    if (i === 0) d.textContent = "fondo";
-    d.onclick = () => { colorSel = i; pintarMuestras(); }; return d;
-  }));
-}
-function pintarInterruptores() {
-  $("tLR").setAttribute("aria-pressed", String(espejoLR)); $("tUD").setAttribute("aria-pressed", String(espejoUD));
-  $("tModo").setAttribute("aria-pressed", String(modo === "IV")); $("tModo").textContent = modo === "IV" ? "Ida y vuelta" : "Traslación";
-}
-function textoTelar() {
-  const st = cierre(), sim = simetricoLR(actual());
-  let t = `Módulo de ${ancho} × ${FILAS} chaquiras` + (sim ? ", simétrico de izquierda a derecha." : ".");
-  t += modo === "IV" ? " Va de ida y vuelta: una figura normal y la siguiente al espejo." : " Se repite por traslación: todas las figuras iguales.";
-  if (modo === "IV" && st.sobra === 0 && !st.parOk) t += ` <b>Ojo:</b> k = ${st.reps} es impar y el módulo no es simétrico, así que en el broche se juntan dos figuras iguales.`;
-  mensaje("telarMsg", t, st.exacto, 7);
-}
-$("tLR").onclick = () => { espejoLR = !espejoLR; pintarInterruptores(); dibujarEditor(); pintarTelar3D(); };
-$("tUD").onclick = () => { espejoUD = !espejoUD; pintarInterruptores(); dibujarEditor(); pintarTelar3D(); };
-$("tModo").onclick = () => { modo = modo === "T" ? "IV" : "T"; pintarInterruptores(); redibujar(); textoTelar(); };
-function cambiarAncho(nuevo) {
-  nuevo = Math.max(MODULO_MIN, Math.min(MODULO_MAX, nuevo)); if (nuevo === ancho) return;
-  // se conserva lo pintado a la izquierda; lo nuevo entra en blanco
-  modulo = modulo.map(fila => Array.from({ length: nuevo }, (_, c) => c < fila.length ? fila[c] : 0));
-  ancho = nuevo; redibujar(); textoTelar();
-}
-$("mwMenos").onclick = () => cambiarAncho(ancho - 1);
-$("mwMas").onclick = () => cambiarAncho(ancho + 1);
-$("mBorrar").onclick = () => { modulo = Array.from({ length: FILAS }, () => Array(ancho).fill(0)); redibujar(); };
-$("mAzar").onclick = () => {
-  // módulo al azar, simétrico izquierda-derecha para que luzca como figura
-  const cols = [1, 2, 3, 4, 5, 6].sort(() => Math.random() - 0.5).slice(0, 2);
-  modulo = Array.from({ length: FILAS }, () => Array(ancho).fill(0));
-  for (let r = 0; r < FILAS; r++) for (let c = 0; c < Math.ceil(ancho / 2); c++) {
-    if (Math.random() < 0.5) { const v = cols[(r + c) % cols.length]; modulo[r][c] = v; modulo[r][ancho - 1 - c] = v; }
-  }
-  redibujar(); textoTelar();
-};
-
-/* ---------- panel de la manilla: las cuentas ---------- */
-function explicar() {
-  const st = cierre(), N = st.N, u = st.u;
-  let html = `Largo: N = chaquiras por cm × muñeca = ${porCm} × ${muneca} = <b>${N} chaquiras</b>.<br>Unidad: u = a + s = ${ancho} + ${sep} = <b>${u} columnas</b>.<br>`;
-  if (st.sobra === 0) {
-    html += `Módulos: k = N ÷ u = ${N} ÷ ${u} = <b>${st.reps}</b>. Comprueba: ${st.reps} × (${ancho} + ${sep}) = ${N}.`;
-    html += st.parOk ? '<br><span class="bien">✓ Tu manilla cierra sin cortar ninguna figura.</span>'
-      : `<br><span class="bad">✗ Con ida y vuelta las figuras van de a dos (una normal y una al espejo). k = ${st.reps} es impar: en el broche se juntan dos figuras iguales. Busca un k par, o un módulo simétrico.</span>`;
-  } else {
-    html += `Módulos: ${N} ÷ ${u} = ${st.reps} y <b>sobran ${st.sobra}</b> columnas.<br><span class="bad">✗ En el broche la figura queda cortada: las columnas que sobran se ven en rojo.</span>`;
-  }
-  const seps = []; for (let s = 0; s <= SEP_MAX; s++) if (N % (ancho + s) === 0) seps.push(`s = ${s} (k = ${N / (ancho + s)})`);
-  html += `<br><span class="divs" id="divs">Con a = ${ancho}, cierran: ${seps.length ? seps.join(", ") : `ningún separador de 0 a ${SEP_MAX}. Cambia el ancho del módulo`}.</span>`;
-  $("calc").innerHTML = html; $("calc").className = "lectura " + (st.exacto ? "ok" : "no");
-}
-// en celular el globo de Yine dice lo esencial
-function veredictoCorto() {
-  const st = cierre();
-  if (st.sobra) return `${st.N} ÷ ${st.u} = ${st.reps} y <b>sobran ${st.sobra}</b>: en el broche la figura se corta (las columnas rojas).`;
-  if (!st.parOk) return `${st.N} = ${st.reps} × ${st.u}, pero k = ${st.reps} es impar: con ida y vuelta se juntan dos figuras iguales en el broche.`;
-  return `<b>¡Cierra!</b> ${st.N} = ${st.reps} × (${ancho} + ${sep}). El broche se puso verde.`;
-}
-function tablaChaquiras() {
-  const c = conteo(), st = cierre();
-  let t = "<tr><th>Color</th><th>Unidad</th><th>Manilla</th><th>%</th></tr>";
-  BEADS.forEach((b, i) => { if (c.tot[i]) t += `<tr><td><span class="punto" style="background:${b.hex}"></span>${b.name}</td><td>${c.uno[i]}</td><td>${c.tot[i]}</td><td>${fmt(100 * c.tot[i] / c.total, 1)}</td></tr>`; });
-  t += `<tr class="tot"><td>Total</td><td>${FILAS * (ancho + sep)}</td><td>${c.total}</td><td>100</td></tr>`;
-  $("tablaCuentas").innerHTML = t;
-  $("notaCuentas").innerHTML = st.sobra === 0
-    ? `Cada total es lo de una unidad por k = ${st.reps}. El color es el <b>${fmt(c.pctColor, 1)} %</b> de la manilla, y no cambia con la muñeca: depende solo de la unidad.`
-    : "Tu manilla no cierra: la última unidad queda cortada y los totales no son un múltiplo exacto de una unidad.";
-  $("notaCuentas").className = "lectura ocultar-celular";
-}
-function pintarPanelManilla() {
-  const st = cierre();
-  $("wrOut").textContent = muneca + " cm"; $("cmOut").textContent = porCm; $("cmMenos").disabled = porCm <= POR_CM_MIN; $("cmMas").disabled = porCm >= POR_CM_MAX; $("spOut").textContent = sep; $("mwOut").textContent = ancho;
-  $("chN").textContent = `N = ${porCm} × ${muneca} = ${st.N}`; $("chU").textContent = `u = ${ancho} + ${sep} = ${st.u}`;
-  $("chK").textContent = st.sobra ? `${st.reps} figuras, sobran ${st.sobra}` : (st.parOk ? `k = ${st.reps}: cierra` : `k = ${st.reps}: impar`);
-  $("chK").className = "chip " + (st.exacto ? "ok" : "no");
-  $("wrMenos").disabled = muneca <= MUNECA_MIN; $("wrMas").disabled = muneca >= MUNECA_MAX;
-  $("spMenos").disabled = sep <= 0; $("spMas").disabled = sep >= SEP_MAX;
-  $("mwMenos").disabled = ancho <= MODULO_MIN; $("mwMas").disabled = ancho >= MODULO_MAX;
-  explicar(); tablaChaquiras();
-}
-function cambiarManilla(fn) { fn(); redibujar(); if (!panelAlLado()) decirYine(veredictoCorto(), { segundos: 7 }); }
-$("cmMenos").onclick = () => { if (porCm > POR_CM_MIN) cambiarManilla(() => porCm--); };
-$("cmMas").onclick = () => { if (porCm < POR_CM_MAX) cambiarManilla(() => porCm++); };
-$("wrMenos").onclick = () => { if (muneca > MUNECA_MIN) cambiarManilla(() => muneca--); };
-$("wrMas").onclick = () => { if (muneca < MUNECA_MAX) cambiarManilla(() => muneca++); };
-$("spMenos").onclick = () => { if (sep > 0) cambiarManilla(() => sep--); };
-$("spMas").onclick = () => { if (sep < SEP_MAX) cambiarManilla(() => sep++); };
-$("mNombre").addEventListener("input", () => { nombreManilla = $("mNombre").value.trim(); guardar(); });
-
-/* ---------- panel de la vitrina ---------- */
-function pintarEncargos() {
-  $("encargos").replaceChildren(...ENCARGOS.map(E => {
-    const b = document.createElement("button"); b.type = "button";
-    b.className = entregadas[E.id] ? "hecho" : ""; b.textContent = `${E.quien}, ${E.m} cm`;
-    b.setAttribute("aria-pressed", String(encSel === E));
-    b.onclick = () => { encSel = E; muneca = E.m; porCm = 5;   // los encargos se piden con la chaquira de 5 por centímetro
-      $("veredicto").textContent = ""; $("veredicto").className = "lectura"; redibujar(); pintarEncargos(); };
-    return b;
-  }));
-  $("pedido").innerHTML = encSel ? `<b>${encSel.quien}:</b> ${encSel.pide}` : "Elige un encargo: la mano de cada cliente tiene el grosor de su muñeca.";
-  $("entregar").disabled = !encSel;
-  $("entregar").textContent = encSel ? `Entregar la manilla a ${encSel.quien}` : "Entregar la manilla";
-  const st = cierre();
-  $("chTu").textContent = `Tu manilla: ${muneca} cm, a = ${ancho}, s = ${sep}, ${modo === "IV" ? "ida y vuelta" : "traslación"}`;
-  $("chTu").className = "chip " + (st.exacto ? "ok" : "no");
-}
-$("entregar").onclick = () => {
-  if (!encSel) return;
-  const st = cierre(), fallas = [];
-  if (!tieneColor()) fallas.push("El módulo no tiene ninguna chaquira de color.");
-  if (muneca !== encSel.m) fallas.push(`La muñeca de ${encSel.quien} mide ${encSel.m} cm, no ${muneca}.`);
-  fallas.push(...encSel.revisa(st));
-  if (st.sobra && !fallas.some(t => t.indexOf("exacto") >= 0)) fallas.push(`La manilla no cierra: ${st.N} ÷ ${st.u} deja ${st.sobra} columnas sueltas.`);
-  else if (!st.parOk && encSel.id !== "andres") fallas.push(`Con ida y vuelta, k = ${st.reps} es impar: el broche junta dos figuras iguales.`);
-  if (fallas.length) { mensaje("veredicto", "✗ Todavía no. " + [...new Set(fallas)].join(" "), false, 12); return; }
-  entregadas[encSel.id] = { muneca, ancho, sep, modo, porCm, modulo: modulo.map(f => f.slice()) }; guardar();
-  mensaje("veredicto", `✓ ¡${encSel.quien} recibe su manilla! ${st.N} = ${st.reps} × (${ancho} + ${sep}). Mírala puesta en su brazo de la vitrina.`, true);
-  pintarEncargos(); armarVitrina();
-  if (ENCARGOS.every(E => entregadas[E.id])) decirYine("<b>Insignia Hacedor de Manillas.</b> Las cuatro manillas cierran exactas en sus muñecas. Ya saben usar N = k(a + s) para despejar lo que falta.", { segundos: 12 });
-};
 
 /* ---------- la manilla cerrada en 2D: vista ligera y plantilla ---------- */
 function dibujarAro(ctx, W, H) {
@@ -506,9 +293,9 @@ function dibujarAro(ctx, W, H) {
   });
   const bx = cx, by = cy + RY;
   ctx.save();
-  ctx.strokeStyle = st.exacto ? "#1E9E5A" : ROJO; ctx.lineWidth = 5; ctx.setLineDash(st.exacto ? [] : [8, 6]);
+  ctx.strokeStyle = st.exacto ? "#2F9A48" : ROJO; ctx.lineWidth = 5; ctx.setLineDash(st.exacto ? [] : [8, 6]);
   ctx.beginPath(); ctx.moveTo(bx, by - alto * 0.62); ctx.lineTo(bx, by + alto * 0.62); ctx.stroke();
-  ctx.setLineDash([]); ctx.fillStyle = st.exacto ? "#1E7A45" : ROJO;
+  ctx.setLineDash([]); ctx.fillStyle = st.exacto ? "#2F9A48" : ROJO;
   ctx.font = `700 ${Math.round(W / 24)}px 'Segoe UI', Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillText(st.exacto ? "Broche: la figura cierra" : (st.sobra ? `Broche: sobran ${st.sobra} columnas` : "Broche: dos figuras iguales"), bx, Math.min(H - 20, by + alto * 0.62 + W / 30));
   ctx.restore();
@@ -531,7 +318,7 @@ function dibujarTira() {
 }
 // plantilla para tejer: el módulo numerado, la manilla cerrada, las cuentas y la lista de compras
 $("mGuardar").onclick = () => {
-  if (!tieneColor()) { mensaje("calc", "Pinta al menos una chaquira de color en el telar antes de descargar la plantilla.", false); return; }
+  if (!tieneColor()) { mensaje("msgManilla", "Pinta al menos una chaquira de color en el telar antes de descargar la plantilla.", false); return; }
   const st = cierre(), c = conteo(), ox = 60, oy = 120, titulo = nombreManilla || "Mi manilla";
   const out = document.createElement("canvas"); out.width = 1000; out.height = 1180;
   const o = out.getContext("2d");
@@ -567,86 +354,192 @@ $("mGuardar").onclick = () => {
   const a = document.createElement("a"); a.download = "mi_manilla_LIVIMA_8.png"; a.href = out.toDataURL("image/png"); a.click();
 };
 
-function redibujar() {
-  pintarPanelManilla(); dibujarEditor(); pintarEncargos();
-  armarManilla(); pintarTelar3D();
-  if (usarLigera) dibujarLigera();
-  guardar();
-}
 
-/* ---------- el mundo 3D o la vista ligera ---------- */
-const usarLigera = new URLSearchParams(location.search).has("ligera") || !hayWebGL();
-let mundo = null, recorrido = null, portal = null, R_YINE = null, guias = null, troncos = [], rincon = null, cruce = null;
-const circulos = [], obstaculos = [];
-const Y = ALTO_PISO_PARADA, PISO = Y + 0.02;   // la baldosa de la plaza sobresale 2 cm
-const BRAZO = { x: 0, z: -0.4, alto: 1.3 };      // la mano gigante en el centro de la plaza; la manilla va a 1,3 m del piso
-const LADO_CHAQUIRA = 0.065;                    // cada chaquira de 2 mm se ve de 6,5 cm: la manilla de 16 cm mide 5,2 m de vuelta
-const TELAR = { x: -8.8, z: 2.4 };               // fuera de la plaza, a la izquierda
-const VITRINA = { x: -8.6, z: 9.0 };            // también fuera, más al norte: lejos del telar
-const LADO_VITRINA = 0.018;                     // las manos de la vitrina, más pequeñas
-const PORTAL = { x: 1.8, z: 5.7 };
-const JUEGO = { x: 8.6, z: 0.2 };
-const ATRIL = { x: 7.0, z: 3.7 };
-const DESTINO_JUEGO = "04-telar-de-la-trenza-exacta-juego.html", DESTINO_GUIA = "04-telar-de-la-trenza-exacta-guia.html";
-const MAX_CHAQUIRAS = MUNECA_MAX * POR_CM_MAX * FILAS;
-const CM_EN_ESCENA = 5 * LADO_CHAQUIRA;   // la muñeca no cambia de tamaño con la chaquira: cambian las cuentas que caben
-const radioManilla = m => m * CM_EN_ESCENA / (2 * Math.PI);
+/* ---------- los encargos de la tienda ---------- */
+const ENCARGOS = [
+  { id: "sofia", quien: "Sofía", m: 17, pide: "Muñeca de 17 cm. Quiere la misma figura repetida, sin separador. ¿Qué ancho sirve?",
+    revisa() { const f = []; if (modo !== "T") f.push("Sofía la pidió con la figura repetida igual, sin espejo."); if (sep !== 0) f.push("Sofía no quiere separador: s tiene que ser 0."); return f; } },
+  { id: "arcadio", quien: "Arcadio", m: 18, pide: "Muñeca de 18 cm. Quiere una figura de 7 columnas y un separador de fondo entre figura y figura.",
+    revisa() { const f = []; if (ancho !== 7) f.push("Arcadio pidió una figura de 7 columnas."); if (sep < 1) f.push("Falta el separador: s tiene que ser por lo menos 1."); return f; } },
+  { id: "andres", quien: "Andrés", m: 15, pide: "Muñeca de 15 cm. Quiere que la figura vaya de ida y vuelta: una normal y la siguiente al espejo.",
+    revisa() { return modo === "IV" ? [] : ["Andrés la pidió de ida y vuelta."]; } },
+  { id: "luz", quien: "Luz", m: 20, pide: "Muñeca de 20 cm. Quiere que las chaquiras de color sean entre el 40 % y el 60 %.",
+    revisa() { const p = conteo().pctColor; return p < 40 || p > 60 ? [`En cada unidad hay ${modulo.flat().filter(v => v).length} de color entre ${FILAS * (ancho + sep)}: eso ${p < 40 ? "no llega al 40 %" : "pasa del 60 %"}. Pinta ${p < 40 ? "más" : "menos"} chaquiras o cambia el separador.`] : []; } },
+  { id: "grupo", quien: "Danza", m: 12, todas: [12, 16, 20], pide: "El grupo de danza necesita tres manillas, para muñecas de 12, 16 y 20 cm, con la misma figura y el mismo separador. Las tres tienen que cerrar.", revisa() { return []; } }
+];
+const SOLOS = ENCARGOS.filter(E => !E.todas);
+let entregadas = {}, encargo = null, tejido = null;   // tejido: la manilla que se está tejiendo en la tienda
 
-const propio = mt => { mt.userData.propio = true; return mt; };
-const material = o => propio(new THREE.MeshStandardMaterial(o));
-const luz = (mapa, fuerza) => propio(conLuz(mapa, fuerza));
-const disponer = obj => obj.traverse(o => {
-  if (o.geometry && !o.geometry.userData.compartida) o.geometry.dispose();
-  if (o.material) [].concat(o.material).forEach(mt => { if (!mt.userData.propio) return; if (mt.map) mt.map.dispose(); mt.dispose(); });
+/* ---------- la mesa y la mano ---------- */
+let parteManilla = "mide", probada = false, midio = false, arreglada = false, pinto = false, cierreManilla = 0, metaManilla = 0;   // cierreManilla: 0 acostada en la regla, 1 cerrada en la muñeca
+const DURA_CIERRE = 3.2, suave = v => { const t = limitar(v, 0, 1); return t * t * (3 - 2 * t); };
+const sobran = n => n === 1 ? "sobra 1 columna, la roja" : `sobran ${n} columnas, las rojas`;
+const PASOS = {
+  muneca: { texto: "Muñeca", valor: () => `${muneca} cm`, min: () => muneca <= MUNECA_MIN, max: () => muneca >= MUNECA_MAX, mover: d => { muneca += d; }, nombre: "centímetro de muñeca" },
+  porCm: { texto: "En 1 cm", valor: () => porCm, min: () => porCm <= POR_CM_MIN, max: () => porCm >= POR_CM_MAX, mover: d => { porCm += d; }, nombre: "chaquira por centímetro" },
+  ancho: { texto: "Figura", valor: () => `a = ${ancho}`, min: () => ancho <= MODULO_MIN, max: () => ancho >= MODULO_MAX, mover: d => cambiarAncho(ancho + d), nombre: "columna en la figura" },
+  sep: { texto: "Separador", valor: () => `s = ${sep}`, min: () => sep <= 0, max: () => sep >= SEP_MAX, mover: d => { sep += d; }, nombre: "columna en el separador" }
+};
+$("pMuneca").dataset.paso = "muneca"; $("pPorCm").dataset.paso = "porCm";
+document.querySelectorAll("[data-paso]").forEach(caja => {
+  const P = PASOS[caja.dataset.paso]; caja.innerHTML = `<button type="button" aria-label="Quitar 1 ${P.nombre}">−</button><span>${P.texto}<b></b></span><button type="button" aria-label="Poner 1 ${P.nombre}">+</button>`;
+  [...caja.querySelectorAll("button")].forEach((b, i) => { b.onclick = () => { P.mover(i ? 1 : -1); tono(i ? 620 : 520, 0, 0.07, 0.04); cambioElDiseno(); }; });
 });
-function etiqueta(lineas, { color = TEAL, ancho = 1.2, alto = 0.38 } = {}) {
-  const tex = texturaLetrero(512, 160, (x, w, h) => {
-    x.fillStyle = "#FBFAF6"; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 26); x.fill();
-    x.strokeStyle = color; x.lineWidth = 8; x.stroke();
-    x.fillStyle = NAVY; x.textAlign = "center"; x.textBaseline = "middle";
-    lineas.forEach((t, i) => {
-      let tam = i ? 40 : 50; const fuente = () => `${i ? 600 : 700} ${tam}px ${i ? "'Segoe UI', Arial" : "Georgia, serif"}`; x.font = fuente();
-      while (x.measureText(t).width > w - 40 && tam > 22) { tam -= 2; x.font = fuente(); }
-      if (i) x.fillStyle = color;
-      x.fillText(t, w / 2, lineas.length === 1 ? h / 2 : h * (0.34 + i * 0.36));
-    });
-  });
-  const s = new THREE.Sprite(propio(new THREE.SpriteMaterial({ map: tex, transparent: true })));
-  s.scale.set(ancho, alto, 1); s.renderOrder = 5;
-  return s;
+function pintarPasos() { document.querySelectorAll("[data-paso]").forEach(caja => { const P = PASOS[caja.dataset.paso], [a, b] = caja.querySelectorAll("button"); caja.querySelector("b").textContent = P.valor(); a.disabled = P.min(); b.disabled = P.max(); }); }
+function pintarModos() { document.querySelectorAll("[data-modos]").forEach(c => { c.replaceChildren(...[["T", "Se repite igual"], ["IV", "Va al espejo"]].map(([v, t]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.setAttribute("aria-pressed", String(modo === v)); b.onclick = () => { modo = v; cambioElDiseno(); }; return b; })); }); }
+// cualquier cambio devuelve la manilla a la regla: hay que volver a probarla
+function cambioElDiseno() { probada = false; metaManilla = 0; if (tejido) tejido = null; mensaje("msgManilla", ""); mensaje("msgTienda", ""); $("kMesa").value = $("kTienda").value = ""; redibujar(); }
+function redibujar() { pintarPasos(); pintarModos(); pintarManilla(); pintarTelarPanel(); pintarTienda(); armarManilla(); armarTelar(); armarPuesta(); if (usarLigera) pintarLamina(); guardar(); }
+
+function pintarManilla() {
+  const st = cierre(), cierra = parteManilla === "cierra"; document.querySelectorAll("[data-parte]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.parte === parteManilla))); document.querySelectorAll("[data-p]").forEach(p => { p.hidden = p.dataset.p !== parteManilla; });
+  $("chN").textContent = `N = ${porCm} × ${muneca} = ${st.N}`; $("chU").textContent = `unidad = ${ancho} + ${sep} = ${st.u}`; $("btnLargo").hidden = cierra; $("btnProbar").hidden = !cierra || probada; $("retoK").hidden = cierra && probada;
+  $("btnSeguir").hidden = $("mGuardar").hidden = $("ponerNombre").hidden = !(cierra && probada && st.exacto); dibujarLupa();
 }
-// una tarima de madera bajo una pieza que va fuera de la plaza, para que quede derecha aunque el terreno no lo esté
-function tarima(cx, cz, ancho, fondo) {
-  const { M, malla, alturaLocal } = mundo, muestras = [];
-  for (const fx of [-0.5, 0, 0.5]) for (const fz of [-0.5, 0, 0.5]) muestras.push(alturaLocal(cx + fx * ancho, cz + fz * fondo));
-  const y = Math.max(...muestras) + 0.12, caida = y - Math.min(...muestras) + 0.25;
-  malla(new THREE.BoxGeometry(ancho, caida, fondo), M("#8A6A44"), cx, y - caida / 2, cz);
-  return y;
+function dibujarLupa() {   // un centímetro visto con lupa: las chaquiras se pueden contar
+  const c = $("lupa"), x = c.getContext("2d"), W = c.width, X0 = 90, L = W - 180, s = L / porCm; x.fillStyle = "#FBF3DF"; x.fillRect(0, 0, W, c.height); x.strokeStyle = "#8A5A33"; x.lineWidth = 3; x.beginPath(); x.moveTo(X0 - 50, 72); x.lineTo(X0 + L + 50, 72); x.stroke(); for (const q of [0, 1]) { x.beginPath(); x.moveTo(X0 + q * L, 62); x.lineTo(X0 + q * L, 82); x.stroke(); } for (let i = 1; i < 10; i++) { x.lineWidth = 1.5; x.beginPath(); x.moveTo(X0 + i * L / 10, 72); x.lineTo(X0 + i * L / 10, 79); x.stroke(); }
+  const h = Math.min(s, 52); for (let i = 0; i < porCm; i++) chaquira(x, X0 + i * s, 60 - h, s, h, BEADS[[4, 3, 2, 5][i % 4]].hex); x.fillStyle = NAVY; x.font = "700 20px system-ui"; x.textAlign = "center"; x.fillText("0", X0, 101); x.fillText("1 cm", X0 + L, 101);
 }
-// una chaquira redonda, compartida por todas las manillas
-let GEO_CHAQUIRA = null;
-const geoChaquira = () => { if (!GEO_CHAQUIRA) { GEO_CHAQUIRA = new THREE.SphereGeometry(0.5, 10, 8); GEO_CHAQUIRA.userData.compartida = true; } return GEO_CHAQUIRA; };
-const COLORES_3D = BEADS.map(b => new THREE.Color(b.hex));
-const ROJO_3D = new THREE.Color("#ff2a1a");
-// pone las chaquiras de un diseño alrededor de un círculo de radio R, con el broche al frente (+z)
-function enrollar(malla, d, R, lado, cy, { marcarSobra = false } = {}) {
-  const N = columnasDe(d), st = cierreDe(d), primeraSobra = st.reps * st.u, ob = new THREE.Object3D(), color = new THREE.Color();
-  let i = 0;
-  for (let j = 0; j < N; j++) {
-    const a = (j + 0.5) / N * Math.PI * 2;
-    for (let r = 0; r < FILAS; r++) {
-      ob.position.set(Math.sin(a) * R, cy + (FILAS / 2 - r - 0.5) * lado, Math.cos(a) * R);
-      ob.rotation.set(0, a, 0); ob.scale.set(lado * 1.02 * 5 / (d.porCm || porCm), lado * 0.98, lado * 0.8); ob.updateMatrix();
-      malla.setMatrixAt(i, ob.matrix);
-      color.copy(COLORES_3D[chaquiraDe(r, j, d)]);
-      if (marcarSobra && st.sobra && j >= primeraSobra) color.lerp(ROJO_3D, 0.75);
-      malla.setColorAt(i, color); i++;
-    }
-  }
-  malla.count = i; malla.instanceMatrix.needsUpdate = true; if (malla.instanceColor) malla.instanceColor.needsUpdate = true;
-  malla.computeBoundingSphere();
+document.querySelectorAll("[data-parte]").forEach(b => { b.onclick = () => { parteManilla = b.dataset.parte; if (parteManilla === "mide") { probada = false; metaManilla = 0; } mensaje("msgManilla", ""); pintarManilla(); armarManilla(); paneles.medir(); reencuadrar(700); }; });
+$("btnLargo").onclick = () => {
+  const v = leerNumero($("largo").value), N = porCm * muneca; if (v === null) { mensaje("msgManilla", "Escribe cuántas chaquiras de largo tiene la manilla.", false); return; }
+  if (v === N) { midio = true; acorde(); mensaje("msgManilla", `Sí: ${porCm} × ${muneca} = ${N} chaquiras. Con una muñeca de m cm, el largo es N = ${porCm}m.`, true); guardar(); destello = 1; return; }
+  tono(190, 0, 0.25, 0.06, "triangle"); mensaje("msgManilla", v === porCm + muneca ? `${porCm} + ${muneca} suma cosas distintas. En cada centímetro caben ${porCm} chaquiras y hay ${muneca} centímetros.` : `Con ${corto(v)} no llega de un borde al otro. En 1 cm caben ${porCm}, ¿cuántas en ${muneca} cm?`, false);
+};
+// lo que el estudiante calculó frente a lo que cabe. Devuelve true si se puede tejer
+function revisarK(campo, msg, N, u) {
+  const k = leerNumero($(campo).value), cabe = Math.floor(N / u); if (k === null) { mensaje(msg, "Antes de tejer, calcula cuántas figuras completas caben.", false); return false; } if (k === cabe) return true;
+  tono(190, 0, 0.25, 0.06, "triangle"); mensaje(msg, k > cabe ? `${corto(k)} figuras de ${u} columnas ocupan ${corto(k * u)}, y el largo es ${N}. No caben tantas.` : `Con ${corto(k)} figuras ocupas ${corto(k * u)} de ${N} columnas. Todavía cabe otra.`, false); return false;
+}
+$("btnProbar").onclick = () => { const st = cierre(); if (!revisarK("kMesa", "msgManilla", st.N, st.u)) return; probada = true; metaManilla = 1; mensaje("msgManilla", "Enrollando la manilla en la muñeca..."); pintarManilla(); armarManilla(); paneles.medir(); reencuadrar(DURA_CIERRE * 700); };
+function alCerrar() {
+  const st = cierre(); if (st.exacto) { acorde(); arreglada = true; destello = 1; mensaje("msgManilla", `¡Cierra! ${st.N} = ${st.reps} × (${ancho} + ${sep}). Ninguna figura quedó cortada.`, true); }
+  else { tono(170, 0, 0.35, 0.07, "triangle"); mensaje("msgManilla", st.sobra ? `Caben ${st.reps} figuras y ${sobran(st.sobra)}. Cambia a o s para que ${st.N} ÷ (a + s) sea exacto.` : `Caben ${st.reps} figuras, un número impar. Como van al espejo, en el broche quedan dos iguales. Busca un k par o una figura simétrica.`, false); }
+  pintarManilla(); guardar(); if (usarLigera) pintarLamina();
+}
+function avanzarManilla(dt) {
+  if (cierreManilla === metaManilla) return; const antes = cierreManilla; cierreManilla = metaManilla > antes ? Math.min(1, antes + dt / DURA_CIERRE) : Math.max(0, antes - dt / (DURA_CIERRE * 0.45)); posarManilla(); if (cierreManilla === 1) { armarBroche(); alCerrar(); } else if (antes === 1) { armarBroche(); reencuadrar(900); }
+}
+$("mNombre").addEventListener("input", () => { nombreManilla = $("mNombre").value.trim(); guardar(); });
+
+/* ---------- el telar ---------- */
+function pintarTelarPanel() {
+  $("muestras").replaceChildren(...BEADS.map((b, i) => { const d = document.createElement("button"); d.type = "button"; d.style.background = b.hex; d.setAttribute("aria-label", "Chaquira " + b.name); d.setAttribute("aria-pressed", String(i === colorSel)); d.onclick = () => { colorSel = i; pintarTelarPanel(); }; return d; }));
+  $("tLR").setAttribute("aria-pressed", String(espejoLR)); $("tUD").setAttribute("aria-pressed", String(espejoUD)); $("btnLlevar").textContent = encargo ? `Volver al encargo de ${encargo.quien}` : "Llevarla a la mesa";
+  const color = modulo.flat().filter(v => v).length, total = FILAS * (ancho + sep); mensaje("msgTelar", `${color} de ${total} chaquiras de cada unidad son de color. La figura ${simetricoLR(actual()) ? "es simétrica: al espejo se ve igual" : "no es simétrica: al espejo cambia"}.`);
+}
+$("tLR").onclick = () => { espejoLR = !espejoLR; pintarTelarPanel(); armarTelar(); }; $("tUD").onclick = () => { espejoUD = !espejoUD; pintarTelarPanel(); armarTelar(); };
+function cambiarAncho(nuevo) { nuevo = limitar(nuevo, MODULO_MIN, MODULO_MAX); modulo = modulo.map(f => Array.from({ length: nuevo }, (_, c) => c < f.length ? f[c] : 0)); ancho = nuevo; }   // se conserva lo pintado a la izquierda
+$("mBorrar").onclick = () => { modulo = Array.from({ length: FILAS }, () => Array(ancho).fill(0)); cambioElDiseno(); };
+$("mAzar").onclick = () => { const cols = [1, 2, 3, 4, 5, 6].sort(() => Math.random() - 0.5).slice(0, 2); modulo = Array.from({ length: FILAS }, () => Array(ancho).fill(0)); for (let r = 0; r < 4; r++) for (let c = 0; c < Math.ceil(ancho / 2); c++) if (Math.random() < 0.55) for (const f of [r, FILAS - 1 - r]) modulo[f][c] = modulo[f][ancho - 1 - c] = cols[(r + c) % 2]; pinto = true; cambioElDiseno(); };
+$("btnLlevar").onclick = () => { if (encargo) irAEncargos(); else irAManilla("cierra"); };
+let pintando = false, ultimaCelda = null;
+function pintarCelda(r, c) {
+  const pos = [[r, c]]; if (espejoLR) pos.push([r, ancho - 1 - c]); if (espejoUD) pos.push([FILAS - 1 - r, c]); if (espejoLR && espejoUD) pos.push([FILAS - 1 - r, ancho - 1 - c]);
+  let cambio = false; for (const [a, b] of pos) if (modulo[a][b] !== colorSel) { modulo[a][b] = colorSel; cambio = true; brincos.set(a * ancho + b, 1); } if (cambio) { pinto = true; tono(420 + r * 50, 0, 0.06, 0.03); probada = false; metaManilla = cierreManilla = 0; $("kMesa").value = ""; pintarTelarPanel(); armarTelar(); if (usarLigera) pintarLamina(); } return true;
+}
+const sePinta = () => vista === "telar";
+function pintarEn(e) { const p = celdaTocada(e); if (!p) { ultimaCelda = null; return false; } const a = pintando && ultimaCelda || p, n = Math.max(1, Math.abs(p[0] - a[0]), Math.abs(p[1] - a[1])); for (let i = 1; i <= n; i++) pintarCelda(Math.round(a[0] + (p[0] - a[0]) * i / n), Math.round(a[1] + (p[1] - a[1]) * i / n)); ultimaCelda = p; return true; }
+function soltarPincel() { if (!pintando) return; pintando = false; ultimaCelda = tejido = null; redibujar(); }
+function empezarAPintar(e) { if (!sePinta() || !celdaTocada(e)) return false; ultimaCelda = null; pintarEn(e); pintando = true; $("globo").hidden = true; return true; }
+function conectarPintura() {   // el ratón usa eventos de puntero; el dedo, los de toque: el iPhone corta los punteros a mitad de un trazo
+  const s = usarLigera ? $("ligera") : $("mundo"), conToque = e => CON_DEDOS && e.pointerType === "touch";
+  s.addEventListener("pointerdown", e => { if (!conToque(e) && empezarAPintar(e)) s.setPointerCapture(e.pointerId); }); s.addEventListener("pointermove", e => { if (pintando && !conToque(e)) pintarEn(e); else if (sePinta() && e.pointerType === "mouse") s.style.cursor = celdaTocada(e) ? "pointer" : ""; }); for (const n of ["pointerup", "pointercancel"]) s.addEventListener(n, e => { if (!conToque(e)) soltarPincel(); });
+  let dedo = null; const elDedo = e => [...e.changedTouches].find(q => q.identifier === dedo);
+  s.addEventListener("touchstart", e => { if (!sePinta()) return; const q = e.changedTouches[0]; if (e.cancelable && celdaTocada(q)) e.preventDefault(); if (dedo === null && empezarAPintar(q)) dedo = q.identifier; }, { passive: false });
+  s.addEventListener("touchmove", e => { const q = elDedo(e); if (!q) return; if (e.cancelable) e.preventDefault(); pintarEn(q); }, { passive: false });
+  for (const n of ["touchend", "touchcancel"]) addEventListener(n, e => { if (dedo !== null && (elDedo(e) || !e.touches.length)) { dedo = null; soltarPincel(); } }, { passive: true });
 }
 
+/* ---------- la tienda ---------- */
+function pintarTienda() {
+  $("clientes").replaceChildren(...ENCARGOS.map(E => { const b = document.createElement("button"); b.type = "button"; b.textContent = E.quien; b.className = entregadas[E.id] ? "hecho" : ""; b.setAttribute("aria-pressed", String(encargo === E)); b.onclick = () => elegirEncargo(E); return b; }));
+  document.querySelectorAll("[data-e]").forEach(e => { e.hidden = !encargo; }); $("unidad").hidden = !encargo; $("campoColor").hidden = !encargo || encargo.id !== "luz"; $("textoK").textContent = encargo && encargo.todas ? "Figuras en la de 12 cm" : encargo && encargo.id === "luz" ? "Figuras" : "Figuras que caben";
+  $("pedido").textContent = encargo ? encargo.pide + (encargo.id === "luz" ? ` Largo: ${5 * encargo.m} chaquiras.` : encargo.todas ? "" : ` Son ${5 * encargo.m} chaquiras de largo.`) : "Toca a un cliente en la tienda o escoge su nombre. Cada muñeca pide una cuenta distinta."; if (!encargo) return;
+  const c = $("unidad"), x = c.getContext("2d"), d = actual(), cols = (ancho + sep) * 2, s = Math.min((c.width - 30) / cols, 15), X = (c.width - cols * s) / 2; x.fillStyle = "#FBF3DF"; x.fillRect(0, 0, c.width, c.height); for (let j = 0; j < cols; j++) for (let r = 0; r < FILAS; r++) chaquira(x, X + j * s, 7 + r * s, s, s, BEADS[chaquiraDe(r, j, d)].hex); x.strokeStyle = NAVY; x.lineWidth = 2; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(c.width / 2, 2); x.lineTo(c.width / 2, c.height - 2); x.stroke(); x.setLineDash([]);
+}
+function elegirEncargo(E) { encargo = E; tejido = null; muneca = E.m; porCm = 5; cambioElDiseno(); tono(523, 0, 0.1, 0.05); paneles.medir(); reencuadrar(800); }   // los encargos se piden con chaquiras de 5 por centímetro
+const disenoDe = m => ({ muneca: m, ancho, sep, modo, porCm: 5, modulo: modulo.map(f => f.slice()) });
+$("btnPintar").onclick = () => irATelar();
+$("btnEntregar").onclick = () => {
+  const E = encargo; if (!E || tejido && tejido.f < 1) return; const st = cierre(); if (!tieneColor()) { mensaje("msgTienda", "La figura no tiene chaquiras de color. Píntala primero.", false); return; }
+  const fallas = E.revisa(); if (fallas.length) { tono(190, 0, 0.25, 0.06, "triangle"); mensaje("msgTienda", fallas.join(" "), false); return; } if (!revisarK("kTienda", "msgTienda", st.N, st.u)) return;
+  if (E.id === "luz") { const p = leerNumero($("pctTienda").value), real = conteo().pctColor, c = modulo.flat().filter(v => v).length; if (p === null || Math.abs(p - real) > 1) { mensaje("msgTienda", `En cada unidad hay ${c} chaquiras de color y ${FILAS * st.u} en total. Divide y multiplica por 100 para hallar el porcentaje.`, false); return; } }
+  tejido = { E, f: 0, lista: (E.todas || [E.m]).map(disenoDe) }; mensaje("msgTienda", "Tejiendo la manilla en la muñeca..."); armarPuesta();
+};
+const DURA_TEJIDO = 2.2;
+function avanzarTejido(dt) { if (!tejido || tejido.f >= 1) return; tejido.f = Math.min(1, tejido.f + dt / DURA_TEJIDO); crecerPuesta(); if (usarLigera) pintarLamina(); if (tejido.f >= 1) alTejer(); }
+function alTejer() {
+  const { E, lista } = tejido, mal = lista.find(d => !cierreDe(d).exacto);
+  if (mal) {
+    const st = cierreDe(mal); tono(170, 0, 0.35, 0.07, "triangle"); let t = st.sobra ? `En la muñeca de ${mal.muneca} cm caben ${st.reps} figuras y ${sobran(st.sobra)}. ` : `Caben ${st.reps} figuras, un número impar, y en el broche quedan dos iguales. `;
+    t += E.todas ? "La unidad a + s tiene que dividir a 60, a 80 y a 100 a la vez." : E.id === "andres" && !st.sobra ? "75 es impar y todos sus divisores también, así que k nunca será par. Píntala simétrica de izquierda a derecha." : E.id === "arcadio" ? `Busca un s que haga de 7 + s un divisor de ${st.N}.` : `Busca una unidad que divida a ${st.N}.`; mensaje("msgTienda", t, false); return;
+  }
+  const primera = !entregadas[E.id]; entregadas[E.id] = lista[0]; const st = cierreDe(lista[0]); acorde(); mensaje("msgTienda", E.todas ? `Las tres cierran: ${lista.map(d => `${columnasDe(d)} = ${cierreDe(d).reps} × ${st.u}`).join(", ")}. Tu unidad divide al 20, que es el máximo común divisor.` : `${E.quien} recibe su manilla: ${st.N} = ${st.reps} × (${ancho} + ${sep}).${E.id === "luz" ? " El porcentaje de color sería el mismo en otra muñeca: depende solo de la unidad." : ""}`, true); pintarTienda(); armarPlacas(); guardar();
+  if (primera && ENCARGOS.every(q => entregadas[q.id])) avisar("Insignia Hacedor de Manillas: los cinco encargos cierran exactos.", 8);
+}
+
+/* ---------- guardar y recuperar lo hecho ---------- */
+const guardado = almacen("livima_trenza3d_b"); let yaAvisado = false;
+function guardar() {
+  const ok = guardado.guardar({ muneca, ancho, sep, modo, modulo, porCm, nombreManilla, entregadas, midio, arreglada, pinto }); if (!ok && !yaAvisado) { yaAvisado = true; avisar("Este navegador no deja guardar: lo que hagas sigue aquí, pero se perderá si cierras la página."); }
+}
+$("btnSeguir").onclick = () => irATelar();
+const moduloValido = (m, w) => Array.isArray(m) && m.length === FILAS && m.every(f => Array.isArray(f) && f.length === w && f.every(v => Number.isInteger(v) && v >= 0 && v < BEADS.length));
+const entero = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, disenoValido = d => d && entero(d.muneca, MUNECA_MIN, MUNECA_MAX) && entero(d.ancho, MODULO_MIN, MODULO_MAX) && entero(d.sep, 0, SEP_MAX) && (d.modo === "T" || d.modo === "IV") && moduloValido(d.modulo, d.ancho);
+function recuperar() {
+  const p = guardado.leer(); if (!p) return false; if (disenoValido(p)) ({ muneca, ancho, sep, modo, modulo } = p); if (entero(p.porCm, POR_CM_MIN, POR_CM_MAX)) porCm = p.porCm; if (typeof p.nombreManilla === "string") nombreManilla = p.nombreManilla.slice(0, 30); midio = !!p.midio; arreglada = !!p.arreglada; pinto = !!p.pinto;
+  if (p.entregadas && typeof p.entregadas === "object") for (const E of ENCARGOS) if (disenoValido(p.entregadas[E.id])) entregadas[E.id] = p.entregadas[E.id]; return midio || arreglada || pinto || !!Object.keys(entregadas).length;
+}
+
+/* ---------- mensajes de Yine ---------- */
+let globoTimer = 0;
+function decirYine(html, { segundos = 0 } = {}) {
+  $("globoTexto").innerHTML = html; $("globo").hidden = false; clearTimeout(globoTimer);
+  if (segundos) globoTimer = setTimeout(() => { $("globo").hidden = true; }, segundos * 1000);
+}
+$("globoCerrar").onclick = () => { $("globo").hidden = true; };
+
+function tono(freq, t0, dur, vol, tipo = "sine") {
+  try {
+    const audio = contexto(), o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + t0;
+    o.type = tipo; o.frequency.value = freq; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur + 0.05);
+  } catch (error) { console.warn("LIVIMA: este navegador no dejó sonar el aviso", error); }
+}
+const acorde = () => [523, 659, 784].forEach((f, i) => tono(f, i * 0.11, 0.3, 0.06));
+
+function mezclar(a, b, t) {
+  const h = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), A = h(a), B = h(b);
+  return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join("");
+}
+
+/* ---------- el mundo 3D o la versión dibujada ---------- */
+const pidenLigera = new URLSearchParams(location.search).has("ligera"), usarLigera = pidenLigera || !hayWebGL() || recuerdaDibujada();
+let mundo = null, recorrido = null, portal = null, R_YINE = null, guias = null, troncos = [], rincon = null, cruce = null, fisica = null, paneles = null, despeje = null;
+const Y = ALTO_PISO_PARADA, PISO = Y + 0.05;
+const LADO_CHAQUIRA = 0.065, CM_EN_ESCENA = 5 * LADO_CHAQUIRA;   // 1 cm de la regla se ve de 32,5 cm: la muñeca de 16 cm mide 5,2 m de vuelta
+const MESA = { x: 0, z: 1.1, alto: 0.34, largo: MUNECA_MAX * CM_EN_ESCENA + 0.5, fondo: 1.25 }, MANO = { x: 0, z: -2.5, alto: 1.35 };
+const TELAR = { x: -8.3, z: 2.6, giro: 1.32, lado: 0.215 }, TIENDA = { x: 6.5, z: -6.1, giro: -0.82, ancho: 6.9, fondo: 0.95, alto: 0.9 }, LADO_TIENDA = 0.018, PASO_TIENDA = 1.34;
+const PORTAL = { x: 1.8, z: 5.9 }, JUEGO = { x: 8.6, z: 0.9 }, ATRIL = { x: 7.0, z: 4.2 };
+const DESTINO_JUEGO = "04-telar-de-la-trenza-exacta-juego.html", DESTINO_GUIA = "04-telar-de-la-trenza-exacta-guia.html";
+const APOTEMA = 6 * Math.cos(Math.PI / 6), enElPiso = (x, z) => [0, 1, 2, 3, 4, 5].every(k => x * Math.sin(k * Math.PI / 3) + z * Math.cos(k * Math.PI / 3) <= APOTEMA);
+
+const propio = mt => { mt.userData.propio = true; return mt; }, material = o => propio(new THREE.MeshStandardMaterial(o)), luz = (mapa, fuerza) => propio(conLuz(mapa, fuerza));
+const disponer = obj => obj.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(mt => { if (!mt.userData.propio) return; if (mt.map) mt.map.dispose(); mt.dispose(); }); });
+const deLienzo = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const quitar = g => { if (g) { mundo.escena.remove(g); disponer(g); } };
+const brillante = (color, fuerza = 1) => material({ color, emissive: color, emissiveIntensity: fuerza, roughness: 0.5 });
+function etiqueta(lineas, { color = TEAL, ancho = 1.2, alto = 0.38, encima = false } = {}) {
+  const corta = lineas.length === 1 && lineas[0].length <= 8, tex = texturaLetrero(corta ? 320 : 512, 160, (x, w, h) => {
+    x.fillStyle = "#FBFAF6"; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 26); x.fill(); x.strokeStyle = color; x.lineWidth = 10; x.stroke(); x.fillStyle = NAVY; x.textAlign = "center"; x.textBaseline = "middle";
+    lineas.forEach((t, i) => { let tam = lineas.length === 1 ? 84 : i ? 52 : 50; const fuente = () => `${i ? 700 : 700} ${tam}px ${i ? "'Segoe UI', Arial" : "Georgia, serif"}`; x.font = fuente(); while (x.measureText(t).width > w - 40 && tam > 22) { tam -= 2; x.font = fuente(); } if (i) x.fillStyle = mezclar(color, "#000000", 0.15); x.fillText(t, w / 2, lineas.length === 1 ? h / 2 : h * (0.32 + i * 0.38)); });
+  });
+  const s = new THREE.Sprite(propio(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: !encima, fog: false }))); s.scale.set(corta ? ancho * 0.625 : ancho, alto, 1); s.renderOrder = 6; return s;
+}
+// una barra recta entre dos puntos: rayos de sol, miras y reglas se ven gruesos también en el celular
+function barra(padre, a, b, r, mat) { const v = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, v.length(), 10), mat); m.position.copy(a).addScaledVector(v, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); padre.add(m); return m; }
+function punteada(padre, a, b, r, mat, paso = 0.3) { const L = a.distanceTo(b), n = Math.max(2, Math.round(L / paso)), v = b.clone().sub(a).normalize(); for (let i = 0; i < n; i++) barra(padre, a.clone().addScaledVector(v, i * L / n), a.clone().addScaledVector(v, (i + 0.6) * L / n), r, mat); }
 /* ---------- una mano de maniquí de joyería, modelada como una sola superficie lisa ----------
    Mano esbelta y alargada, con los dedos juntos que se doblan en cascada y el pulgar cerca del índice, como las de las vitrinas de joyería.
    La forma es un campo de distancia (palma, dedos y antebrazo unidos con uniones suaves); la malla se calcula una vez al cargar y se comparte.
@@ -777,403 +670,360 @@ function mallaDeCampo(f, min, max, h) {
 }
 let MALLA_MANO = null;
 function geometriaMano() {
-  if (!MALLA_MANO) MALLA_MANO = mallaDeCampo(campoMano(), [-2.3, -4.5, -1.7], [1.75, 7.6, 1.0], mundo && mundo.CALIDAD_LIGERA ? 0.085 : 0.065);
-  return geoCompartida("mano", () => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(MALLA_MANO.pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(MALLA_MANO.nor, 3));
-    g.setIndex(new THREE.BufferAttribute(MALLA_MANO.idx, 1)); g.computeBoundingSphere();
-    // vetas de maniquí: anillos alargados a lo largo de la mano, más oscuros donde la madera cierra
-    const P = MALLA_MANO.pos, col = new Float32Array(P.length), clara = new THREE.Color("#F0D3A2"), oscura = new THREE.Color("#A9733C"), c = new THREE.Color();
-    for (let i = 0; i < P.length; i += 3) {
-      const x = P[i], y = P[i + 1], z = P[i + 2], r = Math.hypot(x + 0.5 + Math.sin(y * 0.55) * 0.22, (z + 1.6) * 0.8) * 5.2 + Math.sin(y * 1.3 + x * 2) * 0.3;
-      const veta = Math.pow(0.5 + 0.5 * Math.sin(r * Math.PI * 2 * 0.62), 3), poro = 0.5 + 0.5 * Math.sin(y * 37 + x * 91 + z * 53);
-      c.copy(clara).lerp(oscura, 0.12 + veta * 0.8 + poro * 0.06); col[i] = c.r; col[i + 1] = c.g; col[i + 2] = c.b;
-    }
-    g.setAttribute("color", new THREE.BufferAttribute(col, 3));
-    return g;
-  });
+  if (!MALLA_MANO) MALLA_MANO = mallaDeCampo(campoMano(), [-2.3, -4.5, -1.7], [1.75, 7.6, 1.0], mundo.CALIDAD_LIGERA ? 0.085 : 0.065);
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(MALLA_MANO.pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(MALLA_MANO.nor, 3)); g.setIndex(new THREE.BufferAttribute(MALLA_MANO.idx, 1)); g.computeBoundingSphere(); return g;
 }
-const GEOS_MANO = new Map();
-function geoCompartida(clave, crear) {
-  if (!GEOS_MANO.has(clave)) { const g = crear(); g.userData.compartida = true; GEOS_MANO.set(clave, g); }
-  return GEOS_MANO.get(clave);
-}
-function crearMano(mat) {
-  mat.vertexColors = true; mat.color.set("#ffffff"); mat.roughness = 0.42;   // el color lo ponen las vetas; un barniz suave
-  const m = new THREE.Mesh(geometriaMano(), mat); m.castShadow = true; m.receiveShadow = true;
-  return m;
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z), piedra = () => materia("piedra", "#E6CD98", { fuerza: 0.8, tinte: false, metros: true }), oroPuro = () => propio(materia("metal", ORO, { metalness: 0.88, roughness: 0.27 })), madera = (c = "#8A5A33") => materia("madera", c, { metros: true }), terciopelo = c => propio(materia("tela", c, { metros: true, fuerza: 0.35 }));
+const QUIETO = matchMedia("(prefers-reduced-motion: reduce)").matches;   // solo apaga lo decorativo: lo que pide el estudiante siempre se mueve
+
+/* ---------- el piso: un tapete redondo de chaquiras, tejido en anillos desde el centro ---------- */
+function pisoTejido() {
+  const R0 = 5.35, L = 2048, c = nuevoLienzo(L), x = c.getContext("2d"), k = L / 2 / R0, azar = azarFijo(7), d = 0.155; x.translate(L / 2, L / 2); x.fillStyle = "#8F7A55"; x.fillRect(-L / 2, -L / 2, L, L);
+  const TINTA = { a: "#F0DCAA", t: "#2B5E9C", h: "#2C9A8C", r: "#E2603A", m: "#F2B634", n: "#234A87", v: "#4C9E5C" };
+  const color = (i, u) => {   // i: anillo; u: avance en la vuelta, de 0 a 1
+    const p = (n, f = 0) => Math.abs(((u * n + f) % 1) - 0.5) * 2; if (i < 3) return "m"; if (i < 9) { const h = (i - 3) / 6; return p(8) < 1 - h ? "h" : "a"; } if (i === 9 || i === 11) return "n"; if (i === 10) return "m";
+    if (i < 20) { const h = Math.abs((i - 15.5) / 4), q = p(12) + h; return q < 0.45 ? "m" : q < 0.72 ? "r" : q < 1.05 ? "n" : "a"; } if (i === 20 || i === 22) return "v"; if (i === 21) return "a"; if (i < 29) { const h = (i - 22) / 6; return p(24) < 1 - h ? "t" : p(24) < 1.28 - h ? "m" : "a"; } if (i === 29) return "r"; if (i === 30) return "n"; return "a";
+  };
+  for (let i = 0; i * d < R0 * 1.02; i++) { const r = (i + 0.5) * d, n = Math.max(6, Math.round(TAU * r / d)); for (let j = 0; j < n; j++) { const a = (j + (i % 2) * 0.5) / n * TAU; x.save(); x.rotate(a); x.translate(r * k, 0); x.fillStyle = variar(TINTA[color(i, a / TAU % 1)], azar, 0.05, 0.01); x.beginPath(); x.roundRect(-d * 0.47 * k, -d * 0.46 * k, d * 0.94 * k, d * 0.92 * k, d * 0.34 * k); x.fill(); x.fillStyle = "rgba(255,255,255,.17)"; x.beginPath(); x.ellipse(-d * 0.13 * k, -d * 0.14 * k, d * 0.17 * k, d * 0.1 * k, 0, 0, TAU); x.fill(); x.restore(); } }
+  const t = deLienzo(c), piso = mundo.malla(new THREE.CircleGeometry(R0, 6), new THREE.MeshStandardMaterial({ map: t, ...relieveDe(t, { fuerza: 0.9, liso: 0.4, aspero: 0.85 }) }), 0, PISO + 0.004, 0); piso.rotation.x = -Math.PI / 2; piso.castShadow = false;
 }
 
-/* ---------- la manilla gigante en la muñeca de una mano de madera ---------- */
-let mallaManilla = null, manoCentral = null, grupoBroche = null;
-const pielDe = R => R - LADO_CHAQUIRA * 0.5;   // la manilla queda un poco suelta en la muñeca
-function crearManilla() {
-  const g = new THREE.Group(); g.position.set(BRAZO.x, PISO, BRAZO.z); mundo.escena.add(g);
-  // el pedestal: losa oscura, peana y un filete dorado; el antebrazo entra en él
-  const losa = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.85, 0.14, 48), material({ color: "#3A404C", roughness: 0.7 })); losa.position.y = 0.07; losa.receiveShadow = true; g.add(losa);
-  const peana = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 0.16, 48), material({ color: "#23272F", roughness: 0.45 })); peana.position.y = 0.22; peana.castShadow = peana.receiveShadow = true; g.add(peana);
-  const filete = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.03, 8, 64), material({ color: "#C9A55A", roughness: 0.35 })); filete.rotation.x = Math.PI / 2; filete.position.y = 0.3; g.add(filete);
-  // la mano gigante es de porcelana esmaltada, en el color del grado
-  manoCentral = crearMano(propio(new THREE.MeshPhysicalMaterial({ color: "#145A58", roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.25 }))); g.add(manoCentral);
-  const vacia = new THREE.Color("#ffffff");
-  mallaManilla = new THREE.InstancedMesh(geoChaquira(), material({ color: "#ffffff", roughness: 0.32 }), MAX_CHAQUIRAS);
-  for (let i = 0; i < MAX_CHAQUIRAS; i++) mallaManilla.setColorAt(i, vacia);
-  mallaManilla.castShadow = true; g.add(mallaManilla);
-  grupoBroche = new THREE.Group(); g.add(grupoBroche);
-  circulos.push([BRAZO.x, BRAZO.z, 1.75]);
+/* ---------- las chaquiras: cuentas de vidrio con su hueco, todas de una sola geometría ---------- */
+let geoCuenta = null; const COLORES_3D = BEADS.map(b => new THREE.Color(b.hex)), ROJO_3D = new THREE.Color("#FF3B22"), TELA_TELAR = new THREE.Color("#D2C4A4"), LINO = new THREE.Color("#E2D3B2"), colorAux = new THREE.Color();
+function cuentaGeo() { if (!geoCuenta) geoCuenta = new THREE.LatheGeometry([[0.16, -0.36], [0.24, -0.47], [0.38, -0.47], [0.48, -0.3], [0.5, 0], [0.48, 0.3], [0.38, 0.47], [0.24, 0.47], [0.16, 0.36]].map(p => new THREE.Vector2(...p)), mundo.CALIDAD_LIGERA ? 9 : 14); return geoCuenta; }
+const vidrioDeCuenta = () => new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 0.65, clearcoatRoughness: 0.16, envMapIntensity: 0.55 });
+function mallaDeCuentas(n, padre) { const m = new THREE.InstancedMesh(cuentaGeo(), vidrioDeCuenta(), n); for (let i = 0; i < n; i++) m.setColorAt(i, LINO); m.count = 0; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; padre.add(m); return m; }
+
+/* ---------- la mesa de medir y la mano: la manilla pasa de la regla a la muñeca ---------- */
+let mallaManilla = null, manoCentral = null, reglaMesa = null, grupoBroche = null, grupoMano = null, costuras = null, aroLuces = null, destello = 0; const aux = new THREE.Object3D(), radioDe = m => m * CM_EN_ESCENA / TAU;
+function crearMesaYMano() {
+  const { malla, escena } = mundo, M = MESA, g = new THREE.Group(); g.position.set(M.x, PISO, M.z); escena.add(g);
+  malla(new THREE.BoxGeometry(M.largo, M.alto - 0.05, M.fondo), madera("#7A5230"), 0, (M.alto - 0.05) / 2, 0, g); reglaMesa = new THREE.Mesh(new THREE.BoxGeometry(M.largo + 0.12, 0.06, M.fondo + 0.12), [0, 1, 2, 3, 4, 5].map(i => i === 2 ? propio(new THREE.MeshStandardMaterial({ roughness: 0.6 })) : mundo.M("#E2603A"))); reglaMesa.position.y = M.alto - 0.03; reglaMesa.receiveShadow = true; g.add(reglaMesa);
+  const h = new THREE.Group(); h.position.set(MANO.x, PISO, MANO.z); escena.add(h); malla(new THREE.CylinderGeometry(1.95, 2.05, 0.16, 64), piedra(), 0, 0.08, 0, h); malla(new THREE.CylinderGeometry(1.65, 1.75, 0.16, 64), mundo.M("#F2B634"), 0, 0.24, 0, h); aroLuces = malla(new THREE.TorusGeometry(1.67, 0.035, 10, 90).rotateX(Math.PI / 2), brillante("#F2C860", 0.25), 0, 0.33, 0, h);
+  manoCentral = new THREE.Mesh(geometriaMano(), propio(new THREE.MeshPhysicalMaterial({ color: "#213A6E", roughness: 0.38, clearcoat: 0.55, envMapIntensity: 0.6, clearcoatRoughness: 0.22 }))); manoCentral.position.y = MANO.alto; manoCentral.castShadow = manoCentral.receiveShadow = true; h.add(manoCentral);
+  grupoMano = h; grupoBroche = new THREE.Group(); h.add(grupoBroche); mallaManilla = mallaDeCuentas(MUNECA_MAX * POR_CM_MAX * FILAS, escena); costuras = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 10), oroPuro(), 64); costuras.frustumCulled = false; costuras.castShadow = true; escena.add(costuras);
+  fisica.superficie((x, z) => Math.abs(x - M.x) < M.largo / 2 + 0.06 && Math.abs(z - M.z) < M.fondo / 2 + 0.06, PISO + M.alto); fisica.circulo(MANO.x, MANO.z, 1.2); fisica.superficie((x, z) => Math.hypot(x - MANO.x, z - MANO.z) < 1.95, PISO + 0.16); fisica.superficie((x, z) => Math.hypot(x - MANO.x, z - MANO.z) < 1.65, PISO + 0.32);
 }
-let GEO_MARCA = null;
-function armarManilla() {
-  if (!mundo || !mallaManilla) return;
-  const R = radioManilla(muneca), st = cierre(), cy = BRAZO.alto, altoManilla = FILAS * LADO_CHAQUIRA;
-  // la mano crece con la muñeca; el antebrazo baja hasta perderse en el pedestal
-  const rm = pielDe(R);
-  manoCentral.position.y = cy; manoCentral.scale.setScalar(rm);
-  enrollar(mallaManilla, actual(), R, LADO_CHAQUIRA, cy, { marcarSobra: true });
-  grupoBroche.children.slice().forEach(o => { grupoBroche.remove(o); disponer(o); });
-  // las marcas moradas: dónde termina cada unidad (a + s)
-  if (!GEO_MARCA) { GEO_MARCA = new THREE.BoxGeometry(0.03, 0.16, 0.03); GEO_MARCA.userData.compartida = true; }
-  const morado = material({ color: MORADO, emissive: MORADO, emissiveIntensity: 0.35 });
-  for (let k = 1; k <= st.reps; k++) {
-    if (k === st.reps && !st.sobra) break;   // la última coincide con el broche
-    const a = k * st.u / st.N * Math.PI * 2, m = new THREE.Mesh(GEO_MARCA, morado);
-    m.position.set(Math.sin(a) * (R + 0.02), cy + altoManilla / 2 + 0.1, Math.cos(a) * (R + 0.02)); m.rotation.y = a; grupoBroche.add(m);
-  }
-  // el broche, al frente: verde si la figura cierra, rojo si se corta
-  const colBroche = st.exacto ? "#1E9E5A" : ROJO;
-  const broche = new THREE.Mesh(new THREE.BoxGeometry(0.07, altoManilla + 0.28, 0.07), material({ color: colBroche, emissive: colBroche, emissiveIntensity: 0.55 }));
-  broche.position.set(0, cy, R + 0.04); grupoBroche.add(broche);
-  const nudo = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 10), material({ color: colBroche, emissive: colBroche, emissiveIntensity: 0.4 }));
-  nudo.position.set(0, cy - altoManilla / 2 - 0.2, R + 0.05); grupoBroche.add(nudo);
-  const etB = etiqueta(st.exacto ? ["Broche: la figura cierra", `${st.N} = ${st.reps} × (${ancho} + ${sep})`]
-    : st.sobra ? [`Broche: sobran ${st.sobra}`, `${st.N} ÷ ${st.u} = ${st.reps} y sobran ${st.sobra}`] : ["Broche: dos figuras iguales", `k = ${st.reps} es impar`],
-  { color: colBroche, ancho: 1.5, alto: 0.48 });
-  etB.position.set(0, cy - altoManilla / 2 - 0.62, R + 0.45); grupoBroche.add(etB);
-  const etM = etiqueta([`Muñeca de ${muneca} cm`, `N = ${porCm} × ${muneca} = ${st.N} chaquiras`], { color: TEAL, ancho: 1.5, alto: 0.48 });
-  etM.position.set(-(R + 0.95), cy + 0.15, 0.5); grupoBroche.add(etM);
+// la regla de la mesa: marca los centímetros de la muñeca que se mide
+function dibujarRegla() {
+  const W = 2048, H = 340, k = W / (MESA.largo + 0.12), cm = CM_EN_ESCENA * k, X = W / 2 - muneca * cm / 2, c = nuevoLienzo(W, H), x = c.getContext("2d"); x.fillStyle = "#F4E8CC"; x.fillRect(0, 0, W, H); x.fillStyle = "#E3B45A"; x.fillRect(X, 214, muneca * cm, 6); x.fillStyle = "#1C6E78"; x.beginPath(); x.roundRect(X - 22, 18, muneca * cm + 44, 182, 20); x.fill(); x.strokeStyle = NAVY; x.fillStyle = NAVY; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 60px Georgia, serif";
+  for (let i = 0; i <= muneca; i++) { x.lineWidth = i % 5 ? 4 : 7; x.beginPath(); x.moveTo(X + i * cm, 214); x.lineTo(X + i * cm, i % 5 ? 246 : 258); x.stroke(); x.fillText(i, X + i * cm, 286); if (i < muneca) { x.lineWidth = 2; for (let j = 1; j < 10; j++) { x.beginPath(); x.moveTo(X + (i + j / 10) * cm, 214); x.lineTo(X + (i + j / 10) * cm, 230); x.stroke(); } } } x.font = "700 32px system-ui"; x.fillText("cm", X + muneca * cm + 62, 290);
+  const m = reglaMesa.material[2]; if (m.map) m.map.dispose(); m.map = deLienzo(c); m.needsUpdate = true;
+}
+// dónde va un punto de la manilla: x a lo largo, v hacia arriba. f va de 0 (acostada en la regla) a 1 (cerrada en la muñeca, con el broche al frente)
+const puntoManilla = { p: V3(0, 0, 0), yaw: 0, echado: 0 };
+function enManilla(x, v, f, R, fuera = 0) {
+  const a = suave(f / 0.3), b = suave((f - 0.3) / 0.4), s = suave((f - 0.7) / 0.3) * Math.PI, cur = b / R, t = x * cur, lx = cur < 1e-4 ? x : Math.sin(t) / cur, lz = cur < 1e-4 ? 0 : (Math.cos(t) - 1) / cur, q = a * Math.PI / 2;
+  const nx = Math.sin(t), nz = Math.cos(t), y0 = PISO + MESA.alto + 0.035, y1 = PISO + MANO.alto, z1 = MANO.z + R; let X = lx + nx * fuera * a, Z = MESA.z - 0.2 + (z1 - MESA.z + 0.2) * a + lz + nz * fuera * a - v * Math.cos(q); const y = y0 + (y1 - y0) * a + 0.5 * Math.sin(Math.min(1, f / 0.3) * Math.PI) + v * Math.sin(q) + fuera * (1 - a);
+  const dx = X - MANO.x, dz = Z - MANO.z; if (s) { X = MANO.x + dx * Math.cos(s) + dz * Math.sin(s); Z = MANO.z - dx * Math.sin(s) + dz * Math.cos(s); } const r = puntoManilla; r.p.set(X, y, Z); r.yaw = t + s; r.echado = q - Math.PI / 2; return r;
+}
+const ejeX = new THREE.Vector3(1, 0, 0), ejeY = new THREE.Vector3(0, 1, 0), giroX = new THREE.Quaternion();
+function posarManilla() {
+  if (!mundo) return;  const d = actual(), st = cierreDe(d), N = st.N, w = CM_EN_ESCENA / porCm, L = N * w, R = radioDe(muneca), f = cierreManilla, marcada = probada && f === 1, sobraDesde = st.reps * st.u; let i = 0;
+  for (let j = 0; j < N; j++) for (let r = 0; r < FILAS; r++) { const q = enManilla((j + 0.5) * w - L / 2, (FILAS / 2 - r - 0.5) * LADO_CHAQUIRA, f, R); aux.position.copy(q.p); aux.quaternion.setFromAxisAngle(ejeY, q.yaw).multiply(giroX.setFromAxisAngle(ejeX, q.echado)); aux.scale.set(w * 1.0, LADO_CHAQUIRA * 1.02, LADO_CHAQUIRA); aux.updateMatrix(); mallaManilla.setMatrixAt(i, aux.matrix); colorAux.copy(COLORES_3D[chaquiraDe(r, j, d)]); if (marcada && st.sobra && j >= sobraDesde) colorAux.lerp(ROJO_3D, 0.78); mallaManilla.setColorAt(i++, colorAux); }
+  mallaManilla.count = i; mallaManilla.instanceMatrix.needsUpdate = mallaManilla.instanceColor.needsUpdate = true;
+  // una puntada de oro donde termina cada unidad a + s: se ven en el paso 2
+  let k = 0; if (parteManilla === "cierra") for (let j = st.u; j < N && k < 64; j += st.u) { const q = enManilla(j * w - L / 2, 0, f, R, LADO_CHAQUIRA * 0.42); aux.position.copy(q.p); aux.quaternion.setFromAxisAngle(ejeY, q.yaw).multiply(giroX.setFromAxisAngle(ejeX, q.echado)); aux.scale.set(0.018, FILAS * LADO_CHAQUIRA + 0.1, 0.018); aux.updateMatrix(); costuras.setMatrixAt(k++, aux.matrix); } costuras.count = k; costuras.instanceMatrix.needsUpdate = true; mundo.renderer.shadowMap.needsUpdate = true;
+}
+function armarManilla() { if (!mundo || !mallaManilla) return; manoCentral.scale.setScalar(radioDe(muneca) - LADO_CHAQUIRA * 0.5); dibujarRegla(); posarManilla(); armarBroche(); }
+function armarBroche() {
+  if (!mundo) return; for (const o of [...grupoBroche.children]) { grupoBroche.remove(o); disponer(o); } if (!mundo || cierreManilla < 1 || !probada) return; const st = cierre(), R = radioDe(muneca), al = FILAS * LADO_CHAQUIRA, color = st.exacto ? CIERRA : ROJO, mat = brillante(color, 0.75);
+  for (const s of st.exacto ? [0] : [-1, 1]) { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, al + 0.08, 6, 14), mat); m.position.set(s * 0.05, MANO.alto, R + 0.05); grupoBroche.add(m); } for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 20, 14), oroPuro()); b.position.set(0, MANO.alto + s * (al / 2 + 0.11), R + 0.05); grupoBroche.add(b); }
+  const e = etiqueta([st.exacto ? "¡Cierra!" : st.sobra ? `Sobran ${st.sobra}` : "Dos iguales"], { color, ancho: 1.15, alto: 0.36 }); e.position.set(0, MANO.alto - al / 2 - 0.4, R + 0.35); grupoBroche.add(e);
 }
 
-/* ---------- el telar de madera ---------- */
-const lienzoTelar = document.createElement("canvas"); lienzoTelar.width = 1024; lienzoTelar.height = 640;
-let texTelar = null, TELAR_Y = 0;
-function dibujarTelar(g, W, H) {
-  g.fillStyle = "#F6EEDC"; g.fillRect(0, 0, W, H);
-  g.fillStyle = NAVY; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "700 40px Georgia, serif";
-  g.fillText(`Módulo: a = ${ancho} columnas, ${FILAS} filas`, W / 2, 40);
-  // el módulo grande
-  const s = Math.min((W - 120) / ancho, 330 / FILAS), ox = (W - s * ancho) / 2, oy = 80;
-  g.fillStyle = "#E1CFA9"; g.fillRect(ox - 6, oy - 6, s * ancho + 12, s * FILAS + 12);
-  for (let r = 0; r < FILAS; r++) for (let c = 0; c < ancho; c++) chaquira(g, ox + c * s, oy + r * s, s, s, BEADS[modulo[r][c]].hex);
-  g.save(); g.setLineDash([16, 10]); g.strokeStyle = MORADO; g.lineWidth = 5;
-  if (espejoLR) { g.beginPath(); g.moveTo(ox + s * ancho / 2, oy - 10); g.lineTo(ox + s * ancho / 2, oy + s * FILAS + 10); g.stroke(); }
-  if (espejoUD) { g.beginPath(); g.moveTo(ox - 10, oy + s * FILAS / 2); g.lineTo(ox + s * ancho + 10, oy + s * FILAS / 2); g.stroke(); }
-  g.restore();
-  // abajo, las primeras unidades como quedan en la manilla
-  const d = actual(), u = ancho + sep, cols = Math.min(columnasDe(d), u * 3), t = Math.min(26, (W - 80) / cols), tx = (W - t * cols) / 2, ty = H - 40 - t * FILAS;
-  for (let j = 0; j < cols; j++) for (let r = 0; r < FILAS; r++) chaquira(g, tx + j * t, ty + r * t, t, t, BEADS[chaquiraDe(r, j, d)].hex);
-  g.strokeStyle = "rgba(107,63,160,.8)"; g.lineWidth = 3;
-  for (let k = 1; k * u < cols; k++) { const x = tx + k * u * t; g.beginPath(); g.moveTo(x, ty - 6); g.lineTo(x, ty + t * FILAS + 6); g.stroke(); }
-  g.fillStyle = MORADO; g.font = "600 26px 'Segoe UI', Arial";
-  g.fillText(`${modo === "IV" ? "Ida y vuelta" : "Traslación"}: unidad u = a + s = ${ancho} + ${sep} = ${u}`, W / 2, H - 18);
-}
-function pintarTelar3D() {
-  if (!texTelar) return;
-  dibujarTelar(lienzoTelar.getContext("2d"), lienzoTelar.width, lienzoTelar.height); texTelar.needsUpdate = true;
-}
+/* ---------- el telar de arco: los hilos van de rodillo a rodillo y la figura se teje entre ellos ---------- */
+let grupoTelar = null, mallaTelar = null, marcoFigura = null, panoTelar = null; const brincos = new Map(), ALTO_TELAR = 1.78, LARGO_TELAR = 4.3;
 function crearTelar() {
-  const { M, malla } = mundo;
-  TELAR_Y = tarima(TELAR.x, TELAR.z, 1.8, 3.6);
-  // el telar mira hacia la plaza (hacia el oriente)
-  const g = new THREE.Group(); g.position.set(TELAR.x, TELAR_Y, TELAR.z); g.rotation.y = Math.PI / 2; mundo.escena.add(g);
-  const madera = M("#7A5230"), clara = M("#B88A55");
-  [-1.5, 1.5].forEach(x => { malla(new THREE.BoxGeometry(0.14, 2.7, 0.14), madera, x, 1.35, 0, g); malla(new THREE.BoxGeometry(0.14, 0.12, 0.9), madera, x, 0.06, 0, g); });
-  malla(new THREE.CylinderGeometry(0.07, 0.07, 3.2, 10), clara, 0, 2.62, 0.02, g).rotation.z = Math.PI / 2;   // el enjulio de arriba
-  malla(new THREE.CylinderGeometry(0.07, 0.07, 3.2, 10), clara, 0, 0.38, 0.02, g).rotation.z = Math.PI / 2;  // y el de abajo
-  // los hilos de la urdimbre, de enjulio a enjulio
-  const hilo = material({ color: "#F1E6CC", roughness: 0.9 });
-  for (let i = 0; i < 15; i++) malla(new THREE.CylinderGeometry(0.008, 0.008, 2.24, 4), hilo, -1.3 + i * 2.6 / 14, 1.5, 0.0, g);
-  texTelar = new THREE.CanvasTexture(lienzoTelar); texTelar.colorSpace = THREE.SRGBColorSpace; texTelar.anisotropy = 4;
-  const panel = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 1.69), luz(texTelar, 0.35)); panel.position.set(0, 1.5, 0.06); g.add(panel);
-  const respaldo = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.79, 0.05), madera); respaldo.position.set(0, 1.5, 0.02); g.add(respaldo);
-  const et = etiqueta(["Telar de madera", "aquí se pinta el módulo"], { color: MORADO, ancho: 1.6, alto: 0.5 }); et.position.set(0, 3.15, 0.1); g.add(et);
-  pintarTelar3D();
-  obstaculos.push({ x: TELAR.x, z: TELAR.z, ancho: 0.5, fondo: 3.4 });
+  const T = TELAR, { malla } = mundo; T.y = mundo.alturaLocal(T.x, T.z); const g = grupoTelar = new THREE.Group(); g.position.set(T.x, T.y + 0.1, T.z); g.rotation.y = T.giro; mundo.escena.add(g); const mad = madera("#8A5A33"), clara = madera("#C08F57"), X = LARGO_TELAR / 2;
+  malla(new THREE.BoxGeometry(LARGO_TELAR + 1.3, 0.9, 2), madera("#9C7447"), 0, -0.45, 0.15, g); for (const s of [-1, 1]) {
+    malla(new THREE.BoxGeometry(0.2, 2.95, 0.24), mad, s * (X + 0.25), 1.47, -0.08, g); malla(new THREE.BoxGeometry(0.24, 0.16, 1.5), mad, s * (X + 0.25), 0.08, 0.05, g); malla(new THREE.CylinderGeometry(0.15, 0.15, 2.05, 24), clara, s * X, ALTO_TELAR, 0.02, g); for (const q of [-1, 1]) { malla(new THREE.CylinderGeometry(0.22, 0.22, 0.09, 28), mad, s * X, ALTO_TELAR + q * 1.0, 0.02, g); malla(new THREE.SphereGeometry(0.1, 18, 12), oroPuro(), s * X, ALTO_TELAR + q * 1.13, 0.02, g); } }
+  malla(new THREE.BoxGeometry(LARGO_TELAR + 0.9, 0.2, 0.2), mad, 0, 2.95, -0.08, g); malla(new THREE.BoxGeometry(LARGO_TELAR + 0.5, 0.14, 0.14), mad, 0, 0.42, -0.08, g); letreroPregunta(g, "Toca las chaquiras", "y teje tu figura", 0, 3.42, 0.02, 2.5, NAVY); bombillosDe(g, 2.5, 0.74, 3.05, 0.02);
+  const hilos = []; for (let i = 0; i <= FILAS; i++) hilos.push({ x: 0, y: ALTO_TELAR + (i - FILAS / 2) * T.lado, z: 0.17, s: 1 }); repetir(g, new THREE.CylinderGeometry(0.011, 0.011, LARGO_TELAR, 6).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: "#F7EEDA", roughness: 0.9 }), hilos);
+  malla(new THREE.BoxGeometry(LARGO_TELAR + 0.3, 1.95, 0.05), terciopelo("#1F757C"), 0, ALTO_TELAR, -0.05, g);
+  mallaTelar = mallaDeCuentas(FILAS * 24, g); marcoFigura = new THREE.Group(); g.add(marcoFigura); panoTelar = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ visible: false })); panoTelar.position.set(0, ALTO_TELAR, 0.24); g.add(panoTelar);
+  fisica.caja(T.x, T.z, LARGO_TELAR + 1.3, 1.1, T.giro, [-3, T.y + 3.6]); const c = Math.cos(T.giro), s = Math.sin(T.giro); fisica.superficie((x, z) => { const dx = x - T.x, dz = z - T.z, u = dx * c - dz * s, v = dx * s + dz * c; return Math.abs(u) < LARGO_TELAR / 2 + 0.65 && v > -0.85 && v < 1.15; }, T.y + 0.1);
+}
+function armarTelar() {   // la figura del centro se pinta; a los lados, apagadas, se ven la anterior y la siguiente
+  if (!mundo || !mallaTelar) return; const d = actual(), l = TELAR.lado, u = ancho + sep, lim = LARGO_TELAR / 2 - 0.3; let i = 0;
+  for (let c = -12; c < ancho + 12; c++) { const x = (c + 0.5 - ancho / 2) * l; if (Math.abs(x) > lim) continue; const unidad = Math.floor(c / u), p = c - unidad * u, dentro = unidad === 0 && p < ancho; for (let r = 0; r < FILAS; r++) { const q = p >= ancho ? -1 : d.modo === "IV" && Math.abs(unidad) % 2 ? ancho - 1 - p : p, z = dentro && brincos.get(r * ancho + c) || 0; aux.position.set(x, ALTO_TELAR + (FILAS / 2 - r - 0.5) * l, 0.17 + Math.sin(z * Math.PI) * 0.09); aux.quaternion.identity(); aux.scale.setScalar(l * (1 + 0.16 * Math.sin(z * Math.PI))); aux.updateMatrix(); mallaTelar.setMatrixAt(i, aux.matrix); colorAux.copy(COLORES_3D[q < 0 ? 0 : modulo[r][q]]); if (!dentro) colorAux.lerp(TELA_TELAR, 0.55); mallaTelar.setColorAt(i++, colorAux); } }
+  mallaTelar.count = i; mallaTelar.instanceMatrix.needsUpdate = mallaTelar.instanceColor.needsUpdate = true; panoTelar.scale.set(ancho * l, FILAS * l, 1); if (marcoFigura.userData.a === ancho + "|" + espejoLR + espejoUD) return; marcoFigura.userData.a = ancho + "|" + espejoLR + espejoUD;
+  for (const o of [...marcoFigura.children]) { marcoFigura.remove(o); disponer(o); } const oro = oroPuro(), A = ancho * l / 2 + 0.035, B = FILAS * l / 2 + 0.05, z = 0.2, y = ALTO_TELAR, esp = brillante("#F2B93B", 0.9); for (const [a, b] of [[V3(-A, y - B, z), V3(A, y - B, z)], [V3(A, y - B, z), V3(A, y + B, z)], [V3(A, y + B, z), V3(-A, y + B, z)], [V3(-A, y + B, z), V3(-A, y - B, z)]]) barra(marcoFigura, a, b, 0.026, oro); for (const a of [-A, A]) for (const b of [-B, B]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), oro); e.position.set(a, y + b, z); marcoFigura.add(e); }
+  if (espejoLR) punteada(marcoFigura, V3(0, y - B, z + 0.1), V3(0, y + B, z + 0.1), 0.011, esp, 0.16); if (espejoUD) punteada(marcoFigura, V3(-A, y, z + 0.1), V3(A, y, z + 0.1), 0.011, esp, 0.16);
+}
+function animarTelar(dt) { if (!brincos.size) return; for (const [k, v] of brincos) v - dt * 4 <= 0 ? brincos.delete(k) : brincos.set(k, v - dt * 4); armarTelar(); }
+const rayo = new THREE.Raycaster(), punto = new THREE.Vector2(), apuntar = e => { const r = $("mundo").getBoundingClientRect(); punto.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); rayo.setFromCamera(punto, mundo.camara); return rayo; };
+function celdaTocada(e) {
+  let u, v; if (usarLigera) { const r = lienzoLigera.getBoundingClientRect(), { s, X, Z } = telarEnLamina(); u = ((e.clientX - r.left) / r.width * 900 - X) / (s * ancho); v = ((e.clientY - r.top) / r.height * 900 - Z) / (s * FILAS); } else { const h = apuntar(e).intersectObject(panoTelar)[0]; if (!h) return null; u = h.uv.x; v = 1 - h.uv.y; }
+  return u < 0 || u >= 1 || v < 0 || v >= 1 ? null : [Math.floor(v * FILAS), Math.floor(u * ancho)];
 }
 
-/* ---------- la vitrina de muñecas: un mostrador de joyería con vidrio ---------- */
-let grupoVitrina = null, VITRINA_Y = 0;
-const SEP_MANOS = 1.32, ANCHO_VITRINA = 5.8, ALTO_BASE = 0.75, ALTO_VIDRIO = 2.75, FONDO_VITRINA = 1.3;
-function placa(E, hecho) {
-  return texturaLetrero(512, 170, (x, w, h) => {
-    x.fillStyle = "#FBF6EA"; x.fillRect(0, 0, w, h); x.strokeStyle = "#B8934A"; x.lineWidth = 10; x.strokeRect(5, 5, w - 10, h - 10);
-    x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = NAVY; x.font = "700 50px Georgia, serif"; x.fillText(E.quien, w / 2, 52);
-    x.font = "600 34px 'Segoe UI', Arial"; x.fillStyle = "#23303F"; x.fillText(`Muñeca de ${E.m} cm`, w / 2, 100);
-    x.fillStyle = hecho ? "#1E7A45" : "#9A6B00"; x.fillText(hecho ? "Entregada ✓" : "Pendiente", w / 2, 142);
-  });
+/* ---------- la tienda: cada cliente dejó el molde de su muñeca ---------- */
+let grupoTienda = null, grupoPlacas = null, grupoPuesta = null, dianas = []; const xCliente = i => (i - 2) * PASO_TIENDA, yMuneca = () => TIENDA.alto + 0.42, radioTienda = m => 5 * m * LADO_TIENDA / TAU, ESCALONES = [0.72, 0.42, 0.12];
+const enTienda = (x, y, z) => V3(TIENDA.x + x * Math.cos(TIENDA.giro) + z * Math.sin(TIENDA.giro), TIENDA.y + y, TIENDA.z - x * Math.sin(TIENDA.giro) + z * Math.cos(TIENDA.giro));
+function crearTienda() {
+  const K = TIENDA, { malla } = mundo, W = K.ancho, A = K.alto; K.y = Math.max(...[-1, 0, 1].flatMap(a => [-1, 1].map(b => mundo.alturaLocal(K.x + a * 3 * Math.cos(K.giro) + b * Math.sin(K.giro), K.z - a * 3 * Math.sin(K.giro) + b * Math.cos(K.giro))))) + 0.06; const g = grupoTienda = new THREE.Group(); g.position.set(K.x, K.y, K.z); g.rotation.y = K.giro; mundo.escena.add(g); const mad = madera("#7A5230"), clara = madera("#B98750");
+  malla(new THREE.BoxGeometry(W + 1.1, 0.34, 4.3), madera("#A88253"), 0, -0.17, -0.55, g); malla(new THREE.BoxGeometry(W + 1.1, 1.3, 0.3), piedra(), 0, -0.66, 1.42, g); malla(new THREE.BoxGeometry(W, A - 0.08, K.fondo), mad, 0, (A - 0.08) / 2, 0, g); malla(new THREE.BoxGeometry(W + 0.16, 0.08, K.fondo + 0.16), clara, 0, A - 0.04, 0, g);
+  // el frente del mostrador, tejido en chaquiras
+  { const c = nuevoLienzo(2048, 220), x = c.getContext("2d"), s = 20; for (let i = 0; i * s < 2048; i++) for (let j = 0; j < 11; j++) { const p = Math.abs(((i % 20) + 0.5) / 20 - 0.5) * 2, h = Math.abs(j - 5) / 5.5; x.fillStyle = "#8F7A55"; x.fillRect(i * s, j * s, s, s); x.fillStyle = j === 0 || j === 10 ? "#2B4C79" : p + h < 0.4 ? "#F6B62C" : p + h < 0.7 ? "#E2603A" : p + h < 0.95 ? "#FBE9C2" : "#2F6DB5"; x.beginPath(); x.roundRect(i * s + 1, j * s + 1, s - 2, s - 2, 7); x.fill(); } const t = deLienzo(c), m = malla(new THREE.PlaneGeometry(W - 0.1, 0.34), new THREE.MeshStandardMaterial({ map: t, ...relieveDe(t, { fuerza: 0.8, liso: 0.4 }) }), 0, 0.22, K.fondo / 2 + 0.012, g); m.castShadow = false; }
+  // el toldo de lona y sus postes
+  const H = 3.45; for (const s of [-1, 1]) for (const z of [0.75, -2.3]) malla(new THREE.CylinderGeometry(0.07, 0.09, H, 14), mad, s * (W / 2 + 0.2), H / 2, z, g); malla(new THREE.BoxGeometry(W + 0.7, 0.14, 0.14), mad, 0, H, 0.75, g); malla(new THREE.BoxGeometry(W + 0.7, 0.14, 0.14), mad, 0, H + 0.35, -2.3, g);
+  const n = 14, paso = (W + 0.8) / n, tiras = [[], [], [], []]; for (let i = 0; i < n; i++) { const x0 = -(W + 0.8) / 2 + i * paso, pts = [], idx = [], L = 16; for (let j = 0; j <= L; j++) { const t = j / L, z = 1.55 - t * 4.1, y = H + 0.1 + t * 0.4 + 0.24 * Math.sin(t * Math.PI) - (j === 0 ? 0.34 : 0); for (const q of [0, 1]) pts.push(x0 + q * paso, y, j === 0 ? 1.56 : z); if (j < L) { const a = j * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3)); geo.setIndex(idx); geo.computeVertexNormals(); tiras[i % 4].push(geo); } tiras.forEach((l, i) => { malla(unir(l), new THREE.MeshStandardMaterial({ color: ["#FBEBC8", "#2B5E9C", "#F2B634", "#E2603A"][i], roughness: 0.95, side: THREE.DoubleSide }), 0, 0, 0, g); });
+  letreroPregunta(g, "¿Qué unidad cierra", "en cada muñeca?", 0, H + 0.72, 1.2, 3.1, NAVY); bombillosDe(g, 3.1, 0.92, H + 0.26, 1.2);
+  // al fondo, el estante con los frascos de chaquiras
+  malla(new THREE.BoxGeometry(W, 2.5, 0.08), madera("#E0CDA0"), 0, 1.25, -2.28, g); const frascos = [], tapas = [], cuentas = [], azar = azarFijo(31); for (const [f, y] of [[0, 0.75], [1, 1.45], [2, 2.15]]) { malla(new THREE.BoxGeometry(W - 0.1, 0.06, 0.42), clara, 0, y, -2.04, g); for (let i = 0; i < 13; i++) { const x = -3.1 + i * 0.515, h = 0.3 + azar() * 0.16, b = 1 + Math.floor(azar() * 6); frascos.push({ x, y: y + 0.03 + h / 2, z: -2.02, s: [1, h, 1], tono: variar(BEADS[b].hex, azar, 0.08) }); tapas.push({ x, y: y + 0.06 + h, z: -2.02 }); } } repetir(g, new THREE.CylinderGeometry(0.15, 0.15, 1, 20), vidrioDeCuenta(), frascos); repetir(g, new THREE.CylinderGeometry(0.155, 0.155, 0.07, 20), madera("#B98750"), tapas);
+  // las cortinas de cuentas de los lados
+  for (const s of [-1, 1]) for (let j = 0; j < 9; j++) { const z = -2.1 + j * 0.24, L = 9 + Math.floor(5 * Math.abs(j / 4 - 1)); for (let i = 0; i < L; i++) cuentas.push({ x: s * (W / 2 + 0.2), y: H - 0.05 - i * 0.1, z, s: 0.095, tono: ["#FBE9C2", "#E2542F", "#F6B62C", "#2B62B4"][(i + j) % 4] }); } repetir(g, new THREE.SphereGeometry(0.5, 12, 9), vidrioDeCuenta(), cuentas);
+  // los moldes: cuatro manos y una torre de tres rollos para el grupo de danza
+  const tela = terciopelo("#E0A02C"), geoMano = geometriaMano(), oro = oroPuro(); dianas = []; ENCARGOS.forEach((E, i) => {
+    const x = xCliente(i); malla(new THREE.CylinderGeometry(0.33, 0.37, 0.08, 36), piedra(), x, A + 0.04, 0, g); malla(new THREE.TorusGeometry(0.335, 0.014, 8, 48).rotateX(Math.PI / 2), oro, x, A + 0.085, 0, g); const blanco = new THREE.Mesh(new THREE.BoxGeometry(PASO_TIENDA * 0.95, 2.4, 0.9), new THREE.MeshBasicMaterial({ visible: false })); blanco.position.set(x, A + 1.0, 0); blanco.userData.cliente = i; g.add(blanco); dianas.push(blanco);
+    if (E.todas) { E.todas.forEach((m, k) => { const r = radioTienda(m) - LADO_TIENDA * 0.45; malla(new THREE.CylinderGeometry(r, r, 0.22, 48), tela, x, A + 0.3 + ESCALONES[k], 0, g); malla(new THREE.CylinderGeometry(r * 1.06, r * 1.06, 0.03, 48), oro, x, A + 0.3 + ESCALONES[k] - 0.125, 0, g); }); malla(new THREE.CylinderGeometry(0.05, 0.05, 1.3, 16), oro, x, A + 0.65, 0, g); malla(new THREE.SphereGeometry(0.1, 20, 14), oro, x, A + 1.32, 0, g); return; }
+    const mano = malla(geoMano, tela, x, yMuneca(), 0, g); mano.scale.setScalar(radioTienda(E.m) - LADO_TIENDA * 0.45);
+  }); grupoPlacas = new THREE.Group(); g.add(grupoPlacas); grupoPuesta = new THREE.Group(); g.add(grupoPuesta);
+  fisica.superficie((x, z) => { const c = Math.cos(K.giro), s = Math.sin(K.giro), dx = x - K.x, dz = z - K.z, u = dx * c - dz * s, v = dx * s + dz * c; return Math.abs(u) < W / 2 + 0.55 && v > -2.7 && v < 1.6; }, K.y); fisica.caja(K.x, K.z, W + 0.1, K.fondo + 0.1, K.giro, [-3, K.y + 3]); const q = enTienda(0, 0, -2.1); fisica.caja(q.x, q.z, W, 0.5, K.giro, [-3, K.y + 3]); for (const s of [-1, 1]) for (const z of [0.75, -2.3]) { const p = enTienda(s * (W / 2 + 0.2), 0, z); fisica.circulo(p.x, p.z, 0.12); }
+  // por detrás la tienda queda sobre la orilla: va montada en pilotes, como los muelles del río
+  const pilotes = []; for (const u of [-1, -0.34, 0.34, 1]) for (const v of [-2.5, -0.6]) pilotes.push({ x: u * (W / 2 + 0.3), y: -3.3, z: v }); repetir(g, new THREE.CylinderGeometry(0.16, 0.2, 6.2, 14), madera("#5F4228"), pilotes);
+  armarPlacas();
 }
-function armarVitrina() {
-  if (!mundo) return;
-  if (grupoVitrina) { mundo.escena.remove(grupoVitrina); disponer(grupoVitrina); }
-  // mira hacia la plaza: su frente (+z local) da al oriente
-  const g = new THREE.Group(); g.position.set(VITRINA.x, VITRINA_Y, VITRINA.z); g.rotation.y = Math.PI / 2; mundo.escena.add(g); grupoVitrina = g;
-  const W = ANCHO_VITRINA, F = FONDO_VITRINA, B = ALTO_BASE, V = ALTO_VIDRIO;
-  const caja = (w, h, d, x, y, z, mat, sombra = true) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); if (sombra) m.castShadow = m.receiveShadow = true; g.add(m); return m; };
-  const nogal = material({ color: "#5A3A22", roughness: 0.55 }), dorado = material({ color: "#C9A55A", roughness: 0.35 });
-  // el mueble: zócalo, cuerpo con tableros y tapa
-  caja(W + 0.1, 0.12, F + 0.1, 0, 0.06, 0, nogal);
-  caja(W, B - 0.17, F, 0, 0.12 + (B - 0.17) / 2, 0, nogal);
-  for (let i = 0; i < 4; i++) caja(1.25, B - 0.38, 0.03, (i - 1.5) * 1.42, 0.12 + (B - 0.17) / 2, F / 2 + 0.01, material({ color: "#6B4529", roughness: 0.6 }), false);
-  caja(W + 0.12, 0.05, F + 0.12, 0, B - 0.025, 0, dorado);
-  // adentro: fondo y piso de lino crema, para que las manos negras y las chaquiras resalten
-  caja(W - 0.06, V, 0.06, 0, B + V / 2, -F / 2 + 0.06, material({ color: "#E6DCC8", roughness: 1 }), false);
-  caja(W - 0.06, 0.02, F - 0.1, 0, B + 0.01, 0, material({ color: "#F2EBDC", roughness: 1 }), false);
-  // el vidrio y sus perfiles dorados
-  const vidrio = propio(new THREE.MeshBasicMaterial({ color: "#eaf7f7", transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide }));
-  [[W, V, 0.01, 0, B + V / 2, F / 2 - 0.02], [0.01, V, F - 0.04, -W / 2 + 0.01, B + V / 2, 0], [0.01, V, F - 0.04, W / 2 - 0.01, B + V / 2, 0], [W, 0.01, F - 0.04, 0, B + V, 0]]
-    .forEach(([w, h, d, x, y, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), vidrio); m.position.set(x, y, z); m.renderOrder = 3; g.add(m); });
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) caja(0.05, V, 0.05, sx * (W / 2 - 0.02), B + V / 2, sz * (F / 2 - 0.03), dorado, false);
-  caja(W + 0.04, 0.05, 0.05, 0, B + V, F / 2 - 0.03, dorado, false); caja(W + 0.04, 0.05, 0.05, 0, B + V, -F / 2 + 0.03, dorado, false);
-  // la luz cálida bajo la tapa
-  caja(W - 0.3, 0.03, 0.06, 0, B + V - 0.06, F / 2 - 0.25, material({ color: "#FFF1C9", emissive: "#FFE3A0", emissiveIntensity: 0.9 }), false);
-  // el letrero de arriba
-  const cartel = texturaLetrero(1024, 150, (x, w, h) => { x.fillStyle = TEAL_HONDO; x.fillRect(0, 0, w, h); x.fillStyle = "#C9A55A"; x.fillRect(0, h - 12, w, 12); x.fillStyle = "#FBF6EA"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 62px Georgia, serif"; x.fillText("Vitrina de muñecas: los encargos", w / 2, h / 2 - 4); });
-  const c = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.6, 0.08), [nogal, nogal, nogal, nogal, luz(cartel, 0.4), nogal]); c.position.set(0, B + V + 0.36, 0); g.add(c);
-  // las manos son de terciopelo negro, como en una joyería
-  const terciopelo = propio(new THREE.MeshPhysicalMaterial({ color: "#1c1b22", roughness: 0.85, sheen: 1, sheenRoughness: 0.3, sheenColor: new THREE.Color("#9a98b0") }));
-  ENCARGOS.forEach((E, i) => {
-    const x = (i - 1.5) * SEP_MANOS, hecho = entregadas[E.id];
-    const R = columnasDe({ muneca: E.m }) * LADO_VITRINA / (2 * Math.PI), rm = R - LADO_VITRINA * 0.45, yMuneca = B + 0.55;
-    // la peana dorada; el antebrazo entra en el mueble
-    const peana = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.08, 28), material({ color: "#1c1b22", roughness: 0.5 })); peana.position.set(x, B + 0.06, -0.05); g.add(peana);
-    const filete = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.012, 6, 40), dorado); filete.rotation.x = Math.PI / 2; filete.position.set(x, B + 0.1, -0.05); g.add(filete);
-    const mano = crearMano(terciopelo); mano.position.set(x, yMuneca, -0.05); mano.scale.setScalar(rm); g.add(mano);
-    if (hecho) {
-      const m = new THREE.InstancedMesh(geoChaquira(), material({ color: "#ffffff", roughness: 0.32 }), columnasDe(hecho) * FILAS);
-      m.position.set(x, 0, -0.05); enrollar(m, hecho, R, LADO_VITRINA, yMuneca); g.add(m);
-    }
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.33), luz(placa(E, hecho), 0.3)); p.position.set((i - 1.5) * 1.42, 0.12 + (B - 0.17) / 2, F / 2 + 0.03); g.add(p);
-  });
+function armarPlacas() {
+  if (!mundo || !grupoPlacas) return; for (const o of [...grupoPlacas.children]) { grupoPlacas.remove(o); disponer(o); }
+  ENCARGOS.forEach((E, i) => { const hecho = !!entregadas[E.id], t = texturaLetrero(512, 190, (x, w, h) => { x.fillStyle = hecho ? "#E3F2EC" : "#FBF3DF"; x.fillRect(0, 0, w, h); x.strokeStyle = hecho ? CIERRA : "#E3B45A"; x.lineWidth = 14; x.strokeRect(7, 7, w - 14, h - 14); x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = NAVY; x.font = "700 74px Georgia, serif"; x.fillText(E.quien + (hecho ? " ✓" : ""), w / 2, 68); x.font = "700 50px 'Segoe UI', Arial"; x.fillStyle = "#16696A"; x.fillText(E.todas ? "12, 16 y 20 cm" : `${E.m} cm`, w / 2, 138); }), m = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.39), luz(t, 0.25)); m.position.set(xCliente(i), 0.62, TIENDA.fondo / 2 + 0.014); grupoPlacas.add(m); });
 }
-function crearVitrina() {
-  VITRINA_Y = tarima(VITRINA.x, VITRINA.z, 2.0, ANCHO_VITRINA + 0.8);
-  armarVitrina();
-  obstaculos.push({ x: VITRINA.x, z: VITRINA.z, ancho: FONDO_VITRINA + 0.2, fondo: ANCHO_VITRINA + 0.2 });
+// las manillas puestas: las entregadas y la que se está tejiendo
+function armarPuesta() {
+  if (!mundo || !grupoPuesta) return; for (const o of [...grupoPuesta.children]) { grupoPuesta.remove(o); if (o.isInstancedMesh) { o.material.dispose(); o.dispose(); } else disponer(o); }
+  ENCARGOS.forEach((E, i) => { const activo = tejido && tejido.E === E, lista = activo ? tejido.lista : entregadas[E.id] ? (E.todas || [E.m]).map(m => ({ ...entregadas[E.id], muneca: m })) : []; lista.forEach((d, k) => {
+    const st = cierreDe({ ...d, porCm: 5 }), R = radioTienda(d.muneca), l = LADO_TIENDA, cy = E.todas ? TIENDA.alto + 0.3 + ESCALONES[k] : yMuneca(), m = mallaDeCuentas(st.N * FILAS, grupoPuesta); let n = 0; m.position.set(xCliente(i), cy, 0);
+    for (let j = 0; j < st.N; j++) { const a = (j + 0.5) / st.N * TAU; for (let r = 0; r < FILAS; r++) { aux.position.set(Math.sin(a) * R, (FILAS / 2 - r - 0.5) * l, Math.cos(a) * R); aux.rotation.set(0, a, 0); aux.scale.setScalar(l * 1.02); aux.updateMatrix(); m.setMatrixAt(n, aux.matrix); colorAux.copy(COLORES_3D[chaquiraDe(r, j, d)]); if (st.sobra && j >= st.reps * st.u) colorAux.lerp(ROJO_3D, 0.78); m.setColorAt(n++, colorAux); } }
+    m.userData.total = n; m.userData.activa = activo; m.count = activo && tejido.f < 1 ? Math.floor(tejido.f * st.N) * FILAS : n; const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, FILAS * l + 0.02, 4, 10), brillante(st.exacto ? CIERRA : ROJO, 0.8)); b.position.set(xCliente(i), cy, R + 0.014); b.visible = !activo || tejido.f >= 1; b.userData.broche = activo; grupoPuesta.add(b);
+  }); });
 }
+function crecerPuesta() { if (!grupoPuesta) return; for (const m of grupoPuesta.children) { if (m.userData.activa) m.count = tejido.f >= 1 ? m.userData.total : Math.floor(tejido.f * m.userData.total / FILAS) * FILAS; if (m.userData.broche) m.visible = tejido.f >= 1; } }
+function clienteTocado(e) { if (vista !== "encargos" || !mundo) return null; const h = apuntar(e).intersectObjects(dianas)[0]; return h ? ENCARGOS[h.object.userData.cliente] : null; }
 
+/* ---------- la decoración: aguja, frascos, carretes y collares que cuelgan ---------- */
+let decorado = null, collares = null;
+const bombillosDe = (g, an, al, y, z) => { const L = marcoDeLuces(an, al, 0.3).map(p => [p[0], p[1] + y, z]); bombillos(g, L); };
+function agujaYCuentas(x, z, giro) {
+  const y = mundo.alturaLocal(x, z), g = new THREE.Group(), { malla } = mundo; g.position.set(x, y, z); g.rotation.y = giro; decorado.add(g); const acero = materia("metal", "#D8DDE2", { metalness: 0.95, roughness: 0.2 }), hilo = materia("tela", "#2B62B4", { fuerza: 0.5 });
+  // el alfiletero, con gajos como una ahuyama
+  const gajos = []; for (let i = 0; i < 10; i++) gajos.push(new THREE.SphereGeometry(0.62, 20, 16).scale(0.72, 0.72, 1).translate(0, 0, 0.62).rotateY(i * TAU / 10)); malla(unir(gajos), terciopelo("#D8432B"), -1.5, 0.42, 0, g); malla(new THREE.SphereGeometry(0.17, 18, 12), oroPuro(), -1.5, 0.92, 0, g);
+  const eje = V3(0.34, 1, 0).normalize(), pie = V3(-1.3, 0.5, 0), L = 4.2, pt = t => pie.clone().addScaledVector(eje, t * L), cuerpo = malla(new THREE.CylinderGeometry(0.075, 0.03, L * 0.86, 16), acero, 0, 0, 0, g); cuerpo.position.copy(pt(0.43)); cuerpo.quaternion.setFromUnitVectors(ejeY, eje); const ojo = malla(new THREE.TorusGeometry(0.2, 0.05, 12, 36).scale(0.62, 1.5, 1), acero, 0, 0, 0, g); ojo.position.copy(pt(0.925)); ojo.quaternion.copy(cuerpo.quaternion);
+  // el hilo pasa por el ojo, baja y ensarta cuentas gigantes
+  const enPasto = (lx, lz, h) => { const q = V3(lx, 0, lz).applyAxisAngle(ejeY, giro); return V3(lx, mundo.alturaLocal(x + q.x, z + q.z) - y + h, lz); };
+  const o = pt(0.925), c = new THREE.CatmullRomCurve3([V3(o.x - 0.9, 2.2, -1.3), V3(o.x - 0.5, 3.6, -0.6), o, V3(o.x + 0.7, 3.3, 0.55), enPasto(1.6, 1.1, 1.35), enPasto(2.0, 1.0, 0.5), enPasto(2.7, 0.6, 0.45), enPasto(3.5, 0.35, 0.45), enPasto(4.3, 0.5, 0.45), enPasto(4.9, 1.0, 0.3), enPasto(5.2, 1.6, 0.04)]); malla(new THREE.TubeGeometry(c, 140, 0.035, 8), hilo, 0, 0, 0, g);
+  const grandes = [], geo = new THREE.LatheGeometry([[0.1, -0.34], [0.2, -0.44], [0.36, -0.44], [0.48, -0.28], [0.52, 0], [0.48, 0.28], [0.36, 0.44], [0.2, 0.44], [0.1, 0.34]].map(p => new THREE.Vector2(...p)), 32), m = new THREE.InstancedMesh(geo, vidrioDeCuenta(), 5); [0.565, 0.635, 0.705, 0.775, 0.845].forEach((t, i) => { aux.position.copy(c.getPointAt(t)); aux.quaternion.setFromUnitVectors(ejeY, c.getTangentAt(t)); aux.scale.setScalar(0.86); aux.updateMatrix(); m.setMatrixAt(i, aux.matrix); m.setColorAt(i, colorAux.set(["#E2542F", "#F6B62C", "#2B62B4", "#3F9A55", "#EE8A2A"][i])); const p = aux.position.clone().applyAxisAngle(ejeY, giro); grandes.push(p); fisica.circulo(x + p.x, z + p.z, 0.45, [-2, y + 1]); }); m.castShadow = m.receiveShadow = true; g.add(m); const a = V3(-1.5, 0, 0).applyAxisAngle(ejeY, giro); fisica.circulo(x + a.x, z + a.z, 1.1);
+}
+function frascoGigante(x, z, r, h, colores, s) {
+  const y = mundo.alturaLocal(x, z), { malla } = mundo, azar = azarFijo(s), dentro = []; malla(new THREE.CylinderGeometry(r + 0.15, r + 0.22, 0.5, 48), piedra(), x, y - 0.05, z, decorado); const d = 0.2; for (let f = 0; f * d * 0.84 < h * 0.8; f++) for (const q of [r - 0.13, r - 0.34]) { const n = Math.floor(TAU * q / d); for (let i = 0; i < n; i++) { const a = (i + azar() * 0.4 + f * 0.5) / n * TAU; dentro.push({ x: x + Math.cos(a) * q, y: y + 0.32 + f * d * 0.84 + azar() * 0.04, z: z + Math.sin(a) * q, giro: azar() * 6, ladea: azar() * 6, s: d, tono: variar(colores[Math.floor(azar() * colores.length)], azar, 0.06) }); } }
+  const tope = []; for (let i = 0; i < 40; i++) { const a = azar() * TAU, q = Math.sqrt(azar()) * (r - 0.15); tope.push({ x: x + Math.cos(a) * q, y: y + 0.34 + h * 0.8 + azar() * 0.08, z: z + Math.sin(a) * q, giro: azar() * 6, ladea: azar() * 6, s: d, tono: variar(colores[Math.floor(azar() * colores.length)], azar, 0.06) }); } repetir(decorado, cuentaGeo(), vidrioDeCuenta(), dentro.concat(tope)); const v = malla(new THREE.CylinderGeometry(r, r, h, 48, 1, true), new THREE.MeshPhysicalMaterial({ color: "#DDF1F0", roughness: 0.05, transparent: true, opacity: 0.17, depthWrite: false, side: THREE.DoubleSide, clearcoat: 1 }), x, y + 0.2 + h / 2, z, decorado); v.castShadow = false; malla(new THREE.TorusGeometry(r, 0.035, 10, 60).rotateX(Math.PI / 2), oroPuro(), x, y + 0.2 + h, z, decorado); malla(new THREE.CylinderGeometry(r * 0.94, r * 0.98, 0.24, 40), madera("#C08F57"), x, y + 0.36 + h, z, decorado); malla(new THREE.SphereGeometry(0.16, 20, 14), oroPuro(), x, y + 0.6 + h, z, decorado); fisica.circulo(x, z, r + 0.2);
+}
+// collares de cuentas colgados de poste a poste
+const POSTES = [[-5.5, 0.1], [-4.6, -4.9], [0.4, -6.6], [5.7, 5.9], [6.1, 2.4]], TRAMOS = [[0, 1], [1, 2], [3, 4]];
+function colgarCollares() {
+  const azar = azarFijo(5), postes = [], bolas = [], cuentas = [], alto = []; POSTES.forEach(([x, z]) => { const y = mundo.alturaLocal(x, z), h = 2.75 + azar() * 0.25; alto.push(y + h); postes.push({ x, y: y + h / 2, z, s: [1, h, 1] }); bolas.push({ x, y: y + h + 0.1, z }); fisica.circulo(x, z, 0.16); }); repetir(decorado, new THREE.CylinderGeometry(0.07, 0.1, 1, 14), madera("#7A5230"), postes); repetir(decorado, new THREE.SphereGeometry(0.17, 20, 14), brillante("#FFD27A", 1.1), bolas, { sombra: false });
+  for (const [a, b] of TRAMOS) for (const [caida, pico] of [[0.55, 0], [0.95, 2]]) { const A = V3(POSTES[a][0], alto[a] - 0.15, POSTES[a][1]), B = V3(POSTES[b][0], alto[b] - 0.15, POSTES[b][1]), n = Math.round(A.distanceTo(B) / 0.155); for (let i = 1; i < n; i++) { const t = i / n, p = A.clone().lerp(B, t), grande = i % 9 === 4; cuentas.push({ x: p.x, y: p.y - caida * 4 * t * (1 - t), z: p.z, s: grande ? 0.27 : 0.15, tono: grande ? "#F6B62C" : ["#FBE9C2", "#E2542F", "#3F9A55", "#2B62B4"][(Math.floor(i / 3) + pico) % 4] }); } }
+  collares = repetir(decorado, new THREE.SphereGeometry(0.5, 14, 10), vidrioDeCuenta(), cuentas);
+}
+function carretes() {
+  const lista = [[-5.0, 7.0, "#2B62B4", 0], [-4.5, 7.5, "#E2542F", 1], [-10.9, 5.4, "#F6B62C", 0], [-11.3, 4.5, "#3F9A55", 0], [5.9, 7.0, "#F6B62C", 1], [2.4, -7.6, "#E2542F", 0], [10.4, -2.4, "#EE8A2A", 0], [11.0, -3.0, "#2B62B4", 1]], tapas = [], hilo = []; for (const [x, z, tono, echado] of lista) { const y = mundo.alturaLocal(x, z), r = 0.34, p = { x, z, giro: x * 2, ladea: echado ? Math.PI / 2 : 0, y: y + (echado ? r + 0.02 : 0.36) }; hilo.push({ ...p, tono }); tapas.push(p); fisica.circulo(x, z, 0.42); }
+  const perfil = new THREE.LatheGeometry([[0, -0.36], [0.36, -0.36], [0.36, -0.28], [0.15, -0.24], [0.15, 0.24], [0.36, 0.28], [0.36, 0.36], [0, 0.36]].map(p => new THREE.Vector2(...p)), 28), vueltas = []; for (let i = 0; i < 12; i++) vueltas.push(new THREE.TorusGeometry(0.26, 0.024, 7, 28).rotateX(Math.PI / 2).translate(0, -0.25 + i * 0.0455, 0)); repetir(decorado, perfil, madera("#C08F57"), tapas); repetir(decorado, unir(vueltas), new THREE.MeshStandardMaterial({ roughness: 0.85 }), hilo);
+}
+function letreroPregunta(padre, a, b, x, y, z, ancho, color) {
+  const t = texturaLetrero(1024, 300, (c, w, h) => { c.fillStyle = color; c.fillRect(0, 0, w, h); c.strokeStyle = "#E3B45A"; c.lineWidth = 8; c.setLineDash([26, 18]); c.beginPath(); c.roundRect(20, 20, w - 40, h - 40, 46); c.stroke(); c.setLineDash([]); c.fillStyle = "#FBF3E0"; c.textAlign = "center"; c.textBaseline = "middle"; c.font = "700 104px Georgia, serif"; c.fillText(a, w / 2, 98, w - 90); c.fillText(b, w / 2, 210, w - 90); });
+  const canto = mundo.M(color), alto = ancho * 0.293, m = mundo.malla(new THREE.BoxGeometry(ancho, alto, 0.07), [canto, canto, canto, canto, conLuz(t, 0.1), canto], x, y, z, padre); return m;
+}
+const marcoDeLuces = (an, al, cada) => { const L = [], n = Math.round(al / cada), q = Math.round(an / cada); for (let i = 0; i <= n; i++) for (const s of [-1, 1]) L.push([s * an / 2, i / n * al]); for (let i = 1; i < q; i++) L.push([-an / 2 + i / q * an, al]); return L; };
+let geoBombillo = null; const COLOR_LUZ = ["#FFD98C", "#FFE9BF", "#FFD98C", "#FFE9BF"];
+function bombillos(padre, L) { geoBombillo = geoBombillo || new THREE.SphereGeometry(0.042, 10, 8); COLOR_LUZ.forEach((color, k) => { const l = L.filter((_, i) => i % 4 === k); if (l.length) repetir(padre, geoBombillo, new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.15 }), l.map(([x, y, z]) => ({ x, y, z: z + 0.06 })), { sombra: false }); }); }
+function construirSuelos(plaza) {
+  fisica = crearFisica({ limites: { xMin: -60, xMax: 60, zMin: -40, zMax: 60 }, permitido: (x, z) => z > mundo.rioLocal(x) + 7.5, terreno: (x, z) => mundo.alturaLocal(x, z) }); plaza.userData.matas.forEach(m => fisica.circulo(...m)); troncos.forEach(t => fisica.circulo(...t)); fisica.superficie(enElPiso, PISO); fisica.circulo(PORTAL.x, PORTAL.z, 0.8); fisica.caja(-2.9, 7.4, 1.15, 0.45, 0.35);
+}
 function construirEstacion() {
-  pisoDeParada(mundo, { radio: 6, color: TEAL_CLARO, tinta: TEAL_HONDO, huecos: [[335, 25], [160, 200]] });
-  crearManilla(); crearTelar(); crearVitrina();
-  armarManilla();
-  portal = crearPortal(mundo, { x: PORTAL.x, z: PORTAL.z, giro: Math.atan2(-PORTAL.x, -PORTAL.z), color: TEAL_CLARO });
-  totemDeParada(mundo, { x: -2.9, z: 7.2, giro: 0.35, grado: "8°", parada: 4, nombre: ["Hacedor de", "Manillas"], lema: ["Una manilla que", "cierra exacta"],
-    frase: ["N =", "k(a + s)"], acento: TEAL_CLARO, hondo: TEAL_HONDO });
-  rincon = crearRincon(mundo, OPCIONES_RINCON);
-  LUGARES.push(...rincon.lugares);
-  guias = personajes(mundo);
-  R_YINE = guias.crearPersonaje("yine"); R_YINE.raiz.visible = false;
-  mundo.alAnimar.push((tiempo, dt) => { if (!recorrido || !recorrido.activo) guias.animarPersonaje(R_YINE, tiempo, dt, 0); });
+  const plaza = pisoDeParada(mundo, { radio: 6, color: "#E9D9B2", tinta: "#B9652F", huecos: [[272, 95], [110, 240]] }); decorado = new THREE.Group(); mundo.escena.add(decorado); construirSuelos(plaza); pisoTejido(); crearMesaYMano(); crearTelar(); crearTienda(); agujaYCuentas(-7.9, -3.6, 0.75); frascoGigante(-8.6, -6.6, 0.85, 1.9, ["#E2542F", "#F6B62C", "#FBE9C2"], 3); frascoGigante(-6.6, -7.3, 0.7, 1.45, ["#2B62B4", "#3F9A55", "#FBE9C2"], 9); frascoGigante(9.4, 7.4, 0.75, 1.6, ["#EE8A2A", "#E2542F", "#F6B62C"], 14); colgarCollares(); carretes();
+  portal = crearPortal(mundo, { x: PORTAL.x, z: PORTAL.z, giro: Math.atan2(-PORTAL.x, -PORTAL.z), color: TEAL_CLARO }); totemDeParada(mundo, { x: -2.9, z: 7.4, giro: 0.35, grado: "8°", parada: 4, nombre: ["Hacedor de", "Manillas"], lema: ["Una manilla que", "cierra exacta"], frase: ["N =", "k(a + s)"], acento: TEAL_CLARO, hondo: TEAL_HONDO });
+  rincon = crearRincon(mundo, OPCIONES_RINCON); LUGARES.push(...rincon.lugares); rincon.circulos.forEach(c => fisica.circulo(...c)); fisica.superficie((x, z) => rincon.piso(x, z) !== null, (x, z) => rincon.piso(x, z)); redibujar();
+  guias = personajes(mundo); R_YINE = guias.crearPersonaje("yine"); R_YINE.raiz.visible = false;
+  mundo.alAnimar.push((tiempo, dt) => { if (!recorrido || !recorrido.activo) guias.animarPersonaje(R_YINE, tiempo, dt, 0); const d = Math.min(dt, 0.1); avanzarManilla(d); avanzarTejido(d); animarTelar(d); destello = Math.max(0, destello - d * 0.35); aroLuces.material.emissiveIntensity = 0.25 + 1.5 * destello; agrandarRotulos(); });
 }
+// en un celular la escena se ve de lejos: los rótulos crecen hasta que se puedan leer
+const ALTO_LEGIBLE_PX = 26;
+function agrandarRotulos() {
+  if (vista === "recorrido") return; const f = mundo.renderer.domElement.clientHeight / (2 * Math.tan(THREE.MathUtils.degToRad(mundo.camara.fov / 2)));
+  for (const s of grupoBroche.children) { if (!s.isSprite) continue; const u = s.userData; if (!u.base) u.base = s.scale.clone(); s.getWorldPosition(enCuadro); s.scale.copy(u.base).multiplyScalar(limitar(ALTO_LEGIBLE_PX / (u.base.y * f / enCuadro.distanceTo(mundo.camara.position)), 1, 2)); }
+}
+
+/* ---------- la versión dibujada: las mismas actividades en láminas ---------- */
+const lienzoLigera = nuevoLienzo(900);
+const tamLetra = (px, L = 900) => px * L / (lienzoLigera.clientWidth || L);   // la lámina se encoge en el celular: la letra se pide en píxeles de pantalla
+function letra(x, t, a, b, { px = 14, color = NAVY } = {}) { x.font = `700 ${tamLetra(px)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round"; x.lineWidth = tamLetra(4); x.strokeStyle = "#FBFAF6"; x.strokeText(t, a, b); x.fillStyle = color; x.fillText(t, a, b); }
+const linea = (x, a, b, c, d, color, g, raya = []) => { x.strokeStyle = color; x.lineWidth = g; x.setLineDash(raya); x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); x.setLineDash([]); };
+function pintarLamina() { const x = lienzoLigera.getContext("2d"), L = 900; x.save(); x.fillStyle = "#F6EEDC"; x.fillRect(0, 0, L, L); if (vista === "telar") laminaTelar(x, L); else if (vista === "encargos") laminaTienda(x, L); else if (probada && cierreManilla === 1) { x.translate(0, 120); dibujarAro(x, L, 660); } else laminaRegla(x, L); x.restore(); }
+// la manilla acostada en la regla, en tres renglones para que las chaquiras se distingan
+function laminaRegla(x, L) {
+  const d = actual(), por = Math.ceil(muneca / 3), cm = (L - 110) / por, s = cm / porCm, alto = Math.min(s, 24), N = columnasDe(d); for (let j = 0; j < N; j++) { const q = Math.floor(j / (por * porCm)), X = 55 + (j - q * por * porCm) * s, Z = 30 + q * 285; for (let r = 0; r < FILAS; r++) chaquira(x, X, Z + r * alto, s, alto, BEADS[chaquiraDe(r, j, d)].hex); if (parteManilla === "cierra" && j && j % (ancho + sep) === 0) { x.fillStyle = "#B8770F"; x.fillRect(X - 2.5, Z - 14, 5, FILAS * alto + 28); } }
+  for (let i = 0; i <= muneca; i++) { const q = Math.min(2, Math.floor(i / por)), X = 55 + (i - q * por) * cm, Z = 30 + q * 285 + FILAS * alto + 14; linea(x, X, Z, X, Z + 18, NAVY, 4); letra(x, String(i), X, Z + 18 + tamLetra(11), { px: 12 }); if (i < muneca && i - q * por < por) linea(x, X, Z, X + cm, Z, NAVY, 3); if (i && i % por === 0 && i < muneca + 1 && q) { linea(x, 55 + por * cm, Z - 285, 55 + por * cm, Z - 267, NAVY, 4); letra(x, String(i), 55 + por * cm, Z - 267 + tamLetra(11), { px: 12 }); } }
+}
+const telarEnLamina = () => { const s = Math.min(820 / ancho, 110); return { s, X: 450 - s * ancho / 2, Z: 400 - s * FILAS / 2 }; };
+function laminaTelar(x, L) { const { s, X, Z } = telarEnLamina(); x.fillStyle = "#8A5A33"; x.fillRect(0, 0, L, L); x.fillStyle = "#F0E2BF"; x.fillRect(20, 20, L - 40, L - 40); for (let r = 0; r < FILAS; r++) for (let c = 0; c < ancho; c++) chaquira(x, X + c * s, Z + r * s, s, s, BEADS[modulo[r][c]].hex); if (espejoLR) linea(x, L / 2, Z - 14, L / 2, Z + s * FILAS + 14, "#D9930F", 6, [18, 12]); if (espejoUD) linea(x, X - 14, Z + s * 3.5, X + s * ancho + 14, Z + s * 3.5, "#D9930F", 6, [18, 12]); x.strokeStyle = "#D9A93A"; x.lineWidth = 8; x.strokeRect(X - 5, Z - 5, s * ancho + 10, s * FILAS + 10); }
+function laminaTienda(x, L) {
+  const E = encargo; if (!E) { ENCARGOS.forEach((q, i) => { const X = 20 + (i % 2) * 440, Z = 30 + Math.floor(i / 2) * 285; x.fillStyle = entregadas[q.id] ? "#E3F2EC" : "#FFFDF6"; x.fillRect(X, Z, 420, 260); x.strokeStyle = entregadas[q.id] ? CIERRA : "#E3B45A"; x.lineWidth = 8; x.strokeRect(X, Z, 420, 260); letra(x, q.quien, X + 210, Z + 90, { px: 17 }); letra(x, entregadas[q.id] ? "Entregado" : q.todas ? "12, 16 y 20 cm" : `${q.m} cm`, X + 210, Z + 180, { px: 14, color: "#16696A" }); }); return; }
+  const activo = tejido && tejido.E === E, lista = activo ? tejido.lista : (E.todas || [E.m]).map(m => ({ ...(entregadas[E.id] || actual()), muneca: m, porCm: 5 })); lista.forEach((d, k) => { const N = columnasDe(d), st = cierreDe(d), s = (L - 60) / Math.max(...lista.map(columnasDe)) * 2, mitad = Math.ceil(N / 2), Z0 = (lista.length === 1 ? 230 : 50) + k * 290, hasta = activo ? tejido.f * N : entregadas[E.id] ? N : 0; letra(x, `${d.muneca} cm: ${N} chaquiras`, L / 2, Z0 - tamLetra(4), { px: 14 }); for (let j = 0; j < N; j++) { const q = j >= mitad ? 1 : 0, X = 30 + (j - q * mitad) * s, Z = Z0 + 30 + q * (FILAS * Math.min(s, 15) + 12), h = Math.min(s, 15); for (let r = 0; r < FILAS; r++) { if (j < hasta) chaquira(x, X, Z + r * h, s, h, BEADS[chaquiraDe(r, j, d)].hex); else { x.fillStyle = "#E3D6B6"; x.fillRect(X + 1, Z + r * h + 1, s - 2, h - 2); } } if (j < hasta && st.sobra && j >= st.reps * st.u) { x.fillStyle = "rgba(192,40,30,.5)"; x.fillRect(X, Z, s, FILAS * h); } } });
+}
+lienzoLigera.addEventListener("click", e => { if (vista !== "encargos" || encargo) return; const r = lienzoLigera.getBoundingClientRect(), i = Math.floor((e.clientX - r.left) / r.width * 2) + 2 * Math.floor(((e.clientY - r.top) / r.height * 900 - 30) / 285); if (ENCARGOS[i]) elegirEncargo(ENCARGOS[i]); });
 
 /* ---------- el rincón del juego y el atril: 3d/rincon.js ---------- */
-function figuraDelAtril(x, cx, cy) {
-  const s = 22, m = rombo(7);
-  for (let r = 0; r < FILAS; r++) for (let c = 0; c < 7; c++) chaquira(x, cx - 3.5 * s + c * s, cy - 3.5 * s + r * s, s, s, BEADS[m[r][c]].hex);
-}
+function figuraDelAtril(x, cx, cy) { const m = rombo(7), s = 17; for (let r = 0; r < FILAS; r++) for (let c = 0; c < 21; c++) chaquira(x, cx + (c - 10.5) * s, cy + (r - 3.5) * s, s, s, BEADS[m[r][c % 7]].hex); }
 const OPCIONES_RINCON = {
-  juego: { ...JUEGO, titulo: "El taller de chaquiras", destino: DESTINO_JUEGO, tarjeta: "tu tarjeta de tejedor" },
-  guia: { ...ATRIL, destino: DESTINO_GUIA, grado: "8°", nombre: "Hacedor de Manillas", acento: TEAL, hondo: TEAL_HONDO, dibujo: figuraDelAtril },
-  vistas: {
-    mostrar: v => mostrarPanel(v), recorrer: inicio => irARecorrido(inicio), avisar: texto => avisar(texto),
-    ocultarGlobo: () => { $("globo").hidden = true; }, cruzar: (destino, opciones) => cruzarPortal(destino, opciones)
-  }
+  juego: { ...JUEGO, titulo: "El taller de chaquiras", destino: DESTINO_JUEGO, tarjeta: "tu tarjeta de tejedor" }, guia: { ...ATRIL, destino: DESTINO_GUIA, grado: "8°", nombre: "Hacedor de Manillas", acento: TEAL, hondo: TEAL_HONDO, dibujo: figuraDelAtril },
+  vistas: { mostrar: v => mostrarPanel(v), recorrer: inicio => irARecorrido(inicio), avisar: texto => avisar(texto), ocultarGlobo: () => { $("globo").hidden = true; }, cruzar: (destino, opciones) => cruzarPortal(destino, opciones) }
 };
 
 /* ---------- las vistas de la estación ---------- */
 let vista = "llegada";
+const PANEL_DE = { manilla: "panelManilla", telar: "panelTelar", encargos: "panelEncargos", registro: "registro", guia: "panelGuia" };
 function mostrarPanel(nueva) {
-  vista = nueva;
-  if (recorrido && nueva !== "recorrido") recorrido.desactivar();
-  if (R_YINE && nueva !== "recorrido") R_YINE.raiz.visible = false;
-  $("panelManilla").hidden = nueva !== "manilla";
-  $("panelTelar").hidden = nueva !== "telar";
-  $("panelVitrina").hidden = nueva !== "vitrina";
-  $("panelRecorrido").hidden = nueva !== "recorrido";
-  if (rincon) rincon.mostrar(nueva);
-  latir();
+  vista = nueva; if (recorrido && nueva !== "recorrido") recorrido.desactivar(); for (const v of ["manilla", "telar", "encargos"]) $(PANEL_DE[v]).hidden = nueva !== v; $("panelRecorrido").hidden = nueva !== "recorrido"; if (rincon) rincon.mostrar(nueva); latir(); if (R_YINE) R_YINE.raiz.visible = nueva === "recorrido"; if (mundo) { grupoMano.visible = mallaManilla.visible = costuras.visible = nueva !== "encargos";  /* desde lejos, en un celular, la mano tapaba la tienda */ mundo.renderer.shadowMap.needsUpdate = true; $("mundo").style.cursor = ""; }
+  if (paneles) paneles.mostrar(PANEL_DE[nueva]); if (usarLigera) requestAnimationFrame(ponerLamina);
 }
-// encuadra un objeto de tamaño "tam" (o [ancho, alto]) visto desde "direccion", corriendo la cámara para que quede en el centro del espacio libre
-function encuadrar(panelId, centro, tam, direccion, ms = 900) {
-  const panel = $(panelId).getBoundingClientRect(), arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 6;
-  const libre = panelAlLado() ? { x0: 0, x1: Math.max(innerWidth * 0.3, panel.left - 12), y0: arriba, y1: innerHeight }
-                              : { x0: 0, x1: innerWidth, y0: arriba, y1: Math.max(arriba + innerHeight * 0.22, panel.top - 8) };
-  const tanMedio = Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)), aspecto = innerWidth / innerHeight;
-  const fraccionAncho = (libre.x1 - libre.x0) / innerWidth, fraccionAlto = (libre.y1 - libre.y0) / innerHeight;
-  const [tamAncho, tamAlto] = Array.isArray(tam) ? tam : [tam, tam];
-  const distancia = Math.max(1.2, tamAlto / (fraccionAlto * 2 * tanMedio), tamAncho / (fraccionAncho * 2 * tanMedio * aspecto));
-  const nx = ((libre.x0 + libre.x1) / innerWidth) - 1, ny = 1 - ((libre.y0 + libre.y1) / innerHeight);
-  const mitadAlto = distancia * tanMedio, mitadAncho = mitadAlto * aspecto, d = direccion.clone().normalize();
-  const arribaPantalla = Math.abs(d.y) > 0.99 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
-  const derecha = new THREE.Vector3().crossVectors(arribaPantalla, d).normalize(), sube = new THREE.Vector3().crossVectors(d, derecha).normalize();
-  const mira = centro.clone().add(derecha.multiplyScalar(-nx * mitadAncho)).add(sube.multiplyScalar(-ny * mitadAlto));
-  return mundo.viajar(mira.clone().addScaledVector(d, distancia), mira, ms);
+// encuadra algo de tamaño [ancho, alto] visto desde "direccion". El lienzo ya mide solo el espacio libre: 3d/paneles.js
+function encuadrar(centro, [ancho, alto], direccion, ms = 900) { const tan = Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)), d = direccion.clone().normalize(); return mundo.viajar(centro.clone().addScaledVector(d, Math.max(0.5, alto / (2 * tan), ancho / (2 * tan * mundo.camara.aspect))), centro, ms); }
+// se acerca todo lo que puede sin que ninguno de los puntos se salga del cuadro; sirve igual en un celular angosto
+const camaraPrueba = new THREE.PerspectiveCamera(), enCuadro = new THREE.Vector3();
+function encuadrarPuntos(pts, direccion, ms = 900, margen = 0.9) {
+  const d = direccion.clone().normalize(), c = new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3()), K = camaraPrueba; K.fov = mundo.lente; K.aspect = mundo.camara.aspect; K.near = 0.1; K.far = 500; K.updateProjectionMatrix(); let L = 12;
+  for (let n = 0; n < 14; n++) {
+    K.position.copy(c).addScaledVector(d, L); K.lookAt(c); K.updateMatrixWorld(); let a = 9, b = -9, e = 9, f = -9; for (const p of pts) { enCuadro.copy(p).project(K); a = Math.min(a, enCuadro.x); b = Math.max(b, enCuadro.x); e = Math.min(e, enCuadro.y); f = Math.max(f, enCuadro.y); }
+    const t = Math.tan(THREE.MathUtils.degToRad(K.fov / 2)) * L, der = new THREE.Vector3().setFromMatrixColumn(K.matrixWorld, 0), sube = new THREE.Vector3().setFromMatrixColumn(K.matrixWorld, 1); c.addScaledVector(der, (a + b) / 2 * t * K.aspect).addScaledVector(sube, (e + f) / 2 * t); L = Math.max(2, L * (0.3 + 0.7 * Math.max(b - a, f - e) / 2 / margen));
+  }
+  return mundo.viajar(c.clone().addScaledVector(d, L), c, ms);
 }
-// la manilla de frente, con el broche a la vista; la cámara queda a la izquierda del portal para no entrar en su luz
-function encuadrarManilla(ms) {
-  const R = radioManilla(muneca);
-  return encuadrar("panelManilla", new THREE.Vector3(BRAZO.x - 0.4, PISO + BRAZO.alto + (panelAlLado() ? 0.6 : -0.05), BRAZO.z), [2 * R + (panelAlLado() ? 3.6 : 2.4), FILAS * LADO_CHAQUIRA + (panelAlLado() ? 4.6 : 3.2)], new THREE.Vector3(-0.35, 0.42, 1), ms);
+const ENCUADRES = {
+  manilla(ms) {
+    if (probada) { const R = radioDe(muneca); return encuadrar(V3(MANO.x, PISO + MANO.alto + 0.02, MANO.z + R * 0.5), [2 * R + 0.55, 1.75], V3(0, 0.2, 1), ms); }
+    const L = muneca * CM_EN_ESCENA / 2, y = PISO + MESA.alto, P = [-L, L].flatMap(x => [V3(x, y, MESA.z - 0.5), V3(x + Math.sign(x) * 0.14, y, MESA.z + 0.5)]); return encuadrarPuntos(P, V3(0, 1, 0.75), ms, 0.95);
+  },
+  telar(ms) { const T = TELAR; return encuadrar(V3(T.x + Math.sin(T.giro) * 0.17, T.y + 0.1 + ALTO_TELAR, T.z + Math.cos(T.giro) * 0.17), [ancho * T.lado + 0.35, FILAS * T.lado + 0.45], V3(Math.sin(T.giro), 0.03, Math.cos(T.giro)), ms); },
+  encargos(ms) {
+    const frente = V3(Math.sin(TIENDA.giro), 0.12, Math.cos(TIENDA.giro)); if (!encargo) return encuadrar(enTienda(0, 1.55, 0.3), [TIENDA.ancho + 0.1, 3.0], frente, ms); const i = ENCARGOS.indexOf(encargo), torre = encargo.todas; return encuadrar(enTienda(xCliente(i), torre ? TIENDA.alto + 0.68 : yMuneca() + 0.1, 0.2), torre ? [1.15, 1.45] : [0.98, 0.95], frente, ms);
+  }
+};
+function reencuadrar(ms) { if (usarLigera) { ponerLamina(); return; } if (!mundo || vista === "recorrido") return; if (ENCUADRES[vista]) ENCUADRES[vista](ms); else if (rincon) rincon.reencuadrar(vista, ms); }
+// en la versión dibujada, la lámina llena el espacio que deja el panel
+function ponerLamina() {
+  if (vista === "cruce") { $("ligera").replaceChildren(); return; } if ($("ligera").firstChild !== lienzoLigera) $("ligera").replaceChildren(lienzoLigera);
+  const arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 8, panel = $(PANEL_DE[vista] || "panelRecorrido").getBoundingClientRect(), alLado = panel.width && panel.width < innerWidth - 40 && panel.left > 40, ancho = (alLado ? panel.left : innerWidth) - 24, alto = (alLado ? innerHeight : panel.top) - arriba - 12, lado = Math.max(110, Math.min(ancho, alto, 720));
+  Object.assign(lienzoLigera.style, { width: lado + "px", height: lado + "px", left: 12 + (ancho - lado) / 2 + "px", top: arriba + Math.max(0, (alto - lado) / 2) + "px" });
 }
-const encuadrarTelar = ms => encuadrar("panelTelar", new THREE.Vector3(TELAR.x, TELAR_Y + 1.6, TELAR.z), [3.4, 2.9], new THREE.Vector3(1, 0.14, 0.12), ms);
-const encuadrarVitrina = ms => encuadrar("panelVitrina", new THREE.Vector3(VITRINA.x, VITRINA_Y + 1.95, VITRINA.z), [6.3, 4.1], new THREE.Vector3(1, 0.16, 0.1), ms);
-const ENCUADRES = { manilla: encuadrarManilla, telar: encuadrarTelar, vitrina: encuadrarVitrina };
-addEventListener("resize", () => { if (usarLigera) { ajustarLigera(); return; } if (mundo && ENCUADRES[vista]) ENCUADRES[vista](0); });
+async function irA(nueva) { mostrarPanel(nueva); $("globo").hidden = true; if (mundo) { mundo.soltarEncuadre(); mundo.camara.clearViewOffset(); await ENCUADRES[nueva](900); } }
 
-async function irA(cual) {
-  mostrarPanel(cual); $("globo").hidden = true;
-  if (cual === "manilla") explicar();
-  if (cual === "telar") { dibujarEditor(); $("telarMsg").textContent = ""; $("telarMsg").className = "lectura"; if (!panelAlLado()) decirYine("Toca las casillas para pintar el módulo. Con los espejos, cada chaquira se repite al otro lado.", { segundos: 6 }); }
-  if (cual === "vitrina") { pintarEncargos(); }
-  if (usarLigera) { dibujarLigera(); $("ligera").replaceChildren(lienzoLigera); $("ligera").hidden = false; ajustarLigera(); return; }
-  mundo.soltarEncuadre(); await ENCUADRES[cual]();
-}
-document.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => irA(b.dataset.ir));
-
-/* ---------- la vista ligera: la manilla cerrada dibujada ---------- */
-const lienzoLigera = document.createElement("canvas"); lienzoLigera.width = 640; lienzoLigera.height = 400;
-function dibujarLigera() {
-  const g = lienzoLigera.getContext("2d"); g.fillStyle = "#FBFAF6"; g.fillRect(0, 0, 640, 400); dibujarAro(g, 640, 400);
-}
-function ajustarLigera() {
-  const panel = [$("panelManilla"), $("panelTelar"), $("panelVitrina")].find(p => !p.hidden); if ($("ligera").hidden || !panel) return;
-  const arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 10, r = panel.getBoundingClientRect();
-  const fondo = panelAlLado() ? innerHeight - 12 : r.top - 10, ancho = panelAlLado() ? r.left - 24 : innerWidth - 24;
-  const lado = Math.max(140, Math.min(ancho, (fondo - arriba) * 640 / 400, 640));
-  lienzoLigera.style.width = lado + "px";
-  $("ligera").style.paddingTop = arriba + "px"; if (panelAlLado()) $("ligera").style.paddingRight = (innerWidth - r.left + 12) + "px";
+function irAManilla(parte) { if (parte) parteManilla = parte; if (encargo) encargo = null; redibujar(); return irA("manilla"); }
+function irATelar() { pintarTelarPanel(); return irA("telar"); }
+function irAEncargos(E) { if (E && E !== encargo) elegirEncargo(E); else if (E === null) { encargo = null; redibujar(); } else redibujar(); return irA("encargos"); }
+// cerrar un tablero, por la X o tocando por fuera: Yine queda de pie frente a lo que estaba mirando
+function cerrarTablero() {
+  $("globo").hidden = true; if (usarLigera) { mostrarPanel("recorrido"); return; } const parar = (x, z, mx, mz) => irARecorrido({ x, y: fisica.piso(x, z).y, z, yaw: rumboHacia(mx - x, mz - z), ms: 700 });
+  if (vista === "telar") return parar(TELAR.x + Math.sin(TELAR.giro) * 2.6, TELAR.z + Math.cos(TELAR.giro) * 2.6, TELAR.x, TELAR.z); if (vista === "encargos") { const p = enTienda(0, 0, 3.0); return parar(p.x, p.z, TIENDA.x, TIENDA.z); } parar(0, 3.1, 0, 0);
 }
 
 /* ---------- mundo libre: el estudiante orienta a Yine ---------- */
 const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
-const PASO_EXTRA_TERCERA = 1.8;
-const PISTA_CAMINAR = (ES_TACTIL
-  ? "Orienta a Yine: mueve la palanca para que camine y arrastra la pantalla para mirar."
-  : "Orienta a Yine con W, A, S, D o las flechas y mueve el ratón para mirar; con E usa lo que tiene cerca.")
-  + " En el centro está la mano gigante con su manilla, el broche al frente. A la izquierda, fuera de la plaza, están el telar y la vitrina de los encargos.";
+const PASO_EXTRA_TERCERA = 1.8;   // la cámara va 3,4 m detrás de Yine
+const PISTA_CAMINAR = (ES_TACTIL ? "Orienta a Yine: mueve la palanca para que camine y arrastra la pantalla para mirar." : "Orienta a Yine con W, A, S, D o las flechas y mueve el ratón para mirar; con E usa lo que tiene cerca.") + " En la mesa se mide la manilla; en el telar se teje y en la tienda esperan los encargos.";
 let cerca = null;
 const LUGARES = [
-  { id: "manilla", x: BRAZO.x, z: BRAZO.z + 2.6, radio: 1.9, texto: "Ajustar la manilla", accion: () => irA("manilla") },
-  { id: "telar", x: TELAR.x + 2.0, z: TELAR.z, radio: 2.0, texto: "Pintar el módulo", accion: () => irA("telar") },
-  { id: "vitrina", x: VITRINA.x + 2.2, z: VITRINA.z, radio: 2.6, texto: "Ver los encargos", accion: () => irA("vitrina") },
+  { id: "mesa", x: 0, z: 2.3, radio: 1.9, texto: "Medir la manilla", accion: () => irAManilla() },
+  { id: "mano", x: 0, z: -0.6, radio: 1.3, texto: "Probar la manilla", accion: () => irAManilla("cierra") },
+  { id: "telar", x: TELAR.x + Math.sin(TELAR.giro) * 1.3, z: TELAR.z + Math.cos(TELAR.giro) * 1.3, radio: 1.9, texto: "Tejer una figura", accion: () => { encargo = null; irATelar(); } },
+  { id: "tienda", x: TIENDA.x + Math.sin(TIENDA.giro) * 1.5, z: TIENDA.z + Math.cos(TIENDA.giro) * 1.5, radio: 2.3, texto: "Atender la tienda", accion: () => irAEncargos(null) },
   { id: "portal", x: PORTAL.x, z: PORTAL.z, radio: 1.6, texto: "Volver a la ronda", accion: () => cruzarPortal("index.html#g8") }
 ];
 function actualizarCerca(x, z, forzar = false) {
-  let nuevo = null;
-  for (const l of LUGARES) if (Math.hypot(x - l.x, z - l.z) < l.radio) { nuevo = l; break; }
-  if (nuevo === cerca && !forzar) return;
-  cerca = nuevo;
-  $("btnAccion").textContent = cerca ? cerca.texto + (ES_TACTIL ? "" : " (E)") : "Ir a la manilla";
+  const nuevo = LUGARES.find(l => Math.hypot(x - l.x, z - l.z) < l.radio) || null; if (nuevo === cerca && !forzar) return;
+  cerca = nuevo; $("btnAccion").textContent = cerca ? cerca.texto + (ES_TACTIL ? "" : " (E)") : "Ir a la mesa";
 }
-$("btnAccion").onclick = () => { $("globo").hidden = true; if (cerca) cerca.accion(); else irA("manilla"); };
+botonConDosDedos($("btnAccion"), () => { $("globo").hidden = true; if (cerca) cerca.accion(); else irAManilla(); });
 addEventListener("keydown", e => {
   if (e.code !== "KeyE" || !recorrido || !recorrido.activo || !cerca || e.target.closest("input, textarea")) return;
   e.preventDefault(); $("globo").hidden = true; cerca.accion();
 });
-let ultimaPos = { x: 0, z: 0 };
+let ultimaPos = { x: PORTAL.x, y: Y + 0.05, z: PORTAL.z - 2 };
 function moverYine({ x, y, z, rumbo, vel, tercera, dt }) {
-  ultimaPos = { x, z }; actualizarCerca(x, z);
+  ultimaPos = { x, y, z }; actualizarCerca(x, z);
   R_YINE.raiz.visible = tercera; R_YINE.raiz.position.set(x, y, z);
-  let giro = rumbo - R_YINE.raiz.rotation.y; giro = Math.atan2(Math.sin(giro), Math.cos(giro));
-  R_YINE.raiz.rotation.y += giro * Math.min(1, dt * 9);
+  let giro = rumbo - R_YINE.raiz.rotation.y; giro = Math.atan2(Math.sin(giro), Math.cos(giro)); R_YINE.raiz.rotation.y += giro * Math.min(1, dt * 9);
   guias.animarPersonaje(R_YINE, mundo.reloj.t, dt, vel);
 }
-$("btnVista").onclick = () => {
+botonConDosDedos($("btnVista"), () => {
   const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras);
   $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con sus ojos" : "Ver a Yine";
-  $("btnVista").blur();
-};
-$("btnSalto").hidden = !ES_TACTIL;
-$("btnSalto").onclick = () => recorrido.saltar();
-async function irARecorrido(inicio) {
-  if (!recorrido) return;
-  mostrarPanel("recorrido");
-  cerca = undefined; actualizarCerca(inicio ? inicio.x : ultimaPos.x, inicio ? inicio.z : ultimaPos.z, true);
-  await recorrido.activar(inicio);
-}
-document.querySelectorAll("[data-recorrer]").forEach(b => b.onclick = () => {
-  $("globo").hidden = true;
-  if (vista === "telar") { irARecorrido({ x: TELAR.x + 2.4, z: TELAR.z, yaw: rumboHacia(-1, 0), ms: 700 }); return; }
-  if (vista === "vitrina") { irARecorrido({ x: VITRINA.x + 2.5, z: VITRINA.z, yaw: rumboHacia(-1, 0), ms: 700 }); return; }
-  const x = BRAZO.x - 0.4, z = BRAZO.z + 2.9; irARecorrido({ x, z, yaw: rumboHacia(BRAZO.x - x, BRAZO.z - z), ms: 700 });
+  $("btnVista").blur();   // el foco vuelve a la escena: se sigue caminando sin tocar otra parte
 });
-
-/* ---------- el portal del juego, el atril y el cruce de portales (3d/rincon.js) ---------- */
+$("btnSalto").hidden = !ES_TACTIL; botonConDosDedos($("btnSalto"), () => recorrido.saltar(), { alBajar: true });
+async function irARecorrido(inicio) {
+  if (!recorrido) return; mostrarPanel("recorrido");
+  if (!inicio) inicio = { ...ultimaPos, yaw: recorrido.rumboVista, ms: 600 };
+  R_YINE.raiz.position.set(inicio.x, inicio.y ?? fisica.piso(inicio.x, inicio.z).y, inicio.z); R_YINE.raiz.rotation.y = inicio.yaw + Math.PI;   // desde el primer cuadro está en su sitio
+  cerca = undefined; actualizarCerca(inicio.x, inicio.z, true); await recorrido.activar(inicio);
+}
 const cruzarPortal = (destino, opciones = {}) => cruce.cruzar(destino, { puerta: portal, ...opciones });
 document.querySelector(".hud .volver").addEventListener("click", e => { e.preventDefault(); cruzarPortal(e.currentTarget.getAttribute("href")); });
 
 /* ---------- arranque ---------- */
-const habiaAvance = recuperar();
-$("mNombre").value = nombreManilla;
-pintarMuestras(); pintarInterruptores(); pintarPanelManilla(); dibujarEditor(); pintarEncargos();
+// la mañana: sol limpio del oriente y neblina suave que sube del río
+const MANANA = { arriba: "#3A86CF", abajo: "#E6EEE6", sol: "#FFE9C4", fuerzaSol: 3.1, cieloLuz: "#E8F0F2", sueloLuz: "#8FA06A", fuerzaCielo: 0.78, dirSol: [0.55, 0.78, 0.5], exposicion: 1.0, brilloCielo: 0.97, niebla: [110, 480], rayos: { densidad: 0.008, alto: 2.4, color: "#F4F1DE", tope: 0.12 }, grado: { sombra: [0.99, 1.0, 1.02], luz: [1.03, 1.01, 0.97], contraste: 1.06, saturacion: 1.14, vineta: 0.08 } };
+const habiaAvance = recuperar(); $("mNombre").value = nombreManilla; pintarPasos(); pintarModos(); pintarManilla(); pintarTelarPanel(); pintarTienda();
 const antesDeCruzar = () => { $("globo").hidden = true; mostrarPanel("cruce"); if (recorrido) recorrido.desactivar(); };
-if (usarLigera) {
-  rincon = crearRincon(null, OPCIONES_RINCON);
-  cruce = crearCruce({ mundo: null, antes: antesDeCruzar });
-  $("mundo").hidden = true;
-  document.querySelectorAll("[data-recorrer]").forEach(b => { b.hidden = true; });
-  $("velo").classList.remove("on");
-  if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D: estás en la vista ligera, con la misma manilla.");
-  irA("manilla");
-  decirYine(habiaAvance ? "Aquí está tu manilla, tal como la dejaste." : "Cambia la muñeca y el separador hasta que el broche se ponga verde: la figura tiene que caber un número exacto de veces.", { segundos: 9 });
-} else {
-  mundo = crearMundo($("mundo"), { slot: 3 });
-  const zonaLibre = (x, z) => (x > -4 && x < 8 && z > 4 && z < 18) || Math.hypot(x, z + 0.5) < 11 || (x > -13.5 && x < -3 && z > -2 && z < 13.5);
-  ({ troncos } = construirRonda(mundo, { zonaLibre }));
-  construirEstacion();
-  cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => { rincon.apagar(); irARecorrido(); } });
-  recorrido = crearRecorrido(mundo, {
-    limites: { xMin: -60, xMax: 60, zMin: -40, zMax: 60 },
-    permitido: (x, z) => z > mundo.rioLocal(x) + 7.5,
-    piso: (x, z) => {
-      if (Math.hypot(x, z) < 5.4) return ALTO_PISO_PARADA;
-      if (Math.abs(x - TELAR.x) < 0.9 && Math.abs(z - TELAR.z) < 1.8) return TELAR_Y;
-      if (Math.abs(x - VITRINA.x) < 0.9 && Math.abs(z - VITRINA.z) < 3.3) return VITRINA_Y;
-      const enLaLosa = rincon.piso(x, z); if (enLaLosa !== null) return enLaLosa;
-      return mundo.alturaLocal(x, z);
-    },
-    alMoverse: moverYine,
-    obstaculos,
-    circulos: (circulos.push(...troncos, [PORTAL.x, PORTAL.z, 0.8], ...rincon.circulos), circulos)
+function armarPaneles() {
+  const t = { cerrar: cerrarTablero }; paneles = crearPaneles({
+    tabla: { panelManilla: { titulo: "La manilla en la regla", ...t }, panelTelar: { titulo: "El telar", ...t }, panelEncargos: { titulo: "La tienda de encargos", ...t }, registro: { titulo: "Portal del juego", cerrar: () => $("regSeguir").click() }, panelGuia: { titulo: "La guía", cerrar: () => $("guiaSeguir").click() } },
+    lienzo: $("mundo"), mundo: () => mundo, esTrabajo: e => vista === "telar" ? !!celdaTocada(e) : !!clienteTocado(e) || usarLigera && vista === "encargos", alMedir: reencuadrar, abrir: id => { if (id === "registro") rincon.abrirRegistro(); else if (id === "panelGuia") rincon.abrirGuia(); else if (id === "panelTelar") irATelar(); else if (id === "panelEncargos") irAEncargos(); else irAManilla(); }
   });
-  const desde = new URLSearchParams(location.search).get("desde");
-  const { puerta, paso } = rincon.puertaDeLlegada(desde, portal);
-  mundo.colocar(puerta.centro.clone().addScaledVector(puerta.normal, -0.6), puerta.centro.clone().addScaledVector(puerta.normal, 4));
-  const salida = puerta.centro.clone().addScaledVector(puerta.normal, paso + PASO_EXTRA_TERCERA);
-  requestAnimationFrame(() => requestAnimationFrame(async () => {
-    $("velo").classList.remove("on");
-    await irARecorrido({ x: salida.x, z: salida.z, yaw: Math.atan2(-puerta.normal.x, -puerta.normal.z), ms: 1500 });
-    const n = Object.keys(entregadas).length;
-    if (!desde) decirYine(habiaAvance ? `Tu manilla sigue en la mano gigante y llevas ${n} de 4 encargos entregados. ` + PISTA_CAMINAR : PISTA_CAMINAR, { segundos: 14 });
-  }));
 }
-/* ---------- la misión, las partes del tablero y la predicción: 3d/mision.js ---------- */
-const etapas = porEtapas("panelManilla", [
-  { nombre: "1. Mi chaquira", ver: ["#filaPorCm", "#pistaCm"] },
-  { nombre: "2. Que cierre", ver: ["#filaAjuste", ".fila [data-ir]"] }
-], { inicial: 1, alCambiar: () => { if (mundo && vista === "manilla") dispatchEvent(new Event("resize")); } });
-pedirPrediccion({ panel: "panelManilla", antesDe: "#calc", tapar: ["#divs"], caso: () => `${columnasDe(actual())}/${ancho}`, activa: () => vista === "manilla" && cierre().sobra > 0 && (panelAlLado() || etapas.actual === 1),
-  pregunta: () => `hay ${columnasDe(actual())} columnas y la figura ocupa ${ancho}. ¿Qué separador hace que cierre?`, opciones: () => [0, 1, 2, 3, 4], real: () => sep, acierta: d => columnasDe(actual()) % (ancho + d) === 0,
-  alResponder: v => { sep = v; redibujar(); },
-  comenta: (dijo, r, ok) => ok ? `¡Cierra! ${columnasDe(actual())} ÷ (${ancho} + ${dijo}) da exacto.` : `Con ${dijo} no: ${columnasDe(actual())} ÷ ${ancho + dijo} deja ${columnasDe(actual()) % (ancho + dijo)} columnas sueltas. Busca un divisor.` });
-let arreglada = false, midio = false; ["cmMenos", "cmMas"].forEach(id => $(id).addEventListener("click", () => { midio = true; }));
-["spMenos", "spMas", "wrMenos", "wrMas"].forEach(id => $(id).addEventListener("click", () => { arreglada = arreglada || cierre().exacto; }));
-crearMision({ clave: "livima_trenza3d", insignia: "Hacedor de Manillas", pasos: [
-  { texto: "Arregla la manilla que no cierra", ayuda: "Las columnas rojas sobran. Cambia el separador.", hecho: () => { arreglada = arreglada || (cierre().exacto && sep !== 1); return arreglada; }, ir: () => { irA("manilla"); etapas.ir(1); }, boton: "Arreglar" },
-  { texto: "Mide tu propia chaquira", ayuda: "¿Cuántas caben en 1 cm? No todas son iguales.", hecho: () => midio, ir: () => { irA("manilla"); etapas.ir(0); }, boton: "Medir" },
-  { texto: "Pinta tu módulo en el telar", ayuda: "Usa los espejos para que quede simétrico.", hecho: () => vista === "telar" && tieneColor(), ir: () => irA("telar"), boton: "Al telar" },
-  { texto: "Entrega los cuatro encargos", ayuda: "Cada cliente tiene su muñeca y su gusto.", hecho: () => ENCARGOS.every(E => entregadas[E.id]), ir: () => irA("vitrina"), boton: "A la vitrina" }
+if (usarLigera) {
+  rincon = crearRincon(null, OPCIONES_RINCON); cruce = crearCruce({ mundo: null, antes: antesDeCruzar });
+  $("mundo").hidden = true; $("ligera").hidden = false; document.querySelectorAll("#btnVista,#btnSalto,#btnAccion").forEach(b => { b.hidden = true; }); $("lugaresDibujo").hidden = false; $("panelRecorrido").classList.add("dibujo"); $("dibujoMesa").onclick = () => irAManilla(); $("dibujoTelar").onclick = () => { encargo = null; irATelar(); }; $("dibujoTienda").onclick = () => irAEncargos(null);
+  $("velo").classList.remove("on"); if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D. Estás en la versión dibujada, con las mismas actividades."); else if (!pidenLigera) avisar("Sigues en la versión dibujada. Para volver al 3D, abre Ajustes.");
+  armarPaneles(); { let antes = performance.now(); const cuadro = t => { const dt = Math.min(0.1, Math.max(0, t - antes) / 1000); antes = t; avanzarManilla(dt); avanzarTejido(dt); if (!document.hidden) pintarLamina(); requestAnimationFrame(cuadro); }; requestAnimationFrame(cuadro); }
+  redibujar(); irAManilla(); decirYine(habiaAvance ? "Aquí está tu manilla, tal como la dejaste." : "Mide cuántas chaquiras tiene de largo esta manilla.", { segundos: 9 });
+} else {
+  try { mundo = crearMundo($("mundo"), { slot: 3, atmosfera: { hora: MANANA, crearImagen, crearCalidad, segunColor, sembrarPalmas, alRendirse: () => ofrecerDibujada({ motivo: "Tu equipo dibuja el 3D muy despacio.", guardarTodo: guardar, alSeguir: () => { mundo.calidad.seguirEn3D(); avisar("Sigues en 3D. Puedes cambiar en Ajustes cuando quieras."); } }) } }); }
+  catch (error) { console.error("El 3D no arrancó:", error); abrirVersion(true); throw error; }
+  $("mundo").addEventListener("webglcontextlost", e => { e.preventDefault(); ofrecerDibujada({ motivo: "El equipo cerró el 3D para liberar memoria.", guardarTodo: guardar }); });
+  const zonaLibre = (x, z) => (x > -4 && x < 8 && z > 4 && z < 18) || Math.hypot(x, z) < 12.2;
+  ({ troncos } = construirRonda(mundo, { zonaLibre })); construirEstacion(); armarPaneles(); cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => { rincon.apagar(); irARecorrido(); } });
+  recorrido = crearRecorrido(mundo, { fisica, alMoverse: moverYine, alRescatar: () => avisar("Yine quedó sin salida y volvió a un lugar despejado.", 5), distancia: () => 3.8 });
+  const desde = new URLSearchParams(location.search).get("desde"), { puerta, paso } = rincon.puertaDeLlegada(desde, portal);   // se sale por donde se entró
+  mundo.colocar(puerta.centro.clone().addScaledVector(puerta.normal, -0.6), puerta.centro.clone().addScaledVector(puerta.normal, 4)); const salida = puerta.centro.clone().addScaledVector(puerta.normal, paso + PASO_EXTRA_TERCERA);
+  requestAnimationFrame(() => requestAnimationFrame(async () => { $("velo").classList.remove("on"); await irARecorrido(desde ? { x: salida.x, z: salida.z, yaw: Math.atan2(-puerta.normal.x, -puerta.normal.z), ms: 1500 } : { x: -0.9, z: 4.4, yaw: rumboHacia(0.12, -1), ms: 1500 }); if (!desde && vista === "recorrido") decirYine((habiaAvance ? "Tu manilla sigue en la mesa. " : "") + PISTA_CAMINAR, { segundos: 14 }); }));
+}
+conectarPintura();
+// a los clientes se les atiende tocándolos en la tienda
+if (mundo) {
+  $("mundo").addEventListener("click", e => { const E = clienteTocado(e); if (E && E !== encargo) elegirEncargo(E); });
+  $("mundo").addEventListener("pointermove", e => { if (e.pointerType === "mouse" && vista === "encargos") $("mundo").style.cursor = clienteTocado(e) ? "pointer" : ""; });
+}
+/* ---------- la misión: 3d/mision.js ---------- */
+crearMision({ clave: "livima_trenza3d_b", insignia: "Hacedor de Manillas", pasos: [
+  { texto: "Mide la manilla", ayuda: "De centímetros a chaquiras, con la regla de la mesa.", hecho: () => midio, ir: () => irAManilla("mide"), boton: "A la mesa" },
+  { texto: "Haz que cierre", ayuda: "La figura tiene que caber un número exacto de veces.", hecho: () => arreglada, ir: () => irAManilla("cierra"), boton: "A la mesa" },
+  { texto: "Teje tu propia figura", ayuda: "Toca las chaquiras del telar.", hecho: () => pinto, ir: () => { encargo = null; irATelar(); }, boton: "Al telar" },
+  { texto: "Entrega los cuatro encargos", ayuda: "Cada cliente tiene su muñeca y su gusto.", hecho: () => SOLOS.every(E => entregadas[E.id]), ir: () => irAEncargos(null), boton: "A la tienda" },
+  { texto: "Teje para el grupo de danza", ayuda: "Una sola figura para tres muñecas distintas.", hecho: () => !!entregadas.grupo, ir: () => irAEncargos(ENCARGOS[4]), boton: "A la tienda" }
 ] });
-window.__estacion = { get mundo() { return mundo; }, get recorrido() { return recorrido; }, get estado() { return { muneca, ancho, sep, modo, cierre: cierre(), conteo: conteo(), entregadas: Object.keys(entregadas) }; },
-  irA, poner(o) { if (o.muneca) muneca = o.muneca; if (o.ancho) cambiarAncho(o.ancho); if (o.sep !== undefined) sep = o.sep; if (o.modo) modo = o.modo; pintarInterruptores(); redibujar(); },
-  elegir(id) { encSel = ENCARGOS.find(E => E.id === id); muneca = encSel.m; redibujar(); }, entregar: () => $("entregar").click() };   // para las pruebas automáticas
+// la lista de la misión también lleva su X y su Volver
+{ const lista = $("misionLista"), ficha = document.querySelector(".mision-ficha"), cerrar = () => { if (!lista.hidden) ficha.click(); }; const poner = () => { if (!lista.hidden && !lista.querySelector(".cabeza")) lista.prepend(cabeza("La misión", { volver: cerrar, cerrar })); }; new MutationObserver(poner).observe(lista, { childList: true, attributes: true }); addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); }); }
+crearAjustes({ mundo, recorrido, guardarTodo: guardar, dibujada: usarLigera });
+paneles.conMenus([$("misionLista"), document.querySelector(".ajustes")]);
+if (mundo) {
+  // Yine, lo que lleva y Fibo se ven enteros mientras se camina: ni el mensaje ni los mandos les quedan encima
+  const cajaYine = new THREE.Box3(), cajaFibo = new THREE.Box3();
+  despeje = despejarVista({ THREE, mundo, activa: () => vista === "recorrido" && recorrido.activo && recorrido.tercera, cuerpos: () => {
+    const p = R_YINE.raiz.position; cajaYine.min.set(p.x - 0.28, p.y, p.z - 0.28); cajaYine.max.set(p.x + 0.28, p.y + 1.62, p.z + 0.28); const f = recorrido.fibo, l = [cajaYine];
+    if (f && f.visible) { cajaFibo.setFromCenterAndSize(f.position, new THREE.Vector3(0.5, 0.8, 0.5)); l.push(cajaFibo); } return l; } });
+}
+window.__estacion = { get paneles() { return paneles; }, get vista() { return vista; }, get rincon() { return rincon; }, get fisica() { return fisica; }, get cerca() { return cerca && cerca.id; }, get mundo() { return mundo; }, get recorrido() { return recorrido; }, get cierreManilla() { return cierreManilla; }, get tejido() { return tejido; }, get estado() { return { muneca, ancho, sep, modo, porCm, modulo, probada, ...cierre(), color: conteo().pctColor, entregadas: Object.keys(entregadas) }; }, LUGARES, ENCARGOS, TELAR, TIENDA, MANO, irAManilla, irATelar, irAEncargos, elegirEncargo, cerrarTablero, irARecorrido,
+  poner(o) { if (o.muneca) muneca = o.muneca; if (o.ancho) cambiarAncho(o.ancho); if (o.sep !== undefined) sep = o.sep; if (o.modo) modo = o.modo; if (o.modulo) modulo = o.modulo; cambioElDiseno(); } };   // para las pruebas automáticas
 window.__listo = true;
 </script>
 </body>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script src="version.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>La cocina del Sinú 3D, LIVIMA</title>
+<title>La Cocina del Sinú 3D, LIVIMA</title>
 <meta name="theme-color" content="#1B3A6B">
 <script>
   // el mapa, el pasaporte y los códigos QR abren el juego y la guía con #juego y #guia: cada uno tiene su propio lugar
@@ -13,74 +13,75 @@
 </script>
 <script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
 <link rel="stylesheet" href="3d/estacion.css">
+<link rel="stylesheet" href="3d/paneles.css">
 <style>
-  /* color del grado (8°, Yine) y estilos de los paneles: lo común está en 3d/estacion.css */
+  /* color del grado y estilos de la consola y del taller: lo común está en 3d/estacion.css */
   :root{ --acento:#1F8A8A; --acento-hondo:#16696A; }
-  .panel-co{gap:6px}
-  .recetas{display:flex;gap:4px;flex-wrap:wrap}
-  .recetas button{border:1.5px solid var(--linea);border-radius:999px;background:#fff;padding:3px 10px;font-size:12.5px;min-height:34px;cursor:pointer;color:var(--marino);font-weight:600}
-  .recetas button[aria-pressed="true"]{background:var(--acento);border-color:var(--acento);color:#fff}
-  .porciones{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center}
-  .paso{display:flex;align-items:center;gap:4px;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:2px 4px}
-  .paso span{font-size:11.5px;font-weight:700;color:var(--marino);text-align:center;line-height:1.15;min-width:52px}
-  .paso span b{display:block;font:700 17px Georgia,serif}
-  .paso button{width:34px;height:34px;border-radius:9px;border:1.5px solid var(--linea);background:#fff;font:700 19px system-ui;color:var(--marino);cursor:pointer}
-  .paso button:disabled{opacity:.4;cursor:default}
-  .objetivo{background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:3px 10px 4px;min-width:0}
-  .objetivo label{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--marino)}
-  .objetivo label b{font:700 16px Georgia,serif}
-  .objetivo input{width:100%;accent-color:var(--acento);min-height:26px;margin:0}
-  .razon{background:var(--acento);color:#fff;border-radius:10px;padding:3px 10px;text-align:center;line-height:1.1}
-  .razon b{display:block;font:700 19px Georgia,serif} .razon span{font-size:11.5px}
-  .lectura{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid var(--acento);border-radius:10px;padding:5px 10px;font-size:13.5px}
-  .lectura.ok{border-left-color:#4A9B2E} .lectura.no{border-left-color:#D9701A}
-  .lectura:empty{display:none}
-  .tabla{max-height:230px;overflow:auto;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px}
-  .tabla table{width:100%;border-collapse:collapse;font-size:12px}
-  .tabla th,.tabla td{padding:3px 6px;border-bottom:1px solid #edf0ea;text-align:right;vertical-align:middle}
-  .tabla th:first-child,.tabla td:first-child{text-align:left}
-  .tabla th{color:var(--gris);font-weight:600;position:sticky;top:0;background:#fff}
-  .tabla tr.fijo td{color:#9A5B12;font-style:italic}
-  .tabla td.res{font-weight:700;color:var(--marino)}
-  .tabla input{width:100%;min-width:0;border:1px solid var(--linea);border-radius:6px;padding:2px 4px;font-size:13px;box-sizing:border-box;background:#fff}
-  .tabla input.num{width:64px;text-align:right}
-  .tabla td.compro{font-weight:700;color:#1E6B3A}
-  #tablaMercado td:first-child{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .datos{display:flex;flex-wrap:wrap;gap:4px}
-  .chip{background:#ffffffee;border:1.5px solid var(--linea);border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700;color:var(--marino);white-space:nowrap}
-  .chip.ok{background:#E6F4EA;border-color:#7BC08F;color:#1E6B3A}
-  .mas{border:1.5px dashed var(--linea);background:#fff;border-radius:8px;padding:3px 10px;font-size:12.5px;color:var(--marino);cursor:pointer;min-height:32px}
-  .nombre{width:100%;min-height:38px;border:1.5px solid var(--linea);border-radius:8px;padding:2px 8px;font-size:16px;background:#fff;box-sizing:border-box}
-  .nota{margin:0;font-size:12.5px;color:#4b5563;background:#ffffffee;border-radius:8px;padding:3px 8px}
-  @media (max-width:759px){
-    .panel-co{gap:4px}
-    .recetas button{padding:4px 10px;font-size:13px;flex:1 1 auto}
-    .paso button{width:40px;height:40px}
-    .porciones{grid-template-columns:1fr auto}
-    .porciones .objetivo{grid-column:1 / -1;order:3}
-    .tabla{max-height:34vh}
-    #tablaMercado{max-height:30vh}
-    .tabla table{font-size:13px}
-    .btn{min-height:40px;padding:4px 8px;font-size:13px}
-    .fila{gap:4px}
-    .fila .btn{flex:1 1 30%}
-    .panel-co .lectura{display:none}   /* en celular ese texto sale en el globo de Yine */
-    .ocultar-celular{display:none}
-  }
-  @media (min-width:760px){
-    .panel-co{left:auto;right:max(12px,env(safe-area-inset-right,0px));transform:none;top:calc(60px + env(safe-area-inset-top,0px));bottom:auto;
-      width:360px;max-height:calc(100vh - 72px);overflow:auto;gap:6px}
-    .panel-co .fila{flex-direction:column;align-items:stretch;gap:6px}
-    .panel-co .btn{min-height:40px;font-size:14px;padding:6px 10px}
-  }
-  .ligera{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;background:#e9eef3;padding:calc(64px + env(safe-area-inset-top,0px)) 12px 0}
-  .ligera canvas{height:auto;border-radius:16px;border:1.5px solid #c4d6d4;background:#2E3B33}
-  .nec{display:none}
-  @media (max-width:759px){
-    #tablaMercado td:first-child{max-width:none;white-space:normal}
-    #tablaMercado .nec{display:block;color:var(--gris);font-size:11.5px}
-    #tablaMercado :is(th,td):nth-child(2){display:none}
-  }
+  .consola,.piezas{gap:6px} .piezas .etapas{flex-wrap:nowrap} .consola .etapas{flex-wrap:nowrap}
+  .grupo{min-width:0} .grupo>span{display:block;font-size:13.5px;font-weight:700;color:var(--marino);margin-bottom:3px}
+  .grupo .seg{display:flex} .grupo .seg button{flex:1;padding:6px 4px;font-size:15px}
+  .lectura{margin:0;background:#ffffffee;border:1.5px solid var(--linea);border-left:5px solid var(--acento);border-radius:10px;padding:6px 12px;font-size:14.5px;line-height:1.35}
+  .lectura small{display:block;color:var(--gris);font-size:13px} .lectura.bien{background:#E6F4F3}
+  .consola>.fila,.piezas>.fila{position:sticky;bottom:0;z-index:2;background:var(--papel);padding:4px 0;margin-bottom:-4px}
+  .fila.par{flex-wrap:nowrap} .btn:disabled{opacity:.55;cursor:default}
+  .control{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;font-size:14px;font-weight:700;color:var(--marino)} .control input{width:100%;min-height:36px}
+  .geo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#fff;border:1.5px solid var(--linea);border-radius:10px;padding:5px 8px;text-align:center}
+  .geo b{display:block;font:700 21px Georgia,serif;color:var(--marino);line-height:1.1} .geo small{font-size:12.5px;color:var(--gris)}
+  .reto{background:#FFF6EA;border:1.5px solid #F0C9A0;border-radius:10px;padding:7px 12px;font-size:14.5px;line-height:1.35;color:var(--tinta)} .reto p{margin:0 0 6px} .reto b{color:#9a4a0f}
+  .reto div{display:flex;gap:14px;flex-wrap:wrap} .reto label{display:flex;align-items:center;gap:6px;font-weight:600}
+  .consola .reto label input{width:72px;min-height:44px;border:1.5px solid #E0B080;border-radius:8px;padding:2px 6px;font-size:17px;text-align:center;background:#fff}
+  label.nombre{display:block} label.nombre span{display:block;font-size:13.5px;font-weight:700;color:var(--marino);margin-bottom:4px}
+  .consola input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--linea);border-radius:9px;padding:6px 10px;font-size:16px;background:#fff}
+  @media (max-width:520px){ .lectura{font-size:13.5px;padding:5px 10px} .reto{font-size:13.5px} .consola .etapas button{font-size:13.5px;padding-left:4px;padding-right:4px} }
+  @media (max-width:350px){ .consola .etapas button{font-size:13px;padding-left:2px;padding-right:2px} .fila .btn{font-size:14px;padding:6px} .color{width:40px;height:40px} .colores{gap:5px} }
+  @media (max-width:520px) and (max-height:600px){ .lectura small{display:none} .consola{gap:4px} .reto p{margin-bottom:4px} }
+  .medidas{display:grid;grid-template-columns:1fr 1fr;gap:6px} .medidas.tres{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .medidas label{display:flex;flex-direction:column;gap:2px;font-size:14px;font-weight:700;color:var(--marino);min-width:0}
+  .medidas input{width:100%;min-width:0;min-height:44px;border:1.5px solid var(--linea);border-radius:9px;padding:3px 6px;font-size:17px;text-align:center;background:#fff}
+  .medidas input:focus{outline:3px solid var(--acento);outline-offset:0}
+  .mas{background:none;border:0;color:var(--acento-hondo);font-size:14px;font-weight:700;text-decoration:underline;padding:4px 2px;min-height:44px;cursor:pointer;text-align:left}
+  .error{margin:0;color:#A0291C;font-weight:700;font-size:14.5px} .error:empty{display:none}
+  .grupo .seg.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))} .seg button.falta{color:#5b6672;border-style:dashed} .seg button.falta[aria-pressed="true"]{color:#fff}
+  .rectas{margin:0;padding:2px 10px;list-style:none;background:#fff;border:1.5px solid var(--linea);border-radius:10px}
+  .rectas li{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.3fr) 48px;gap:8px;align-items:center;font-size:14px;color:var(--tinta);min-height:32px;border-bottom:1px solid #edf0ea} .rectas li:last-child{border:0}
+  .rectas b{font:700 17px Georgia,serif;color:var(--marino);text-align:right} .rectas svg{width:100%;height:24px;overflow:visible}
+  .piezas .reto label input{width:80px;min-height:44px;border:1.5px solid #E0B080;border-radius:8px;padding:2px 6px;font-size:17px;text-align:center;background:#fff} .piezas .etapas button{white-space:nowrap;padding-left:4px;padding-right:4px;font-size:14px}
+  .medidasDibujo{border-collapse:collapse;width:100%;background:#fff;border:1.5px solid var(--linea);border-radius:10px;font-size:13.5px;text-align:center} .medidasDibujo td,.medidasDibujo th{padding:3px 2px;color:var(--marino)} .medidasDibujo th{font-weight:600;color:#4b5663} .medidasDibujo th:first-child{text-align:left;padding-left:8px} .medidasDibujo tr+tr{border-top:1px solid #edf0ea} .medidasDibujo .gana{color:#2E6B15;font-weight:700} .medidasDibujo .pierde{color:#A0291C;font-weight:700}
+  .punto{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  @media (max-width:380px){ #tablaAgranda{order:2} #panelCanon>.fila{order:3} }
+  .leyenda{margin:0;font-size:13px;color:#4b5663;display:flex;gap:12px;flex-wrap:wrap} .leyenda i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+  .consola .etapas button{padding-left:3px;padding-right:3px;font-size:14px;white-space:nowrap}
+  @media (max-height:420px){ .consola .grupo>span{display:none} .reto{padding:4px 10px} .reto p{margin-bottom:2px} .reto br{display:none} .consola>.fila{position:static} }
+  @media (max-width:350px){ .grupo>span{display:none} .reto p{margin-bottom:3px} .consola .etapas button{font-size:12.5px;padding-left:1px;padding-right:1px} .rectas li{font-size:13px;gap:5px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) 42px} .medidas label{font-size:13px} }
+  .ligera{position:fixed;inset:0;background:linear-gradient(#5D9AD0,#F0DDB4 52%,#7FAE5E 52%,#4F8A3F)}
+  .ligera canvas{position:absolute;box-sizing:border-box;border:7px solid #A9804F;border-radius:14px;background:#FBFAF6;box-shadow:0 8px 20px #0005}
+  #panelRecorrido.dibujo{left:12px!important;right:12px!important;width:auto!important;transform:none!important;pointer-events:auto!important}
+  #panelRecorrido.dibujo .fila{display:flex;height:auto!important;width:auto!important} #panelRecorrido.dibujo .btn{position:static;flex:1 1 40%;box-shadow:none}
+  .parte{display:flex;flex-direction:column;gap:6px} .parte[hidden]{display:none}
+  .relojes{display:flex;flex-wrap:wrap;gap:4px} .chip{background:#fff;border:1.5px solid var(--linea);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;color:var(--marino);white-space:nowrap}
+  .chip.reloj{font:700 16px Georgia,serif;background:#FFF6DC;border-color:#E3B45A} .chip.bien{background:#E6F4F3;border-color:#7FBDB8;color:#16696A} .chip.mal{background:#FCEBD8;border-color:#E9B27A;color:#9A4A0F}
+  .lectura.no{border-left-color:#C9683F;background:#FFF6EE} .lectura.ok{background:#E6F4F3} .lectura:empty{display:none}
+  .tabla{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid var(--linea);border-radius:10px;font-size:13.5px} .tabla th,.tabla td{padding:3px 5px;border-bottom:1px solid #edf0ea;text-align:left} .tabla th{font-size:12.5px;color:#4b5663}
+  .tabla td small{display:block;color:#4b5663;font-size:12px} .consola .tabla input{width:68px;min-height:44px;border:1.5px solid var(--linea);border-radius:8px;padding:2px 4px;font-size:16px;text-align:center} .tabla .marca{font-weight:700;width:20px;text-align:center} .tabla .si{color:#16696A} .tabla .no{color:#A0291C}
+  .formula{margin:0;text-align:center;font:700 14.5px Georgia,serif;color:var(--marino);background:#fff;border:1.5px dashed var(--acento);border-radius:10px;padding:4px 8px} .vacio{margin:0;font-size:14px;color:#4b5663}
+  .campos{display:grid;grid-template-columns:1fr 1fr;gap:6px} .campos[hidden],.campos label[hidden]{display:none} .campos label{display:flex;flex-direction:column;font-size:13px;font-weight:700;color:var(--marino);min-width:0} .campos input{width:100%;min-height:44px;border:1.5px solid var(--linea);border-radius:8px;padding:2px 8px;font-size:16px;text-align:center;background:#fff}
+  .paso{background:#fff;border:1.5px solid var(--linea);border-left:5px solid #DDAA4B;border-radius:10px;padding:5px 10px} .paso-titulo{margin:0 0 2px;font-size:13px;color:#4b5663} .paso-titulo b{font:700 16px Georgia,serif;color:var(--marino)} .paso-texto{margin:0;font-size:14px;line-height:1.35}
+  .situacion{margin:0;font-size:14px;line-height:1.35;color:var(--tinta)}
+  .mover{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:8px;align-items:center} .mover .btn{padding:0;font-size:24px;line-height:1;min-width:44px;min-height:44px} .mover label{display:block;font-size:13.5px;font-weight:700;color:var(--marino);text-align:center} .mover input{width:100%;min-height:34px;accent-color:var(--acento)}
+  .dato{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14.5px;color:var(--marino)} .dato b{color:#A0461C} .dato b.bien{color:#16696A}
+  .reto.cuenta div{justify-content:center} .piezas .reto label{white-space:nowrap} .reto .seg{display:flex} .reto .seg button{flex:1}
+  .dobleces button{line-height:1.15;font-size:13.5px!important} .dobleces small{display:block;font-weight:600;font-size:12.5px;opacity:.85}
+  .grupo .seg.tres button{line-height:1.2} .grupo .seg.tres small{display:block;font-size:13px;font-weight:600}
+  @media (max-width:520px){ .piezas .etapas button{font-size:12.5px;padding-left:1px;padding-right:1px} #panelHoja .reto label input{width:66px} .grupo .seg button{font-size:14px} }
+  @media (max-width:350px){ .piezas .etapas button{font-size:11.5px} #panelHoja .reto div{gap:6px} #panelHoja .reto label{font-size:13px} #panelHoja .reto label input{width:58px} .dobleces button{font-size:12.5px!important} }
+  .lectura{scroll-margin:8px 0 62px}
+  @media (max-width:380px){ .mover label span{display:none} }
+  @media (max-width:350px){ .relojes{gap:3px} .chip{padding:2px 7px;font-size:12.5px} .situacion{font-size:13px} }
+  .piezas>*{flex-shrink:0} .lista{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;font-size:14px;font-weight:700;color:var(--marino)} .lista select{min-height:44px;border:1.5px solid var(--linea);border-radius:10px;background:#fff;font:600 16px system-ui;color:var(--marino);padding:4px 10px;width:100%}
+  .pasito{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;background:#fff;border:1.5px solid var(--linea);border-radius:10px;overflow:hidden;text-align:center} .pasito button{min-height:48px;border:0;background:#E6F4F3;color:var(--marino);font:700 24px system-ui;cursor:pointer} .pasito button:disabled{opacity:.35} .pasito span{font-size:12.5px;line-height:1.15;color:#4b5663} .pasito b{display:block;font:700 15px Georgia,serif;color:var(--marino)}
+  .seg{display:flex} .seg button{flex:1;min-height:44px;padding:4px;font-size:14px;line-height:1.1} .seg .hecho::after{content:" ✓";color:#16696A} .seg .hecho[aria-pressed=true]::after{color:#fff} #panelOlla .reto label input,#panelFeria .reto label input,#panelTienda .reto label input{width:92px}
+  .tabla-larga{max-height:42vh;overflow:auto;background:#fff;border:1.5px solid var(--linea);border-radius:10px} .tabla-larga table{width:100%;border-collapse:collapse;font-size:13.5px} .tabla-larga th,.tabla-larga td{padding:5px 8px;border-bottom:1px solid #edf0ea;text-align:left} .tabla-larga th{position:sticky;top:0;background:#F4F8F4;font-size:12.5px;color:#4b5663} .tabla-larga .res{font-weight:700;color:#16696A} .tabla-larga .fijo td{color:#8a4a1a;background:#FFF6EA} .tabla-larga input{width:100%;min-height:44px;border:1.5px solid var(--linea);border-radius:8px;padding:2px 6px;font-size:16px} .tabla-larga .num{width:64px}
+  @media (max-width:520px){ #panelFeria>.fila .btn,#panelOlla>.fila .btn{font-size:15px} .situacion{font-size:13.5px} } @media (max-width:520px) and (max-height:700px),(max-height:420px){ .piezas>.fila{position:static!important} .tabla-larga{max-height:none} }
 </style>
 </head>
 <body>
@@ -100,11 +101,11 @@
     document.body.append(p);
   }, 15000);
 </script>
-<canvas id="mundo" aria-label="Plaza a la orilla del río Sinú con un fogón de leña y una olla gigante rodeada de los ingredientes, una tienda de barrio y una pizarra de feria"></canvas>
+<canvas id="mundo" aria-label="Cocina al aire libre a la orilla del río Sinú, con una olla gigante en el fogón, una tienda de barrio, una mesa de pelar y la mesa de la feria"></canvas>
 <div class="ligera" id="ligera" hidden></div>
 
 <header class="hud">
-  <a class="volver" href="index.html#g8">Volver a la ronda</a>
+  <a class="volver" href="index.html#g8" aria-label="Volver a la ronda">Volver<span class="largo">&nbsp;a la ronda</span></a>
 </header>
 
 <div class="globo" id="globo" role="status" hidden>
@@ -113,48 +114,56 @@
 </div>
 <div class="aviso" id="aviso" role="alert" hidden></div>
 
-<!-- el fogón: escalar la receta -->
-<div class="barra panel-co" id="panelOlla" hidden>
-  <div class="recetas" id="recetas" role="group" aria-label="Receta"></div>
-  <div class="porciones" id="porciones">
-    <div class="paso"><button id="baseMenos" aria-label="Una porción base menos">−</button><span>Receta base<b id="baseOut">4</b></span><button id="baseMas" aria-label="Una porción base más">+</button></div>
-    <div class="objetivo"><label for="objetivo">Porciones que quiero <b id="objOut">12</b></label><input type="range" id="objetivo" min="1" max="50" value="12"></div>
-    <div class="razon" aria-live="polite"><b id="razonOut">× 3</b><span id="razonDet">12 ÷ 4</span></div>
+<!-- el fogón: la razón, las cantidades y la olla -->
+<div class="barra piezas" id="panelOlla" hidden>
+  <div class="etapas" role="group" aria-label="Partes del fogón"><button type="button" data-parte="una" aria-pressed="true">1. Para uno</button><button type="button" data-parte="echa" aria-pressed="false">2. A la olla</button><button type="button" data-parte="toda" aria-pressed="false">3. La receta</button></div>
+  <div class="parte" data-p="una">
+    <label class="lista"><span>Receta</span><select id="receta"></select></label>
+    <div class="mover"><button type="button" class="btn" id="menosGente" aria-label="Una persona menos">−</button><label><span id="textoGente"></span><input type="range" id="gente" min="2" max="50" step="1" value="12"></label><button type="button" class="btn" id="masGente" aria-label="Una persona más">+</button></div>
+    <p class="situacion" id="casoUno"></p>
+    <div class="reto cuenta"><div><label>Para 1 persona <input type="text" id="unaPorcion" maxlength="7" inputmode="decimal" autocomplete="off" placeholder="?" aria-label="Cantidad para una persona"> <span id="unidadUno"></span></label></div></div>
   </div>
-  <div class="tabla" id="tablaReceta"></div>
-  <button class="mas" id="masIngrediente" hidden>+ agregar ingrediente</button>
-  <p class="lectura" id="ollaMsg" aria-live="polite"></p>
-  <div class="fila">
-    <button class="btn principal" data-ir="tienda">Hacer el mercado en la tienda</button>
-    <button class="btn" data-ir="pizarra">Escribir la cartilla</button>
-    <button class="btn" data-recorrer>Seguir caminando</button>
+  <div class="parte" data-p="echa" hidden>
+    <div class="seg" id="claves" role="group" aria-label="Ingrediente"></div>
+    <p class="situacion" id="casoEcha"></p>
+    <div class="reto cuenta" id="retoEcha"><div><label><span id="textoEcha"></span> <input type="text" id="cantidad" maxlength="8" inputmode="decimal" autocomplete="off" placeholder="?" aria-label="Cantidad que vas a echar"> <span id="unidadEcha"></span></label></div></div>
+    <div class="reto" id="retoFijo" hidden><p id="preguntaFijo"></p><div class="seg" id="opcionesFijo" role="group" aria-label="Respuesta"></div></div>
   </div>
+  <div class="parte" data-p="toda" hidden>
+    <div class="tabla-larga" id="tablaReceta"></div>
+    <button type="button" class="mas" id="masIngrediente" hidden>Agregar otro ingrediente</button>
+  </div>
+  <p class="lectura" id="msgOlla" aria-live="polite"></p>
+  <div class="fila par"><button type="button" class="btn principal" id="btnUna">Revisar</button><button type="button" class="btn principal" id="btnEchar">Echar a la olla</button><button type="button" class="btn" id="btnOtra" hidden>Vaciar la olla</button><button type="button" class="btn principal" id="btnMercado" hidden>Ir a la tienda</button></div>
 </div>
 
-<!-- la tienda de barrio: la lista del mercado -->
-<div class="barra panel-co" id="panelTienda" hidden>
-  <p class="nota" id="tiendaNota"></p>
-  <div class="tabla" id="tablaMercado"></div>
-  <div class="datos" id="datosTienda"><span class="chip" id="chTotal">Total: $0</span><span class="chip" id="chPorcion">Por porción: $0</span><span class="chip" id="chBase"></span></div>
-  <p class="lectura" id="tiendaMsg" aria-live="polite"></p>
-  <p class="nota ocultar-celular">Precios de referencia aproximados para Montería. Cámbialos por los de la tienda de tu barrio: el total se recalcula solo.</p>
-  <div class="fila">
-    <button class="btn principal" data-ir="pizarra">Escribir la cartilla</button>
-    <button class="btn" data-ir="olla">Volver al fogón</button>
-    <button class="btn" data-recorrer>Seguir caminando</button>
-  </div>
+<!-- la tienda de barrio -->
+<div class="barra piezas" id="panelTienda" hidden>
+  <div class="seg" id="productos" role="group" aria-label="Producto"></div>
+  <p class="situacion" id="casoCompra"></p>
+  <div class="campos" id="camposCompra"><div class="pasito" id="pCompra"><button type="button" aria-label="Comprar menos">−</button><span>Compro<b id="vCompra"></b></span><button type="button" aria-label="Comprar más">+</button></div><label><span id="textoPrecio"></span><input id="precio" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="$"></label></div>
+  <div class="reto cuenta" id="retoPorcion" hidden><div><label>Cada plato sale en $ <input type="text" id="porPlato" maxlength="8" inputmode="numeric" autocomplete="off" placeholder="?" aria-label="Costo de cada plato, en pesos"></label></div></div>
+  <p class="lectura" id="msgTienda" aria-live="polite"></p>
+  <div class="fila"><button type="button" class="btn principal" id="btnComprar">Echarlo a la canasta</button><button type="button" class="btn principal" id="btnPorcion" hidden>Revisar el costo</button><button type="button" class="btn" id="btnOtroMercado" hidden>Hacer otro mercado</button></div>
 </div>
 
-<!-- la pizarra de la feria: la cartilla -->
-<div class="barra panel-co" id="panelPizarra" hidden>
-  <input class="nombre" id="nombrePlato" type="text" maxlength="40" placeholder="Nombre del plato, ej: Mote de queso del equipo 2" aria-label="Nombre del plato">
-  <div class="datos"><span class="chip" id="chInsignia">Insignia: escala a 20 porciones o más</span></div>
-  <p class="lectura" id="pizarraMsg" aria-live="polite"></p>
-  <div class="fila">
-    <button class="btn principal" id="descargar">Descargar la cartilla</button>
-    <button class="btn" data-ir="olla">Volver al fogón</button>
-    <button class="btn" data-recorrer>Seguir caminando</button>
-  </div>
+<!-- la mesa de pelar: lo que va al revés -->
+<div class="barra piezas" id="panelPelar" hidden>
+  <p class="situacion"><b>No cuenta para la misión.</b> Hay 24 ñames. Entre 2 personas los pelan en 60 minutos, todas al mismo ritmo.</p>
+  <div class="grupo"><span>¿Cuántas personas pelan ahora?</span><div class="seg" id="manos" role="group" aria-label="Personas que pelan"></div></div>
+  <div class="reto cuenta"><div><label>Se demoran <input type="text" id="minutos" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="?" aria-label="Minutos que se demoran"> minutos</label></div></div>
+  <div class="relojes" id="hallados"></div>
+  <p class="lectura" id="msgPelar" aria-live="polite"></p>
+  <div class="fila"><button type="button" class="btn principal" id="btnPelar">Poner a pelar</button></div>
+</div>
+
+<!-- la mesa de la feria: servir y escribir la cartilla -->
+<div class="barra piezas" id="panelFeria" hidden>
+  <p class="situacion" id="casoFeria"></p>
+  <div class="reto cuenta" id="retoInvitados" hidden><div><label><span id="textoInvitados"></span> <input type="text" id="extra" maxlength="7" inputmode="decimal" autocomplete="off" placeholder="?" aria-label="Cantidad que hay que agregar"> <span id="unidadExtra"></span></label></div></div>
+  <div class="campos"><label style="grid-column:1/-1">Nombre del plato para la cartilla<input id="nombrePlato" type="text" maxlength="40" autocomplete="off" placeholder="Mote de queso del equipo 2"></label></div>
+  <p class="lectura" id="msgFeria" aria-live="polite"></p>
+  <div class="fila par"><button type="button" class="btn" id="descargar">Descargar la cartilla</button><button type="button" class="btn principal" id="btnServir">Servir la mesa</button><button type="button" class="btn principal" id="btnExtra" hidden>Servirles también</button></div>
 </div>
 
 <!-- mundo libre: el estudiante orienta a Yine -->
@@ -164,19 +173,50 @@
     <button class="btn" id="btnSalto" hidden>Saltar</button>
     <button class="btn principal" id="btnAccion">Ir al fogón</button>
   </div>
+  <div class="fila" id="lugaresDibujo" hidden>
+    <button class="btn principal" id="dibujoOlla">El fogón</button>
+    <button class="btn" id="dibujoTienda">La tienda</button>
+    <button class="btn" id="dibujoPelar">Reto: pelar</button>
+    <button class="btn" id="dibujoFeria">La feria</button>
+    <a class="btn" href="05-la-cocina-del-sinu-juego.html">Ir al juego</a>
+    <a class="btn" href="05-la-cocina-del-sinu-guia.html">Abrir la guía</a>
+  </div>
 </div>
 
 <noscript><p style="padding:80px 16px">Esta estación necesita JavaScript. Abre la versión clásica: 05-la-cocina-del-sinu.html</p></noscript>
 
 <script type="module">
-import { THREE, hayWebGL, almacen, crearMundo, construirRonda, pisoDeParada, ALTO_PISO_PARADA, CALIDAD_LIGERA, crearPortal, personajes, crearRecorrido } from "./3d/livima3d.js";
+import { THREE, hayWebGL, almacen, crearMundo, construirRonda, pisoDeParada, ALTO_PISO_PARADA, crearPortal, personajes, crearRecorrido } from "./3d/livima3d.js";
+import { mergeGeometries as unir } from "./3d/three.addons.min.js";
 import { texturaLetrero, conLuz, totemDeParada } from "./3d/piezas.js";
 import { crearRincon, crearCruce, rumboHacia } from "./3d/rincon.js";
-import { latir, crearMision, porEtapas, pedirPrediccion } from "./3d/mision.js";
+import { latir, crearMision } from "./3d/mision.js";
+import { crearImagen } from "./3d/atmosfera.js";
+import { crearCalidad } from "./3d/calidad.js";
+import { segunColor, materia, relieveDe } from "./3d/materiales.js";
+import { azarFijo, variar, repetir, sembrarPalmas, ponerPiedras, colgarBanderines } from "./3d/repetidos.js";
+import { botonConDosDedos, avisar, cabeza, crearPaneles, despejarVista, crearAjustes, ofrecerDibujada, recuerdaDibujada, abrirVersion } from "./3d/paneles.js";
+import { crearFisica } from "./3d/fisica.js";
+import { CON_DEDOS } from "./3d/dedos.js";
+import { contexto } from "./3d/sonido.js";
 
 const $ = id => document.getElementById(id);
-const NAVY = "#1B3A6B", TEAL = "#1F8A8A", TEAL_CLARO = "#5FD0CC", TEAL_HONDO = "#16696A", NARANJA = "#D9701A", MORADO = "#6B3FA0", VERDE = "#4A9B2E";
-const fmt = n => { if (!isFinite(n)) return "-"; const r = Math.round(n * 100) / 100; return r.toString().replace(".", ","); };
+const TAU = Math.PI * 2, NAVY = "#1B3A6B", TEAL = "#1F8A8A", TEAL_CLARO = "#5FD0CC", TEAL_HONDO = "#16696A", NARANJA = "#D9701A";
+const TERRACOTA = "#C9683F", MOSTAZA = "#DDAA4B", ARENA = "#E6D2A8", CREMA = "#F4EAD3", ORO = "#E9C15A";
+const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
+const nuevoLienzo = (a, b = a) => { const c = document.createElement("canvas"); c.width = a; c.height = b; return c; };
+const fmt = (v, d = 2) => (Math.round(v * 10 ** d) / 10 ** d).toFixed(d).replace(".", ",");
+const corto = v => String(+v.toFixed(2)).replace(".", ",");
+const leerNumero = s => { const n = parseFloat(String(s).replace(",", ".").replace(/[^0-9.\-]/g, "")); return isFinite(n) ? n : null; };
+const rnd = (a, b) => a + Math.random() * (b - a);
+const botonesDe = (id, lista, elegido, alElegir) => $(id).replaceChildren(...lista.map(([v, html, etiqueta]) => { const b = document.createElement("button"); b.type = "button"; b.innerHTML = html; if (etiqueta) b.setAttribute("aria-label", etiqueta); b.setAttribute("aria-pressed", String(v === elegido)); b.onclick = () => alElegir(v); return b; }));
+function mensaje(id, texto, ok) { const el = $(id); el.innerHTML = texto; el.className = "lectura" + (texto && ok !== undefined ? (ok ? " ok" : " no") : ""); if (paneles) paneles.medir(); if (texto && ok !== undefined && vista !== "llegada") el.scrollIntoView({ block: "nearest" }); }
+
+const MORADO = "#6B3FA0", VERDE = "#4A9B2E", BIEN = "#2F9A48";
+// "2.100" son dos mil cien: el punto separa miles y la coma, decimales
+const leerCantidad = s => { const t = String(s).trim(); return leerNumero(/^\$?\s*\d{1,3}(\.\d{3})+(,\d+)?$/.test(t) ? t.replace(/\./g, "") : t); };
+const suave = v => { const t = limitar(v, 0, 1); return t * t * (3 - 2 * t); }, falla = () => tono(190, 0, 0.25, 0.06, "triangle");
+const miles = n => { const r = Math.round(n * 100) / 100, [a, b] = String(r).split("."); return a.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (b ? "," + b : ""); };
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 // en español la medida va en singular solo con el 1 y con lo que no llega a 1: 1 taza, 0,5 taza, 1,5 tazas
 const UNO_VARIOS = [["unidad", "unidades"], ["cucharada", "cucharadas"], ["taza", "tazas"], ["cdta", "cdtas"], ["cda", "cdas"], ["libra", "libras"], ["litro", "litros"], ["diente", "dientes"], ["tallo", "tallos"], ["limón", "limones"], ["manojo", "manojos"], ["ramita", "ramitas"], ["hora", "horas"]];
@@ -235,292 +275,24 @@ const COMPRAS = {
 };
 const PORCIONES_MIN = 1, PORCIONES_MAX = 50, PORCIONES_INSIGNIA = 20;
 let recetaId = "mote", basePor = 4, objetivo = 12, nombrePlato = "", familiar = RECETAS.familiar.ingredientes.map(x => ({ ...x }));
-let precios = {}, insignia = false;   // precios: "receta:fila" -> precio que escribió el estudiante
+let precios = {};   // precios: "receta:fila" -> precio que escribió el estudiante
 const ingredientes = () => recetaId === "familiar" ? familiar : RECETAS[recetaId].ingredientes;
 const razon = () => objetivo / basePor;
 const escalado = ing => ing.qty * objetivo / basePor;
 const nombreCorto = n => { const t = (n || "Ingrediente sin nombre").split(/[,(]/)[0].trim(); return t.length > 24 ? t.slice(0, 23) + "…" : t; };
 // la libra se vende también por media libra; lo demás, por unidades enteras
-const redondeoCompra = (nombre, x) => nombre[0] === "libra" ? Math.ceil(x * 2 - 1e-9) / 2 : Math.ceil(x - 1e-9);
+const pasoDeCompra = nombre => nombre[0] === "libra" ? 0.5 : 1, redondeoCompra = (nombre, x) => { const p = pasoDeCompra(nombre); return Math.ceil(x / p - 1e-9) * p; };
 const precioDe = (fila, porDefecto) => { const k = recetaId + ":" + fila; return k in precios ? precios[k] : porDefecto; };
 function mercado() {
-  const f = razon(), mapa = COMPRAS[recetaId] || [], filas = [], despensa = [];
-  let total = 0;
+  const f = razon(), mapa = COMPRAS[recetaId] || [], filas = [], despensa = []; let total = 0;
   ingredientes().forEach((ing, i) => {
-    if (ing.fixed) return;
-    const necesito = ing.qty * f, nombre = ing.name || "Ingrediente sin nombre";
-    if (recetaId === "familiar" || i >= mapa.length) {
-      const p = precioDe(i, 0), sub = necesito * p; total += sub;
-      filas.push({ i, nombre, necesito: fmt(necesito) + " " + plural(necesito, ing.unit), compro: fmt(necesito) + " " + plural(necesito, ing.unit), cuantos: Math.ceil(necesito - 1e-9), p, porQue: ing.unit || "unidad", sub });
-      return;
-    }
-    const c = mapa[i];
-    if (!c) { despensa.push(nombre); return; }
-    const [venta, por, precioBase] = c, compro = redondeoCompra(venta, necesito / por), p = precioDe(i, precioBase), sub = compro * p; total += sub;
-    filas.push({ i, nombre, necesito: fmt(necesito) + " " + plural(necesito, ing.unit), compro: fmt(compro) + " " + (compro === 1 ? venta[0] : venta[1]), cuantos: Math.ceil(compro), p, porQue: venta[0], sub });
-  });
-  return { filas, despensa, total, porPorcion: total / objetivo };
+    if (ing.fixed || !(ing.qty > 0) || (recetaId === "familiar" && !ing.name)) return; const c = recetaId === "familiar" ? [[ing.unit || "unidad", plural(2, ing.unit || "unidad")], 1, 0] : mapa[i]; if (!c) { despensa.push(ing.name); return; }
+    const [venta, por, base] = c, necesito = ing.qty * f, compro = redondeoCompra(venta, necesito / por), p = precioDe(i, base); total += compro * p; filas.push({ i, ing, nombre: nombreCorto(ing.name), necesito, por, venta, compro, p });
+  }); return { filas, despensa, total, porPorcion: total / objetivo };
 }
+const cuanto = (n, u) => `${miles(n)} ${plural(n, u)}`.trim(), ventaDe = (n, v) => `${miles(n)} ${n > 1 || n === 0 ? v[1] : v[0]}`;
 
-/* ---------- guardar y recuperar ---------- */
-const guardado = almacen("livima_cocina3d");
-let yaAvisado = false, guardarTimer = 0;
-function guardar() {
-  clearTimeout(guardarTimer);
-  guardarTimer = setTimeout(() => {
-    const ok = guardado.guardar({ recetaId, basePor, objetivo, nombrePlato, familiar, precios, insignia });
-    if (!ok && !yaAvisado) { yaAvisado = true; avisar("Este navegador no deja guardar: lo que hagas sigue aquí, pero se perderá si cierras la página."); }
-  }, 250);
-}
-const enRango = v => Number.isInteger(v) && v >= PORCIONES_MIN && v <= PORCIONES_MAX;
-function recuperar() {
-  const p = guardado.leer();
-  if (!p) return false;
-  if (p.recetaId in RECETAS) recetaId = p.recetaId;
-  if (enRango(p.basePor)) basePor = p.basePor;
-  if (enRango(p.objetivo)) objetivo = p.objetivo;
-  if (typeof p.nombrePlato === "string") nombrePlato = p.nombrePlato.slice(0, 40);
-  if (Array.isArray(p.familiar) && p.familiar.length <= 20) familiar = p.familiar.filter(x => x && typeof x.name === "string" && isFinite(x.qty) && typeof x.unit === "string").map(x => ({ name: x.name.slice(0, 40), qty: Math.max(0, +x.qty), unit: x.unit.slice(0, 15) }));
-  if (p.precios && typeof p.precios === "object") for (const k in p.precios) if (isFinite(p.precios[k])) precios[k] = +p.precios[k];
-  insignia = p.insignia === true;
-  return true;
-}
-
-/* ---------- mensajes de Yine y avisos ---------- */
-let globoTimer = 0, avisoTimer = 0;
-const bajoLaBarra = () => `${document.querySelector(".hud").getBoundingClientRect().bottom + 8}px`;
-function decirYine(html, { segundos = 0 } = {}) {
-  $("globoTexto").innerHTML = html; $("globo").style.top = bajoLaBarra(); $("globo").hidden = false;
-  clearTimeout(globoTimer); if (segundos) globoTimer = setTimeout(() => { $("globo").hidden = true; }, segundos * 1000);
-}
-$("globoCerrar").onclick = () => { $("globo").hidden = true; };
-function avisar(texto) {
-  $("aviso").textContent = texto; $("aviso").style.top = bajoLaBarra(); $("aviso").hidden = false;
-  clearTimeout(avisoTimer); avisoTimer = setTimeout(() => { $("aviso").hidden = true; }, 4500);
-}
-const panelAlLado = () => matchMedia("(min-width: 760px)").matches;
-function mensaje(id, texto, ok, segundos = 9) {
-  const el = $(id); el.innerHTML = texto; el.className = "lectura" + (texto ? (ok ? " ok" : " no") : "");
-  if (texto && !panelAlLado()) decirYine(texto, { segundos });
-}
-
-/* ---------- panel del fogón ---------- */
-function pintarRecetas() {
-  $("recetas").replaceChildren(...Object.keys(RECETAS).map(id => {
-    const b = document.createElement("button"); b.type = "button"; b.textContent = RECETAS[id].label; b.setAttribute("aria-pressed", String(id === recetaId));
-    b.onclick = () => { recetaId = id; basePor = RECETAS[id].basePor; pintarRecetas(); redibujar(); explicarOlla(); };
-    return b;
-  }));
-}
-function pintarTablaReceta() {
-  const fam = recetaId === "familiar";
-  let t = `<table><thead><tr><th>Ingrediente</th><th>Para ${basePor}</th><th>Para ${objetivo}</th></tr></thead><tbody>`;
-  ingredientes().forEach((ing, i) => {
-    const res = ing.fixed ? "no escala" : fmt(escalado(ing)) + " " + esc(plural(escalado(ing), ing.unit));
-    if (fam) t += `<tr><td><input data-i="${i}" data-f="name" value="${esc(ing.name)}" placeholder="Ingrediente" aria-label="Ingrediente ${i + 1}"></td>`
-      + `<td><input class="num" data-i="${i}" data-f="qty" type="number" inputmode="decimal" step="0.1" min="0" value="${ing.qty}" aria-label="Cantidad base ${i + 1}"> <input class="num" data-i="${i}" data-f="unit" value="${esc(ing.unit)}" placeholder="unidad" aria-label="Unidad ${i + 1}"></td>`
-      + `<td class="res">${res}</td></tr>`;
-    else t += `<tr class="${ing.fixed ? "fijo" : ""}"><td>${esc(nombreCorto(ing.name))}</td><td>${ing.fixed ? (ing.qty ? fmt(ing.qty) + " " : "") + esc(ing.unit) : fmt(ing.qty) + " " + esc(plural(ing.qty, ing.unit))}</td><td class="res">${res}</td></tr>`;
-  });
-  $("tablaReceta").innerHTML = t + "</tbody></table>";
-  $("masIngrediente").hidden = !fam || familiar.length >= 20;
-  if (fam) $("tablaReceta").querySelectorAll("input").forEach(inp => inp.addEventListener("input", e => {
-    const i = +e.target.dataset.i, f = e.target.dataset.f;
-    familiar[i][f] = f === "qty" ? Math.max(0, parseFloat(e.target.value) || 0) : e.target.value.slice(0, f === "unit" ? 15 : 40);
-    e.target.closest("tr").querySelector("td.res").textContent = fmt(escalado(familiar[i])) + " " + plural(escalado(familiar[i]), familiar[i].unit);
-    redibujarSinTabla();
-  }));
-}
-function pintarPorciones() {
-  $("baseOut").textContent = basePor; $("objOut").textContent = objetivo; $("objetivo").value = objetivo;
-  $("razonOut").textContent = "× " + fmt(razon()); $("razonDet").textContent = objetivo + " ÷ " + basePor;
-  $("baseMenos").disabled = basePor <= PORCIONES_MIN; $("baseMas").disabled = basePor >= PORCIONES_MAX;
-}
-function explicarOlla() {
-  const r = razon(), ing = ingredientes().find(x => !x.fixed && x.qty > 0), fijos = ingredientes().filter(x => x.fixed).map(x => nombreCorto(x.name).toLowerCase());
-  let t = `Cada ingrediente se multiplica por la razón <b>${objetivo} ÷ ${basePor} = ${fmt(r)}</b>.`;
-  if (ing) t += ` Por ejemplo: (${fmt(ing.qty)} ${esc(ing.unit)} × ${objetivo}) ÷ ${basePor} = <b>${fmt(escalado(ing))} ${esc(plural(escalado(ing), ing.unit))}</b> de ${esc(nombreCorto(ing.name).toLowerCase())}.`;
-  if (fijos.length) t += ` Lo que está aparte (${esc(fijos.join(", "))}) no sigue la regla de tres: se ajusta al gusto y con el ojo de quien cocina.`;
-  mensaje("ollaMsg", t, true, 9);
-}
-$("baseMenos").onclick = () => { if (basePor > PORCIONES_MIN) { basePor--; redibujar(); explicarOlla(); } };
-$("baseMas").onclick = () => { if (basePor < PORCIONES_MAX) { basePor++; redibujar(); explicarOlla(); } };
-$("objetivo").addEventListener("input", () => { objetivo = +$("objetivo").value; redibujar(); });
-$("objetivo").addEventListener("change", () => explicarOlla());
-$("masIngrediente").onclick = () => { familiar.push({ name: "", qty: 1, unit: "" }); redibujar(); };
-
-/* ---------- panel de la tienda ---------- */
-function pintarTienda() {
-  const m = mercado(), fam = recetaId === "familiar";
-  $("tiendaNota").textContent = fam
-    ? "En tu receta familiar, escribe el precio de cada unidad tal como la anotaste (por libra, por unidad, por taza)."
-    : `Para ${objetivo} porciones de ${RECETAS[recetaId].label.toLowerCase()}. Lo que compras se redondea hacia arriba: no venden media cebolla.`;
-  let t = "<table><thead><tr><th>Ingrediente</th><th>Necesito</th><th>Compro</th><th>Precio</th><th>Subtotal</th></tr></thead><tbody>";
-  m.filas.forEach(f => {
-    t += `<tr><td>${esc(nombreCorto(f.nombre))}<small class="nec">necesito ${esc(f.necesito)}</small></td><td>${esc(f.necesito)}</td><td class="compro">${esc(f.compro)}</td>`
-      + `<td><input class="num" data-i="${f.i}" type="text" inputmode="numeric" value="${f.p || ""}" placeholder="$" aria-label="Precio por ${esc(f.porQue)} de ${esc(nombreCorto(f.nombre))}"></td><td>${pesos(f.sub)}</td></tr>`;
-  });
-  $("tablaMercado").innerHTML = t + "</tbody></table>";
-  $("tablaMercado").querySelectorAll("input").forEach(inp => inp.addEventListener("change", e => {
-    const v = parseFloat(String(e.target.value).replace(/[$.\s]/g, "").replace(",", "."));
-    precios[recetaId + ":" + e.target.dataset.i] = isFinite(v) && v >= 0 ? v : 0;
-    pintarTienda(); armarCanasta(); pintarCaja(); guardar();
-  }));
-  $("chTotal").textContent = "Total: " + pesos(m.total);
-  $("chPorcion").textContent = m.total > 0 ? "Por porción: " + pesos(m.porPorcion) : "Escribe los precios para ver el costo";
-  // el mismo plato para menos gente sale más caro por cabeza: lo que se compra se redondea hacia arriba
-  const mio = objetivo; objetivo = basePor; const enBase = mercado().porPorcion; objetivo = mio;
-  $("chBase").hidden = !(m.total > 0) || objetivo === basePor; $("chBase").textContent = `Si fueran ${basePor}: ${pesos(enBase)} cada una`;
-  $("chTotal").className = "chip" + (m.total > 0 ? " ok" : "");
-}
-function explicarTienda() {
-  const m = mercado(), f = m.filas.find(x => x.necesito !== x.compro);
-  let t = m.total > 0 ? `El mercado para ${objetivo} porciones cuesta <b>${pesos(m.total)}</b>: ${pesos(m.total)} ÷ ${objetivo} = <b>${pesos(m.porPorcion)}</b> por porción.` : "Escribe los precios de la tienda para calcular el total.";
-  if (f) t += ` Fíjate en ${esc(nombreCorto(f.nombre).toLowerCase())}: necesitas ${esc(f.necesito)}, pero compras ${esc(f.compro)}.`;
-  if (m.despensa.length) t += ` De la despensa de la casa (casi siempre ya está): ${esc(m.despensa.map(nombreCorto).join(", ").toLowerCase())}.`;
-  mensaje("tiendaMsg", t, m.total > 0, 10);
-}
-
-/* ---------- panel de la pizarra ---------- */
-function pintarPizarraPanel() {
-  $("chInsignia").textContent = insignia ? "Insignia Cocinero de la Proporción ✓" : `Insignia: escala a ${PORCIONES_INSIGNIA} porciones o más`;
-  $("chInsignia").className = "chip" + (insignia ? " ok" : "");
-}
-$("nombrePlato").addEventListener("input", () => { nombrePlato = $("nombrePlato").value.trim(); pintarPizarra3D(); if (usarLigera) dibujarLigera(); guardar(); });
-function revisarInsignia() {
-  if (insignia || objetivo < PORCIONES_INSIGNIA || !ingredientes().some(x => !x.fixed && x.qty > 0)) return;
-  insignia = true; pintarPizarraPanel();
-  decirYine(`<b>Insignia Cocinero de la Proporción.</b> Escalaste la receta a ${objetivo} porciones: cada ingrediente por ${fmt(razon())}, y la sal y el tiempo con el ojo de quien cocina.`, { segundos: 11 });
-}
-
-/* ---------- la pizarra dibujada: la usan el 3D, la vista ligera y la cartilla ---------- */
-function lineasDeLaReceta() {
-  const lis = [], fijos = [];
-  ingredientes().forEach(ing => {
-    if (!ing.name && !ing.qty) return;
-    if (ing.fixed) fijos.push(nombreCorto(ing.name) + (ing.qty ? `: ${fmt(ing.qty)} ${ing.unit}` : ""));
-    else lis.push({ cant: `${fmt(escalado(ing))} ${plural(escalado(ing), ing.unit)}`, nombre: nombreCorto(ing.name) });
-  });
-  return { lis, fijos };
-}
-function dibujarPizarra(g, W, H) {
-  // la pizarra verde con su marco, escrita con tiza
-  g.fillStyle = "#2E3B33"; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.035})`; g.fillRect(Math.random() * W, Math.random() * H, 30 + Math.random() * 90, 2 + Math.random() * 4); }
-  const tiza = "#F4F1E6", amarilla = "#F7D774", rosada = "#F3A6A0";
-  const titulo = nombrePlato || (recetaId === "familiar" ? "Nuestra receta familiar" : RECETAS[recetaId].label);
-  g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = tiza;
-  let tam = Math.round(W / 13); g.font = `700 ${tam}px Georgia, serif`;
-  while (g.measureText(titulo).width > W * 0.88 && tam > 20) { tam -= 2; g.font = `700 ${tam}px Georgia, serif`; }
-  g.fillText(titulo, W / 2, H * 0.09);
-  g.strokeStyle = amarilla; g.lineWidth = 3; g.beginPath(); g.moveTo(W * 0.18, H * 0.115); g.lineTo(W * 0.82, H * 0.115); g.stroke();
-  g.fillStyle = amarilla; g.font = `600 ${Math.round(W / 24)}px 'Segoe UI', Arial`;
-  g.fillText(`Para ${objetivo} porciones · receta base para ${basePor} · razón × ${fmt(razon())}`.replace(/ · /g, "   "), W / 2, H * 0.165);
-  const { lis, fijos } = lineasDeLaReceta(), filas = lis.length + (fijos.length ? fijos.length + 1 : 0);
-  const paso = Math.min(H * 0.06, (H * 0.76) / Math.max(1, filas)), fs = Math.round(Math.min(W / 22, paso * 0.72));
-  let y = H * 0.215 + paso * 0.7;
-  g.textAlign = "left"; g.font = `500 ${fs}px 'Segoe UI', Arial`;
-  lis.forEach(l => {
-    g.fillStyle = tiza; g.fillText("• " + l.nombre, W * 0.08, y, W * 0.82 - g.measureText(l.cant).width);   // un nombre largo se aprieta para no pisar la cantidad
-    g.textAlign = "right"; g.fillStyle = amarilla; g.fillText(l.cant, W * 0.93, y); g.textAlign = "left"; y += paso;
-  });
-  if (fijos.length) {
-    g.fillStyle = rosada; g.font = `700 ${fs}px 'Segoe UI', Arial`; g.fillText("No escala, al gusto:", W * 0.08, y); y += paso;
-    g.font = `italic 500 ${fs}px 'Segoe UI', Arial`;
-    fijos.forEach(f => { g.fillText("  " + f, W * 0.08, y); y += paso; });
-  }
-}
-
-/* ---------- la cartilla para descargar ---------- */
-$("descargar").onclick = () => {
-  if (!ingredientes().some(x => !x.fixed && x.qty > 0)) { mensaje("pizarraMsg", "La receta no tiene ingredientes con cantidad. Escríbelos en el fogón antes de descargar la cartilla.", false); return; }
-  const out = document.createElement("canvas"); out.width = 1000; out.height = 1300;
-  const o = out.getContext("2d"), m = mercado();
-  o.fillStyle = "#FFFDF7"; o.fillRect(0, 0, out.width, out.height);
-  [VERDE, TEAL, NAVY, NARANJA, MORADO].forEach((c, i) => { o.fillStyle = c; o.fillRect(i * 200, 0, 200, 12); });
-  o.fillStyle = "#5A3A22"; o.fillRect(40, 60, 920, 820);
-  const piz = document.createElement("canvas"); piz.width = 880; piz.height = 780; dibujarPizarra(piz.getContext("2d"), 880, 780); o.drawImage(piz, 60, 80);
-  o.textAlign = "left"; o.fillStyle = NAVY; o.font = "bold 26px Georgia, serif"; o.fillText("La regla de tres", 60, 935);
-  o.font = "19px 'Segoe UI', Arial"; o.fillStyle = "#23303F";
-  o.fillText(`cantidad nueva = (cantidad base × ${objetivo}) ÷ ${basePor}: cada ingrediente se multiplica por ${fmt(razon())}.`, 60, 970);
-  o.fillText("La sal, el tiempo de cocción y lo que va al gusto no siguen la regla: los decide quien cocina.", 60, 1002);
-  if (m.total > 0) {
-    o.fillStyle = NAVY; o.font = "bold 26px Georgia, serif"; o.fillText("El mercado", 60, 1060);
-    o.font = "19px 'Segoe UI', Arial"; o.fillStyle = "#23303F";
-    o.fillText(`Total: ${pesos(m.total)}   ·   Costo por porción: ${pesos(m.porPorcion)}`.replace(/ {3}· {3}/, "     "), 60, 1094);
-    o.fillText("Precios de referencia aproximados; lo comprado se redondea hacia arriba.", 60, 1124);
-  }
-  o.textAlign = "center"; o.fillStyle = "#555"; o.font = "16px 'Segoe UI', Arial"; o.fillText("LIVIMA, Expedición La cocina del Sinú, 8°. Cartilla para la feria gastronómica", 500, 1220);
-  o.fillStyle = "#9FB3D1"; o.font = "italic 17px Georgia, serif"; o.fillText("\"Matemáticas que se ven, arte que se piensa\"", 500, 1260);
-  const a = document.createElement("a"); a.download = (nombrePlato || "mi_receta_escalada").replace(/[^a-z0-9áéíóúñ ]/gi, "_") + "_LIVIMA_8.png"; a.href = out.toDataURL("image/png"); a.click();
-  mensaje("pizarraMsg", "Listo: la cartilla se descargó con la pizarra, la regla de tres y el costo del mercado.", true, 6);
-};
-
-/* ---------- dibujar todo cuando algo cambia ---------- */
-let pendiente = false;
-function redibujar() { pintarTablaReceta(); redibujarSinTabla(); }
-function redibujarSinTabla() {
-  pintarPorciones(); pintarTienda(); pintarPizarraPanel(); revisarInsignia(); guardar();
-  if (pendiente) return; pendiente = true;
-  // el 3D se rehace una vez por cuadro aunque el deslizador mande muchos cambios
-  requestAnimationFrame(() => { pendiente = false; armarIngredientes(); armarCanasta(); pintarCaja(); pintarPizarra3D(); if (usarLigera) dibujarLigera(); });
-}
-
-/* ---------- el mundo 3D o la vista ligera ---------- */
-const usarLigera = new URLSearchParams(location.search).has("ligera") || !hayWebGL();
-let mundo = null, recorrido = null, portal = null, R_YINE = null, guias = null, troncos = [], rincon = null, cruce = null;
-const circulos = [], obstaculos = [];
-const PISO = ALTO_PISO_PARADA + 0.02;   // la baldosa de la plaza sobresale 2 cm
-const FOGON = { x: 0, z: -0.6 };          // el fogón y la olla, en el centro de la plaza
-const TIENDA = { x: -9.4, z: 2.2 };       // fuera de la plaza, a la izquierda
-const PIZARRA = { x: -8.8, z: 9.2 };      // también fuera, más al norte: lejos de la tienda
-const PORTAL = { x: 1.8, z: 5.7 };
-const JUEGO = { x: 8.6, z: 0.2 };
-const ATRIL = { x: 7.0, z: 3.7 };
-const DESTINO_JUEGO = "05-la-cocina-del-sinu-juego.html", DESTINO_GUIA = "05-la-cocina-del-sinu-guia.html";
-
-const propio = mt => { mt.userData.propio = true; return mt; };
-const material = o => propio(new THREE.MeshStandardMaterial(o));
-const luz = (mapa, fuerza) => propio(conLuz(mapa, fuerza));
-const disponer = obj => obj.traverse(o => {
-  if (o.geometry && !o.geometry.userData.compartida) o.geometry.dispose();
-  if (o.material) [].concat(o.material).forEach(mt => { if (!mt.userData.propio) return; if (mt.map) mt.map.dispose(); mt.dispose(); });
-});
-function etiqueta(lineas, { color = TEAL, ancho = 1.2, alto = 0.38 } = {}) {
-  const tex = texturaLetrero(512, 160, (x, w, h) => {
-    x.fillStyle = "#FBFAF6"; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 26); x.fill();
-    x.strokeStyle = color; x.lineWidth = 8; x.stroke();
-    x.fillStyle = NAVY; x.textAlign = "center"; x.textBaseline = "middle";
-    lineas.forEach((t, i) => {
-      let tam = i ? 44 : 50; const fuente = () => `${i ? 700 : 600} ${tam}px ${i ? "'Segoe UI', Arial" : "Georgia, serif"}`; x.font = fuente();
-      while (x.measureText(t).width > w - 40 && tam > 22) { tam -= 2; x.font = fuente(); }
-      if (i) x.fillStyle = color;
-      x.fillText(t, w / 2, lineas.length === 1 ? h / 2 : h * (0.34 + i * 0.36));
-    });
-  });
-  const s = new THREE.Sprite(propio(new THREE.SpriteMaterial({ map: tex, transparent: true })));
-  s.scale.set(ancho, alto, 1); s.renderOrder = 5;
-  return s;
-}
-// una tarima de madera bajo una pieza que va fuera de la plaza, para que quede derecha aunque el terreno no lo esté
-function tarima(cx, cz, ancho, fondo) {
-  const { M, malla, alturaLocal } = mundo, muestras = [];
-  for (const fx of [-0.5, 0, 0.5]) for (const fz of [-0.5, 0, 0.5]) muestras.push(alturaLocal(cx + fx * ancho, cz + fz * fondo));
-  const y = Math.max(...muestras) + 0.12, caida = y - Math.min(...muestras) + 0.25;
-  malla(new THREE.BoxGeometry(ancho, caida, fondo), M("#8A6A44"), cx, y - caida / 2, cz);
-  return y;
-}
-// geometrías y materiales que se reutilizan cada vez que se rehacen los montones
-const GEOS = {}, MATS = {};
-const compartida = (k, crear) => { if (!GEOS[k]) { GEOS[k] = crear(); GEOS[k].userData.compartida = true; } return GEOS[k]; };
-const matDe = (color, o = {}) => { const k = color + JSON.stringify(o); if (!MATS[k]) MATS[k] = new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o }); return MATS[k]; };
-const geoForma = forma => forma === "caja" ? compartida("caja", () => new THREE.BoxGeometry(1, 1, 1))
-  : forma === "cilindro" ? compartida("cil", () => new THREE.CylinderGeometry(0.5, 0.5, 1, 12))
-  : forma === "frasco" ? compartida("frasco", () => new THREE.CylinderGeometry(0.42, 0.5, 1, 12))
-  : forma === "tinaja" ? compartida("tinaja", () => new THREE.LatheGeometry([[0, -0.5], [0.3, -0.48], [0.48, -0.25], [0.5, 0.05], [0.38, 0.32], [0.24, 0.42], [0.26, 0.5], [0, 0.5]].map(([r, y]) => new THREE.Vector2(r, y)), 18))
-  : compartida("esfera", () => new THREE.SphereGeometry(0.5, 12, 9));
-
-/* ---------- cómo se ve cada ingrediente en su montón ---------- */
+/* ---------- cómo se ve cada ingrediente ---------- */
 // forma, tamaño de cada pieza (x, y, z en metros) y color; "tendido" = la pieza va acostada
 const ASPECTOS = [
   [/ñame/i, { forma: "esfera", tam: [0.34, 0.16, 0.18], color: "#7B5A3E", tendido: true }],
@@ -555,30 +327,221 @@ const ASPECTO_GENERAL = { forma: "caja", tam: [0.14, 0.14, 0.14], color: "#C9A86
 const aspectoDe = nombre => (ASPECTOS.find(([re]) => re.test(nombre)) || [null, ASPECTO_GENERAL])[1];
 // cuántas piezas se ven en el montón: una pieza por cierta cantidad de la unidad de la receta
 const POR_PIEZA = [[/^g$/, 175], [/^kg$/, 0.25], [/^libras?$/, 0.25], [/^litros?$/, 0.75], [/^tazas?$/, 1], [/^cucharadas?$|^cdas?$/, 2], [/^cdtas?$/, 1]];
-const MAX_PIEZAS = 45;
-function piezasDe(ing, cantidad) {
-  const u = (ing.unit || "").trim().toLowerCase(), por = (POR_PIEZA.find(([re]) => re.test(u)) || [null, 1])[1];
-  return cantidad > 0 ? Math.min(MAX_PIEZAS, Math.max(1, Math.ceil(cantidad / por - 1e-9))) : 0;
+/* ---------- la pizarra dibujada: la usan el 3D, la vista ligera y la cartilla ---------- */
+function lineasDeLaReceta() {
+  const lis = [], fijos = [];
+  ingredientes().forEach(ing => {
+    if (!ing.name && !ing.qty) return;
+    if (ing.fixed) fijos.push(nombreCorto(ing.name) + (ing.qty ? `: ${miles(ing.qty)} ${ing.unit}` : ""));
+    else lis.push({ cant: `${miles(escalado(ing))} ${plural(escalado(ing), ing.unit)}`, nombre: nombreCorto(ing.name) });
+  });
+  return { lis, fijos };
 }
-// un montón: las piezas en espiral, más altas en el centro
-function monton(n, aspecto, semilla) {
-  const forma = geoForma(aspecto.forma), m = new THREE.InstancedMesh(forma, matDe(aspecto.color, aspecto.forma === "frasco" && aspecto.color === "#E8C547" ? { transparent: true, opacity: 0.85 } : {}), Math.max(1, n));
-  const [sx, sy, sz] = aspecto.tam, lado = Math.max(sx, sz), base = Math.sqrt(n) * lado * 0.62, ob = new THREE.Object3D();
-  let azar = semilla * 9301 + 49297; const rnd = () => ((azar = (azar * 9301 + 49297) % 233280) / 233280);
-  for (let i = 0; i < n; i++) {
-    const a = i * 2.39996, rr = lado * 0.62 * Math.sqrt(i + 0.5), alto = aspecto.forma === "frasco" || aspecto.forma === "tinaja" ? sy / 2 : sy * 0.45 + Math.max(0, base - rr) * 0.55;
-    ob.position.set(Math.cos(a) * rr, alto, Math.sin(a) * rr);
-    if (aspecto.tendido) ob.rotation.set(aspecto.forma === "cilindro" ? Math.PI / 2 : 0, rnd() * Math.PI * 2, aspecto.forma === "cilindro" ? 0 : (rnd() - 0.5) * 0.4);
-    else ob.rotation.set((rnd() - 0.5) * 0.3, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.3);
-    ob.scale.set(sx, sy, sz); ob.updateMatrix(); m.setMatrixAt(i, ob.matrix);
+function dibujarPizarra(g, W, H) {
+  // la pizarra verde con su marco, escrita con tiza
+  g.fillStyle = "#24453C"; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.035})`; g.fillRect(Math.random() * W, Math.random() * H, 30 + Math.random() * 90, 2 + Math.random() * 4); }
+  const tiza = "#F4F1E6", amarilla = "#F7D774", rosada = "#F3A6A0";
+  const titulo = nombrePlato || (recetaId === "familiar" ? "Nuestra receta familiar" : RECETAS[recetaId].label);
+  g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = tiza;
+  let tam = Math.round(W / 13); g.font = `700 ${tam}px Georgia, serif`;
+  while (g.measureText(titulo).width > W * 0.88 && tam > 20) { tam -= 2; g.font = `700 ${tam}px Georgia, serif`; }
+  g.fillText(titulo, W / 2, H * 0.09);
+  g.strokeStyle = amarilla; g.lineWidth = 3; g.beginPath(); g.moveTo(W * 0.18, H * 0.115); g.lineTo(W * 0.82, H * 0.115); g.stroke();
+  g.fillStyle = amarilla; g.font = `600 ${Math.round(W / 24)}px 'Segoe UI', Arial`;
+  g.fillText(`Para ${objetivo} porciones · receta base para ${basePor} · razón × ${miles(razon())}`.replace(/ · /g, "   "), W / 2, H * 0.165, W * 0.92);
+  const { lis, fijos } = lineasDeLaReceta(), filas = lis.length + (fijos.length ? fijos.length + 1 : 0);
+  const paso = Math.min(H * 0.06, (H * 0.76) / Math.max(1, filas)), fs = Math.round(Math.min(W / 22, paso * 0.72));
+  let y = H * 0.215 + paso * 0.7;
+  g.textAlign = "left"; g.font = `500 ${fs}px 'Segoe UI', Arial`;
+  lis.forEach(l => {
+    g.fillStyle = tiza; g.fillText("• " + l.nombre, W * 0.08, y, W * 0.82 - g.measureText(l.cant).width);   // un nombre largo se aprieta para no pisar la cantidad
+    g.textAlign = "right"; g.fillStyle = amarilla; g.fillText(l.cant, W * 0.93, y); g.textAlign = "left"; y += paso;
+  });
+  if (fijos.length) {
+    g.fillStyle = rosada; g.font = `700 ${fs}px 'Segoe UI', Arial`; g.fillText("No escala, al gusto:", W * 0.08, y); y += paso;
+    g.font = `italic 500 ${fs}px 'Segoe UI', Arial`;
+    fijos.forEach(f => { g.fillText("  " + f, W * 0.08, y); y += paso; });
   }
-  m.count = n; m.castShadow = true; m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere();
-  return { malla: m, radio: base + lado * 0.6 };
 }
 
-/* ---------- el fogón de leña con la olla gigante ---------- */
-let grupoIngredientes = null, contenido = null, cucharon = null, grupoTotumas = null, letreroFijos = null;
-const OLLA = { radio: 1.15, alto: 1.25, sobre: 0.55 };   // la olla de barro descansa sobre tres piedras
+/* ---------- la cartilla para descargar ---------- */
+$("descargar").onclick = () => {
+  if (!ingredientes().some(x => !x.fixed && x.qty > 0)) { mensaje("msgFeria", "La receta no tiene ingredientes con cantidad. Escríbelos en el fogón, en la parte 3, antes de descargar la cartilla.", false); return; }
+  const out = document.createElement("canvas"); out.width = 1000; out.height = 1300;
+  const o = out.getContext("2d"), m = mercado();
+  o.fillStyle = "#FFFDF7"; o.fillRect(0, 0, out.width, out.height);
+  [VERDE, TEAL, NAVY, NARANJA, MORADO].forEach((c, i) => { o.fillStyle = c; o.fillRect(i * 200, 0, 200, 12); });
+  o.fillStyle = "#5A3A22"; o.fillRect(40, 60, 920, 820);
+  const piz = document.createElement("canvas"); piz.width = 880; piz.height = 780; dibujarPizarra(piz.getContext("2d"), 880, 780); o.drawImage(piz, 60, 80);
+  o.textAlign = "left"; o.fillStyle = NAVY; o.font = "bold 26px Georgia, serif"; o.fillText("La regla de tres", 60, 935);
+  o.font = "19px 'Segoe UI', Arial"; o.fillStyle = "#23303F";
+  o.fillText(`cantidad nueva = (cantidad base × ${objetivo}) ÷ ${basePor}: cada ingrediente se multiplica por ${miles(razon())}.`, 60, 970);
+  o.fillText("La sal, el tiempo de cocción y lo que va al gusto no siguen la regla: los decide quien cocina.", 60, 1002);
+  if (m.total > 0) {
+    o.fillStyle = NAVY; o.font = "bold 26px Georgia, serif"; o.fillText("El mercado", 60, 1060);
+    o.font = "19px 'Segoe UI', Arial"; o.fillStyle = "#23303F";
+    o.fillText(`Total: ${pesos(m.total)}   ·   Costo por porción: ${pesos(m.porPorcion)}`.replace(/ {3}· {3}/, "     "), 60, 1094);
+    o.fillText("Precios de referencia aproximados; lo comprado se redondea hacia arriba.", 60, 1124);
+  }
+  o.textAlign = "center"; o.fillStyle = "#555"; o.font = "16px 'Segoe UI', Arial"; o.fillText("LIVIMA, Expedición La cocina del Sinú, 8°. Cartilla para la feria gastronómica", 500, 1220);
+  o.fillStyle = "#9FB3D1"; o.font = "italic 17px Georgia, serif"; o.fillText("\"Matemáticas que se ven, arte que se piensa\"", 500, 1260);
+  const a = document.createElement("a"); a.download = (nombrePlato || "mi_receta_escalada").replace(/[^a-z0-9áéíóúñ ]/gi, "_") + "_LIVIMA_8.png"; a.href = out.toDataURL("image/png"); a.click();
+  mensaje("msgFeria", "Listo: la cartilla se descargó con la pizarra, la regla de tres y el costo del mercado.", true);
+};
+
+/* ---------- el fogón ---------- */
+let parteOlla = "una", clave = 0, echados = [], fijoOk = false, vuelo = null, unaOk = false, ollaOk = false;   // echados: los ingredientes clave que ya están en la olla; vuelo: lo que va por el aire
+const DURA_VUELO = 2.4, CUANTAS_CLAVES = 3;
+// los tres ingredientes que se echan a mano; el resto de la receta va en la tabla
+const claves = () => ingredientes().map((ing, i) => ({ ing, i })).filter(({ ing }) => !ing.fixed && ing.qty > 0 && ing.name).slice(0, CUANTAS_CLAVES);
+const deQue = ing => nombreCorto(ing.name).toLowerCase(), cerca2 = (a, b) => Math.abs(a - b) <= Math.max(0.006, Math.abs(b) * 0.005);
+const ollaLlena = () => claves().length > 0 && echados.length === claves().length;
+function pintarOlla() {
+  const C = claves(), c = C[clave] || C[0]; document.querySelectorAll("[data-parte]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.parte === parteOlla))); document.querySelectorAll("[data-p]").forEach(p => { p.hidden = p.dataset.p !== parteOlla; });
+  if ($("receta").children.length !== Object.keys(RECETAS).length) $("receta").replaceChildren(...Object.keys(RECETAS).map(id => new Option(RECETAS[id].label, id))); $("receta").value = recetaId; $("gente").value = objetivo; $("textoGente").textContent = `Para ${objetivo} personas`; $("menosGente").disabled = objetivo <= 2; $("masGente").disabled = objetivo >= PORCIONES_MAX;
+  $("btnUna").hidden = parteOlla !== "una" || !C.length; $("btnEchar").hidden = parteOlla !== "echa" || ollaLlena() || !C.length; $("btnOtra").hidden = !(parteOlla === "echa" && echados.length); $("btnMercado").hidden = !(parteOlla === "echa" && ollaLlena() && fijoOk);
+  if (!C.length) { $("casoUno").textContent = $("casoEcha").textContent = "Escribe en la parte 3 por lo menos un ingrediente de tu receta, con su cantidad."; $("retoEcha").hidden = $("retoFijo").hidden = true; $("claves").replaceChildren(); return; }
+  const u = C[0].ing; $("casoUno").textContent = `La receta trae ${cuanto(u.qty, u.unit)} de ${deQue(u)} para ${basePor} personas.`; $("unidadUno").textContent = plural(2, u.unit);
+  $("claves").replaceChildren(...C.map(({ ing, i }, k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = nombreCorto(ing.name).split(" ").slice(0, 2).join(" "); b.className = echados.includes(i) ? "hecho" : ""; b.setAttribute("aria-pressed", String(k === clave)); b.onclick = () => { if (vuelo) return; clave = k; mensaje("msgOlla", ""); $("cantidad").value = ""; pintarOlla(); paneles.medir(); }; return b; }));
+  const listo = echados.includes(c.i); $("casoEcha").textContent = `Para ${basePor} personas van ${cuanto(c.ing.qty, c.ing.unit)} de ${deQue(c.ing)}. ¿Cuánto echas para ${objetivo}?`; $("retoEcha").hidden = listo || ollaLlena(); $("textoEcha").textContent = nombreCorto(c.ing.name).split(" ")[0]; $("unidadEcha").textContent = plural(2, c.ing.unit);
+  $("retoFijo").hidden = !ollaLlena() || fijoOk || !!vuelo; if (ollaLlena()) { $("casoEcha").textContent = `En la olla ya están los ingredientes para ${objetivo}.`; $("preguntaFijo").textContent = `Pasaste de ${basePor} a ${objetivo} personas. ¿Qué no se multiplica por ${miles(razon())}?`; botonesDe("opcionesFijo", [[1, nombreCorto(C[0].ing.name)], [0, "El tiempo de cocción"], [2, C[1] ? nombreCorto(C[1].ing.name) : "El agua"]], null, v => { if (v) { falla(); mensaje("msgOlla", "Ese sí se multiplica: cada persona come lo mismo que antes.", false); return; } fijoOk = ollaOk = true; acorde(); mensaje("msgOlla", `Exacto. Con una olla más grande el hervor puede demorar algo más, pero no ${miles(razon())} veces. La sal tampoco se multiplica a ciegas: se prueba.`, true); pintarOlla(); guardar(); paneles.medir(); }); }
+}
+function pintarTablaReceta() {
+  const fam = recetaId === "familiar"; let t = `<table><thead><tr><th>Ingrediente</th><th>Para ${basePor}</th><th>Para ${objetivo}</th></tr></thead><tbody>`;
+  ingredientes().forEach((ing, i) => { const res = ing.fixed ? "se prueba" : esc(cuanto(escalado(ing), ing.unit)); t += fam ? `<tr><td><input data-i="${i}" data-f="name" value="${esc(ing.name)}" maxlength="40" placeholder="Ingrediente" aria-label="Ingrediente ${i + 1}"></td><td><input class="num" data-i="${i}" data-f="qty" inputmode="decimal" value="${String(ing.qty).replace(".", ",")}" aria-label="Cantidad del ingrediente ${i + 1}"> <input class="num" data-i="${i}" data-f="unit" value="${esc(ing.unit)}" maxlength="15" placeholder="unidad" aria-label="Medida del ingrediente ${i + 1}"></td><td class="res">${res}</td></tr>` : `<tr class="${ing.fixed ? "fijo" : ""}"><td>${esc(nombreCorto(ing.name))}</td><td>${ing.fixed ? (ing.qty ? miles(ing.qty) + " " : "") + esc(ing.unit) : esc(cuanto(ing.qty, ing.unit))}</td><td class="res">${res}</td></tr>`; });
+  $("tablaReceta").innerHTML = t + "</tbody></table>"; $("masIngrediente").hidden = !fam || familiar.length >= 20;
+  if (fam) $("tablaReceta").querySelectorAll("input").forEach(inp => inp.addEventListener("input", e => { const i = +e.target.dataset.i, f = e.target.dataset.f; familiar[i][f] = f === "qty" ? Math.max(0, leerCantidad(e.target.value) || 0) : e.target.value; e.target.closest("tr").querySelector(".res").textContent = cuanto(escalado(familiar[i]), familiar[i].unit); vaciar(); pintarOlla(); armarMontones(); guardar(); }));
+}
+$("masIngrediente").onclick = () => { familiar.push({ name: "", qty: 1, unit: "" }); pintarTablaReceta(); paneles.medir(); };
+function vaciar() { echados = []; fijoOk = false; vuelo = null; clave = 0; servidos = 0; metaServidos = 0; invitadosOk = false; compras = {}; $("cantidad").value = $("unaPorcion").value = $("extra").value = ""; }
+function cambioLaCuenta() { vaciar(); mensaje("msgOlla", ""); mensaje("msgTienda", ""); mensaje("msgFeria", ""); redibujar(); paneles && paneles.medir(); }
+$("receta").onchange = e => { recetaId = e.target.value; basePor = RECETAS[recetaId].basePor; producto = 0; if (recetaId === "familiar" && !claves().length) parteOlla = "toda"; cambioLaCuenta(); };
+$("gente").addEventListener("input", e => { objetivo = +e.target.value; cambioLaCuenta(); }); $("menosGente").onclick = () => { objetivo--; cambioLaCuenta(); }; $("masGente").onclick = () => { objetivo++; cambioLaCuenta(); };
+document.querySelectorAll("[data-parte]").forEach(b => { b.onclick = () => { parteOlla = b.dataset.parte; mensaje("msgOlla", ""); pintarOlla(); paneles.medir(); }; });
+$("btnUna").onclick = () => {
+  const { ing } = claves()[0], v = leerCantidad($("unaPorcion").value), r = ing.qty / basePor; if (v === null) { mensaje("msgOlla", "Escribe cuánto le toca a cada persona.", false); return; }
+  if (cerca2(v, r) || Math.abs(v - r) < 0.006) { unaOk = true; acorde(); mensaje("msgOlla", `Sí: ${miles(ing.qty)} ÷ ${basePor} = ${cuanto(r, ing.unit)} para cada persona. Esa razón no cambia, cocines para ${basePor} o para ${objetivo}.`, true); guardar(); return; }
+  falla(); mensaje("msgOlla", cerca2(v, ing.qty / objetivo) ? `Dividiste entre ${objetivo}, pero los ${cuanto(ing.qty, ing.unit)} son para ${basePor}.` : `Con ${miles(v)} para cada una, ${basePor} personas gastarían ${cuanto(v * basePor, ing.unit)}. La receta dice ${miles(ing.qty)}.`, false);
+};
+$("btnEchar").onclick = () => {
+  const c = claves()[clave]; if (vuelo || echados.includes(c.i)) return; const v = leerCantidad($("cantidad").value); if (v === null || v <= 0) { mensaje("msgOlla", "Calcula primero cuánto vas a echar.", false); return; }
+  vuelo = { i: c.i, k: clave, cant: v, n: limitar(piezasDe(c.ing, v), 1, MAX_PIEZAS), ok: cerca2(v, escalado(c.ing)), f: 0, vuelve: false }; mensaje("msgOlla", `Echando ${cuanto(v, c.ing.unit)} de ${deQue(c.ing)}...`); pintarOlla(); armarVuelo();
+};
+function avanzarVuelo(dt) {
+  if (!vuelo) return; const V = vuelo; V.f += dt / DURA_VUELO * (V.vuelve ? -1.6 : 1); moverVuelo();
+  if (!V.vuelve && V.f >= 1) {
+    const { ing } = claves()[V.k], r = escalado(ing); if (V.ok) { echados.push(V.i); vuelo = null; tono(523, 0, 0.15, 0.06); tono(784, 0.12, 0.25, 0.05); mensaje("msgOlla", `${miles(ing.qty)} × ${objetivo} ÷ ${basePor} = ${cuanto(r, ing.unit)}. Cada persona sigue recibiendo ${cuanto(ing.qty / basePor, ing.unit)}.`, true); const s = claves().findIndex(x => !echados.includes(x.i)); if (s >= 0) clave = s; $("cantidad").value = ""; pintarOlla(); armarVuelo(); armarMontones(); pintarFeria(); guardar(); paneles && paneles.medir(); }
+    else { V.vuelve = true; falla(); mensaje("msgOlla", `${V.cant < r ? "Quedó faltando" : "Quedó sobrando"} ${deQue(ing)}: entre ${objetivo} personas tocan de a ${cuanto(V.cant / objetivo, ing.unit)}, y la receta pide ${miles(ing.qty / basePor)}. Lo sacamos para que corrijas.`, false); paneles && paneles.medir(); }
+  } else if (V.vuelve && V.f <= 0) { vuelo = null; armarVuelo(); pintarOlla(); }
+}
+$("btnOtra").onclick = () => { vaciar(); mensaje("msgOlla", ""); redibujar(); paneles.medir(); }; $("btnMercado").onclick = () => irATienda();
+
+/* ---------- la tienda: lo que se necesita y lo que se vende ---------- */
+let producto = 0, compras = {}, compraOk = false; const COMPRAS_A_MANO = 3;   // compras: fila -> cuánto lleva ya la canasta
+const aMano = () => mercado().filas.slice(0, COMPRAS_A_MANO), faltan = () => aMano().filter(f => !(f.i in compras)); let eligiendo = 0;
+function pintarTienda() {
+  const M = mercado(), L = aMano(), f = L[producto] || L[0], fin = L.length > 0 && !faltan().length; $("productos").replaceChildren(...L.map((q, k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = q.nombre.split(" ").slice(0, 2).join(" "); b.className = q.i in compras ? "hecho" : ""; b.setAttribute("aria-pressed", String(k === producto && !fin)); b.onclick = () => { producto = k; eligiendo = compras[q.i] || 0; mensaje("msgTienda", ""); pintarTienda(); armarCompra(); paneles.medir(); }; return b; }));
+  $("camposCompra").hidden = $("btnComprar").hidden = !L.length || fin; $("retoPorcion").hidden = $("btnPorcion").hidden = !fin || compraOk; $("btnOtroMercado").hidden = !(fin && compraOk); if (!L.length) { $("casoCompra").textContent = "Escribe primero los ingredientes de tu receta en el fogón."; return; }
+  if (fin) { const c = M.filas.length - L.length; $("casoCompra").textContent = `La canasta vale ${pesos(M.total)}${c > 0 ? `, con los otros ${c} ingredientes que se compran` : ""}. Alcanza para ${objetivo} personas.`; return; }
+  const esLibra = f.venta[0] === "libra", trae = f.por !== 1 ? ` (${cuanto(f.por, f.ing.unit)})` : ""; $("casoCompra").textContent = `Necesitas ${cuanto(f.necesito, f.ing.unit)} de ${f.nombre.toLowerCase()}. Se vende por ${f.venta[0]}${trae}${esLibra ? " y por media libra" : ""}.`;
+  $("vCompra").textContent = ventaDe(eligiendo, f.venta); $("pCompra").children[0].disabled = eligiendo <= 0; $("textoPrecio").textContent = esLibra ? "Precio de la libra" : "Precio de cada uno"; if (document.activeElement !== $("precio")) $("precio").value = f.p ? miles(f.p) : "";
+}
+[...$("pCompra").querySelectorAll("button")].forEach((b, i) => { b.onclick = () => { const f = aMano()[producto]; eligiendo = Math.max(0, eligiendo + (i ? 1 : -1) * pasoDeCompra(f.venta)); tono(i ? 620 : 520, 0, 0.07, 0.04); mensaje("msgTienda", ""); pintarTienda(); armarCompra(); }; });
+$("precio").addEventListener("change", e => { const v = leerCantidad(e.target.value), f = aMano()[producto]; precios[recetaId + ":" + f.i] = v && v > 0 ? v : 0; pintarTienda(); armarCompra(); guardar(); });
+$("btnComprar").onclick = () => {
+  const f = aMano()[producto], lleva = eligiendo * f.por; if (!f.p) { mensaje("msgTienda", "Escribe cuánto cuesta en la tienda de tu barrio.", false); return; }
+  if (eligiendo < f.compro) { falla(); mensaje("msgTienda", `${ventaDe(eligiendo, f.venta)} son ${cuanto(lleva, f.ing.unit)}. Faltan ${cuanto(f.necesito - lleva, f.ing.unit)}.`, false); return; } if (eligiendo > f.compro) { falla(); mensaje("msgTienda", `Con ${ventaDe(f.compro, f.venta).replace(/^[\d.,]+/, "menos")} también alcanza. Busca la compra más pequeña que cubra ${cuanto(f.necesito, f.ing.unit)}.`, false); return; }
+  compras[f.i] = eligiendo; tono(660, 0, 0.12, 0.05); tono(880, 0.1, 0.2, 0.05); const sobra = lleva - f.necesito; mensaje("msgTienda", sobra > 0.005 ? `${miles(f.necesito / f.por)} no se puede comprar: se redondea hacia arriba, a ${miles(f.compro)}. Sobran ${cuanto(sobra, f.ing.unit)}.` : "Alcanza justo, sin que sobre nada.", true); eligiendo = 0; const s = aMano().findIndex(q => !(q.i in compras)); if (s >= 0) producto = s; pintarTienda(); armarCompra(); guardar(); paneles.medir();
+};
+$("btnPorcion").onclick = () => {
+  const M = mercado(), v = leerCantidad($("porPlato").value); if (v === null) { mensaje("msgTienda", "Divide el total entre las personas.", false); return; } if (Math.abs(v - M.porPorcion) > Math.max(1, M.porPorcion * 0.005)) { falla(); mensaje("msgTienda", `Con ${pesos(v)} por plato, ${objetivo} platos sumarían ${pesos(v * objetivo)}. La canasta vale ${pesos(M.total)}.`, false); return; }
+  compraOk = true; acorde(); const mio = objetivo; objetivo = basePor; const base = mercado().porPorcion; objetivo = mio; mensaje("msgTienda", `${pesos(M.total)} ÷ ${objetivo} = ${pesos(M.porPorcion)} por plato.${objetivo !== basePor ? ` Cocinando para ${basePor} saldría en ${pesos(base)}: lo que se compra se redondea, y entre más gente, menos pesa lo que sobra.` : ""}`, true); pintarTienda(); guardar(); paneles.medir();
+};
+$("btnOtroMercado").onclick = () => { compras = {}; producto = eligiendo = 0; $("porPlato").value = ""; compraOk = false; mensaje("msgTienda", ""); pintarTienda(); armarCompra(); paneles.medir(); };
+
+/* ---------- la mesa de pelar: el doble de personas, la mitad del tiempo ---------- */
+const MANOS = [1, 3, 4, 6, 8, 12], TRABAJO = 120, NAMES = 24, DURA_PELADA = 4; let manos = 4, hallados = {}, pelada = null, pelarOk = false;   // TRABAJO: 2 personas × 60 minutos
+const minutosDe = k => TRABAJO / k;
+function pintarPelar() { botonesDe("manos", MANOS.map(k => [k, String(k), `${k} ${k === 1 ? "persona" : "personas"}`]), manos, k => { if (pelada && pelada.f < 1) return; manos = k; pelada = null; $("minutos").value = ""; mensaje("msgPelar", ""); pintarPelar(); armarPelar(); }); [...$("manos").children].forEach((b, i) => b.classList.toggle("hecho", !!hallados[MANOS[i]])); $("hallados").replaceChildren(...[2, ...MANOS].filter(k => k === 2 || hallados[k]).sort((a, b) => a - b).map(k => { const s = document.createElement("span"); s.className = "chip"; s.textContent = `${k} × ${minutosDe(k)} min`; return s; })); }
+$("btnPelar").onclick = () => { if (pelada && pelada.f < 1) return; const v = leerCantidad($("minutos").value); if (v === null || v <= 0) { mensaje("msgPelar", "Escribe cuántos minutos crees que se demoran.", false); return; } pelada = { f: 0, dijo: v }; mensaje("msgPelar", `Pelando entre ${manos}...`); armarPelar(); };
+function avanzarPelada(dt) { if (!pelada || pelada.f >= 1) return; pelada.f = Math.min(1, pelada.f + dt / DURA_PELADA); moverPelada(); if (pelada.f >= 1) alPelar(); }
+function alPelar() {
+  const r = minutosDe(manos), v = pelada.dijo, nombre = manos === 1 ? "Una persona" : `${manos} personas`; if (!cerca2(v, r)) { falla(); mensaje("msgPelar", `El reloj marcó ${r} minutos, no ${miles(v)}. ${cerca2(v, 30 * manos) ? "Multiplicaste como en la receta, pero aquí va al revés: con más manos se demoran menos." : `${nombre} ${manos === 1 ? "hace sola" : "se reparten"} el mismo trabajo: 2 × 60 = 120 minutos de pelar en total.`}`, false); return; }
+  hallados[manos] = true; acorde(); const n = Object.keys(hallados).length; if (n >= 2) pelarOk = true; mensaje("msgPelar", `${nombre}: ${r} minutos. ${n >= 2 ? `En todas las parejas personas × minutos da ${TRABAJO}. Es una proporción inversa.` : `Mira la cuenta: ${manos} × ${r} = ${manos * r} y 2 × 60 = 120. Prueba con otro grupo.`}`, true); pintarPelar(); guardar(); paneles && paneles.medir();
+}
+
+/* ---------- la mesa de la feria ---------- */
+let servidos = 0, metaServidos = 0, invitadosOk = false, feriaOk = false; const INVITADOS = 5, DURA_SERVIDA = 2.6;
+function pintarFeria() {
+  const C = claves(), ing = C[0] && C[0].ing, listo = ollaLlena(), todo = listo && servidos >= objetivo; $("casoFeria").textContent = !listo ? `La olla todavía no está lista. Echa primero los ingredientes para ${objetivo} personas en el fogón.` : invitadosOk ? `Comieron ${objetivo + INVITADOS} personas, todas lo mismo.` : todo ? `Ya están servidos los ${objetivo} platos y llegaron ${INVITADOS} invitados más. Cada plato lleva ${cuanto(ing.qty / basePor, ing.unit)} de ${deQue(ing)}.` : `La olla está lista. De ahí salen ${objetivo} platos iguales.`;
+  $("retoInvitados").hidden = $("btnExtra").hidden = !todo || invitadosOk; $("btnServir").hidden = listo && metaServidos > 0; $("btnServir").textContent = listo ? "Servir la mesa" : "Ir al fogón"; if (ing) { $("textoInvitados").textContent = `Agregar ${deQue(ing).split(" ")[0]}`; $("unidadExtra").textContent = plural(2, ing.unit); }
+}
+$("btnServir").onclick = () => { if (!ollaLlena()) { irAOlla("echa"); return; } metaServidos = objetivo; mensaje("msgFeria", "Sirviendo..."); pintarFeria(); paneles.medir(); };
+$("btnExtra").onclick = () => { const ing = claves()[0].ing, v = leerCantidad($("extra").value), r = ing.qty / basePor * INVITADOS; if (v === null) { mensaje("msgFeria", "Calcula cuánto hay que agregar para los invitados.", false); return; } if (!cerca2(v, r)) { falla(); mensaje("msgFeria", `Con ${cuanto(v, ing.unit)} más, a cada invitado le tocarían ${cuanto(v / INVITADOS, ing.unit)}, y los demás comieron ${miles(ing.qty / basePor)}.`, false); return; } invitadosOk = feriaOk = true; metaServidos = objetivo + INVITADOS; acorde(); mensaje("msgFeria", `${miles(ing.qty / basePor)} × ${INVITADOS} = ${cuanto(r, ing.unit)}. Con la razón por persona no hace falta empezar de cero.`, true); pintarFeria(); guardar(); paneles.medir(); };
+function avanzarServida(dt) { if (servidos >= metaServidos) return; const antes = Math.floor(servidos); servidos = Math.min(metaServidos, servidos + Math.max(1, objetivo) * dt / DURA_SERVIDA); if (Math.floor(servidos) !== antes) { tono(480 + 6 * Math.floor(servidos), 0, 0.05, 0.025); armarPlatos(); } if (servidos >= metaServidos) { armarPlatos(); if (!invitadosOk) mensaje("msgFeria", ""); pintarFeria(); paneles && paneles.medir(); } }
+$("nombrePlato").addEventListener("input", e => { nombrePlato = e.target.value.trim(); pintarPizarra3D(); guardar(); });
+
+function redibujar() { pintarOlla(); pintarTablaReceta(); pintarTienda(); pintarPelar(); pintarFeria(); armarMontones(); armarVuelo(); armarCompra(); armarPelar(); armarPlatos(); pintarPizarra3D(); guardar(); }
+
+/* ---------- guardar y recuperar lo hecho ---------- */
+const guardado = almacen("livima_cocina3d_b"); let yaAvisado = false;
+function guardar() { const ok = guardado.guardar({ recetaId, basePor, objetivo, nombrePlato, familiar, precios, echados, fijoOk, unaOk, ollaOk, compraOk: compraOk || mercadoHecho, hallados, pelarOk, feriaOk }); if (!ok && !yaAvisado) { yaAvisado = true; avisar("Este navegador no deja guardar: lo que hagas sigue aquí, pero se perderá si cierras la página."); } }
+function recuperar() {
+  const p = guardado.leer(); if (!p) return false; if (p.recetaId in RECETAS) recetaId = p.recetaId; basePor = RECETAS[recetaId].basePor; if (Number.isInteger(p.objetivo) && p.objetivo >= 2 && p.objetivo <= PORCIONES_MAX) objetivo = p.objetivo; if (typeof p.nombrePlato === "string") nombrePlato = p.nombrePlato.slice(0, 40);
+  if (Array.isArray(p.familiar) && p.familiar.length <= 20) familiar = p.familiar.filter(x => x && typeof x.name === "string" && isFinite(x.qty) && typeof x.unit === "string").map(x => ({ name: x.name.slice(0, 40), qty: Math.max(0, +x.qty), unit: x.unit.slice(0, 15) })); if (p.precios && typeof p.precios === "object") for (const k in p.precios) if (isFinite(p.precios[k])) precios[k] = +p.precios[k];
+  if (Array.isArray(p.echados)) echados = claves().map(c => c.i).filter(i => p.echados.includes(i)); fijoOk = !!p.fijoOk && ollaLlena(); if (p.hallados) for (const k of MANOS) if (p.hallados[k]) hallados[k] = true; unaOk = !!p.unaOk; ollaOk = !!p.ollaOk; compraOk = false; mercadoHecho = !!p.compraOk; pelarOk = !!p.pelarOk; feriaOk = !!p.feriaOk; const s = claves().findIndex(x => !echados.includes(x.i)); if (s > 0) clave = s;
+  return unaOk || ollaOk || mercadoHecho || pelarOk || feriaOk || echados.length > 0;
+}
+let mercadoHecho = false;
+
+/* ---------- mensajes de Yine ---------- */
+let globoTimer = 0;
+function decirYine(html, { segundos = 0 } = {}) {
+  $("globoTexto").innerHTML = html; $("globo").hidden = false; clearTimeout(globoTimer);
+  if (segundos) globoTimer = setTimeout(() => { $("globo").hidden = true; }, segundos * 1000);
+}
+$("globoCerrar").onclick = () => { $("globo").hidden = true; };
+
+function tono(freq, t0, dur, vol, tipo = "sine") {
+  try {
+    const audio = contexto(), o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + t0;
+    o.type = tipo; o.frequency.value = freq; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur + 0.05);
+  } catch (error) { console.warn("LIVIMA: este navegador no dejó sonar el aviso", error); }
+}
+const acorde = () => [523, 659, 784].forEach((f, i) => tono(f, i * 0.11, 0.3, 0.06));
+
+function mezclar(a, b, t) {
+  const h = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), A = h(a), B = h(b);
+  return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join("");
+}
+
+/* ---------- el mundo 3D o la versión dibujada ---------- */
+const pidenLigera = new URLSearchParams(location.search).has("ligera"), usarLigera = pidenLigera || !hayWebGL() || recuerdaDibujada();
+let mundo = null, recorrido = null, portal = null, R_YINE = null, guias = null, troncos = [], rincon = null, cruce = null, fisica = null, paneles = null, despeje = null;
+const Y = ALTO_PISO_PARADA, PISO = Y + 0.05;
+const FOGON = { x: 0, z: -1.5, alto: 0.42, radio: 1.75 }, OLLA = { base: 0.72, radio: 1.15, alto: 1.3 }, BANCO = { z: 1.15, paso: 1.75, alto: 0.38 }, MIRADOR = { x: 2.75, z: -2.3, alto: 0.875 };
+const TIENDA = { x: -8.9, z: 2.3, giro: 1.35, ancho: 5.6, fondo: 3.4, alto: 3.0 }, PELAR = { x: -6.7, z: -5.0, giro: 0.9 }, FERIA = { x: 6.5, z: -6.1, giro: -0.82, largo: 5.6, ancho: 1.5, alto: 0.86 };
+const PORTAL = { x: 1.8, z: 5.9 }, JUEGO = { x: 8.6, z: 0.9 }, ATRIL = { x: 7.0, z: 4.2 };
+const DESTINO_JUEGO = "05-la-cocina-del-sinu-juego.html", DESTINO_GUIA = "05-la-cocina-del-sinu-guia.html";
+const APOTEMA = 6 * Math.cos(Math.PI / 6), enElPiso = (x, z) => [0, 1, 2, 3, 4, 5].every(k => x * Math.sin(k * Math.PI / 3) + z * Math.cos(k * Math.PI / 3) <= APOTEMA);
+
+const propio = mt => { mt.userData.propio = true; return mt; }, material = o => propio(new THREE.MeshStandardMaterial(o)), luz = (mapa, fuerza) => propio(conLuz(mapa, fuerza));
+const disponer = obj => obj.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(mt => { if (!mt.userData.propio) return; if (mt.map) mt.map.dispose(); mt.dispose(); }); });
+const deLienzo = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const quitar = g => { if (g) { mundo.escena.remove(g); disponer(g); } };
+const brillante = (color, fuerza = 1) => material({ color, emissive: color, emissiveIntensity: fuerza, roughness: 0.5 });
+function etiqueta(lineas, { color = TEAL, ancho = 1.2, alto = 0.38, encima = false } = {}) {
+  const corta = lineas.length === 1 && lineas[0].length <= 8, tex = texturaLetrero(corta ? 320 : 512, 160, (x, w, h) => {
+    x.fillStyle = "#FBFAF6"; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 26); x.fill(); x.strokeStyle = color; x.lineWidth = 10; x.stroke(); x.fillStyle = NAVY; x.textAlign = "center"; x.textBaseline = "middle";
+    lineas.forEach((t, i) => { let tam = lineas.length === 1 ? 84 : i ? 52 : 50; const fuente = () => `${i ? 700 : 700} ${tam}px ${i ? "'Segoe UI', Arial" : "Georgia, serif"}`; x.font = fuente(); while (x.measureText(t).width > w - 40 && tam > 22) { tam -= 2; x.font = fuente(); } if (i) x.fillStyle = mezclar(color, "#000000", 0.15); x.fillText(t, w / 2, lineas.length === 1 ? h / 2 : h * (0.32 + i * 0.38)); });
+  });
+  const s = new THREE.Sprite(propio(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: !encima, fog: false }))); s.scale.set(corta ? ancho * 0.625 : ancho, alto, 1); s.renderOrder = 6; return s;
+}
+// una barra recta entre dos puntos: rayos de sol, miras y reglas se ven gruesos también en el celular
+function barra(padre, a, b, r, mat) { const v = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, v.length(), 10), mat); m.position.copy(a).addScaledVector(v, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); padre.add(m); return m; }
+function punteada(padre, a, b, r, mat, paso = 0.3) { const L = a.distanceTo(b), n = Math.max(2, Math.round(L / paso)), v = b.clone().sub(a).normalize(); for (let i = 0; i < n; i++) barra(padre, a.clone().addScaledVector(v, i * L / n), a.clone().addScaledVector(v, (i + 0.6) * L / n), r, mat); }
 function texturaHumo() {
   return texturaLetrero(128, 128, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); g.addColorStop(0, "rgba(255,255,255,.75)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, w, h); });
 }
@@ -589,435 +552,338 @@ function texturaLlama() {
     x.fillStyle = g; x.beginPath(); x.ellipse(w / 2, h * 0.62, w * 0.42, h * 0.38, 0, 0, Math.PI * 2); x.fill();
   });
 }
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z), piedra = (c = "#E6CD98") => materia("piedra", c, { fuerza: 0.8, tinte: false, metros: true }), oroPuro = () => materia("metal", ORO, { metalness: 0.88, roughness: 0.27 }), madera = (c = "#8A5A33") => materia("madera", c, { metros: true }), barro = c => materia("piedra", c, { fuerza: 0.35, tinte: false, metros: true });
+const QUIETO = matchMedia("(prefers-reduced-motion: reduce)").matches;   // solo apaga lo decorativo: lo que pide el estudiante siempre se mueve
+const giradas = L => new THREE.LatheGeometry(L.map(p => new THREE.Vector2(...p)), 40), local = (K, x, y, z) => V3(K.x + x * Math.cos(K.giro) + z * Math.sin(K.giro), K.y + y, K.z - x * Math.sin(K.giro) + z * Math.cos(K.giro));
+const dentroDe = (K, x0, x1, z0, z1) => { const c = Math.cos(K.giro), s = Math.sin(K.giro); return (x, z) => { const dx = x - K.x, dz = z - K.z, u = dx * c - dz * s, v = dx * s + dz * c; return u > x0 && u < x1 && v > z0 && v < z1; }; };
+const alturaPlana = (K, a, f0, f1) => Math.max(...[-1, 0, 1].flatMap(i => [f0, f1].map(z => { const p = local({ ...K, y: 0 }, i * a, 0, z); return mundo.alturaLocal(p.x, p.z); }))) + 0.06;
+
+/* ---------- el piso: baldosa de cocina costeña, con flor de cuatro pétalos ---------- */
+function pisoDeCocina() {
+  const R0 = 5.35, L = 2048, c = nuevoLienzo(L), x = c.getContext("2d"), k = L / 2 / R0, azar = azarFijo(19), d = 0.62 * k; x.translate(L / 2, L / 2); x.fillStyle = "#B9A67E"; x.fillRect(-L / 2, -L / 2, L, L);
+  const petalo = (r, a, color) => { x.save(); x.rotate(a); x.fillStyle = color; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(r * 0.42, -r * 0.5, 0, -r); x.quadraticCurveTo(-r * 0.42, -r * 0.5, 0, 0); x.fill(); x.restore(); };
+  for (let i = -10; i <= 10; i++) for (let j = -10; j <= 10; j++) { x.save(); x.translate(i * d, j * d); const par = (i + j) % 2 === 0, h = d * 0.485; x.fillStyle = variar(par ? "#F3E6C6" : "#E9D3A0", azar, 0.04, 0.01); x.fillRect(-h, -h, 2 * h, 2 * h); for (let q = 0; q < 4; q++) { petalo(d * 0.47, q * Math.PI / 2 + (par ? Math.PI / 4 : 0), variar(par ? "#3E7C8C" : "#D0603C", azar, 0.05)); } for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { x.fillStyle = par ? "#E3A83A" : "#4F8C55"; x.beginPath(); x.moveTo(a * h, b * h); x.arc(a * h, b * h, d * 0.15, 0, TAU); x.fill(); } x.fillStyle = par ? "#E3A83A" : "#F3E6C6"; x.beginPath(); x.arc(0, 0, d * 0.085, 0, TAU); x.fill(); x.restore(); }
+  for (let s = 0; s < 6; s++) { x.save(); x.rotate(s * Math.PI / 3); const ap = R0 * Math.cos(Math.PI / 6) * k, m = R0 / 2 * k; for (const [q, g, color] of [[0, 0.5, "#4F8C55"], [0.08, 0.34, "#F3E6C6"]]) { x.fillStyle = color; x.beginPath(); x.moveTo(-m, ap - q * k); x.lineTo(m, ap - q * k); x.lineTo(m - 0.35 * k, ap - (q + g) * k); x.lineTo(-m + 0.35 * k, ap - (q + g) * k); x.fill(); } for (let i = -6; i <= 6; i++) { x.fillStyle = i % 2 ? "#D0603C" : "#E3A83A"; x.save(); x.translate(i * 0.37 * k, ap - 0.25 * k); x.rotate(Math.PI / 4); x.fillRect(-0.075 * k, -0.075 * k, 0.15 * k, 0.15 * k); x.restore(); } x.restore(); }
+  const t = deLienzo(c), piso = mundo.malla(new THREE.CircleGeometry(R0, 6), new THREE.MeshStandardMaterial({ map: t, ...relieveDe(t, { fuerza: 0.35, liso: 0.35, aspero: 0.7 }) }), 0, PISO + 0.004, 0); piso.rotation.x = -Math.PI / 2; piso.castShadow = false;
+}
+
+/* ---------- las piezas de cada ingrediente ---------- */
+const MAX_PIEZAS = 45, GEOS = {}, aux = new THREE.Object3D();
+function geoForma(forma) {
+  if (GEOS[forma]) return GEOS[forma]; let g; if (forma === "caja") g = new THREE.BoxGeometry(1, 1, 1); else if (forma === "cilindro") g = new THREE.CylinderGeometry(0.5, 0.5, 1, 12); else if (forma === "frasco") g = new THREE.CylinderGeometry(0.42, 0.5, 1, 16); else if (forma === "tinaja") g = giradas([[0, -0.5], [0.3, -0.48], [0.48, -0.25], [0.5, 0.05], [0.38, 0.32], [0.24, 0.42], [0.28, 0.5], [0.2, 0.48]]);
+  else { g = new THREE.SphereGeometry(0.5, 20, 14); if (forma === "tuberculo") { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), c = p.getZ(i), q = 1 + 0.12 * Math.sin(a * 9 + 1) + 0.07 * Math.sin(b * 13 + a * 7) + 0.05 * Math.sin(c * 17); p.setXYZ(i, a, b * q + 0.1 * Math.sin(a * 5), c * q * (1 - 0.25 * a)); } g.computeVertexNormals(); } } return GEOS[forma] = g;
+}
+const formaDe = a => a.forma === "esfera" && a.tendido && a.tam[0] > 0.3 ? "tuberculo" : a.forma, matPieza = a => new THREE.MeshStandardMaterial({ color: a.color, roughness: a.forma === "frasco" ? 0.3 : 0.62, envMapIntensity: 0.7 });
+function piezasDe(ing, cantidad) { const u = (ing.unit || "").trim().toLowerCase(), por = (POR_PIEZA.find(([re]) => re.test(u)) || [null, 1])[1]; return cantidad > 0 ? Math.min(MAX_PIEZAS, Math.max(1, Math.ceil(cantidad / por - 1e-9))) : 0; }
+// un montón: las piezas en espiral, más altas en el centro; si no cabe en su batea, se encoge
+function monton(padre, n, a, x, y, z, radio) {
+  const [sx, sy, sz] = a.tam, lado = Math.max(sx, sz), base = Math.sqrt(n) * lado * 0.62, azar = azarFijo(n * 31 + Math.round(x * 10)), L = [], parada = a.forma === "frasco" || a.forma === "tinaja", e = Math.min(1, radio / (base + lado * 0.45));
+  for (let i = 0; i < n; i++) { const t = i * 2.39996, r = lado * 0.62 * Math.sqrt(i + 0.5) * (n === 1 ? 0 : 1); L.push({ x: Math.cos(t) * r, y: parada ? sy / 2 : sy * 0.45 + Math.max(0, base - r) * 0.5, z: Math.sin(t) * r, giro: azar() * TAU, inclina: a.forma === "cilindro" ? Math.PI / 2 : parada ? 0 : (azar() - 0.5) * 0.4, ladea: parada ? 0 : (azar() - 0.5) * 0.4, s: [sx, sy, sz], tono: variar("#FFFFFF", azar, 0.16) }); }
+  const m = repetir(padre, geoForma(formaDe(a)), matPieza(a), L); m.position.set(x, y, z); m.scale.setScalar(e); return m;
+}
+const limpiar = g => { for (const o of [...g.children]) { g.remove(o); if (o.isInstancedMesh) { o.material.dispose(); o.dispose(); } else disponer(o); } };
+
+/* ---------- el fogón, la olla y el banco de los ingredientes ---------- */
+let grupoOlla = null, sopa = null, trozos = null, cucharon = null, grupoMontones = null, grupoVuelo = null, nivelSopa = 0, humos = [], llamas = [], burbujas = null;
+const COLOR_SOPA = { mote: "#EDCF86", sancocho: "#D9B355", caldo: "#E0A04C", apastelado: "#D9783C", familiar: "#E3B866" }, altoSopa = f => OLLA.base + 0.34 + 0.72 * f, radioSopa = f => 0.9 + 0.17 * Math.min(1, f * 1.5);
 function crearFogon() {
-  const g = new THREE.Group(); g.position.set(FOGON.x, PISO, FOGON.z); mundo.escena.add(g);
-  // la base de barro cocido y su borde
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.9, 0.3, 40), material({ color: "#A9583A", roughness: 0.9 })); base.position.y = 0.15; base.receiveShadow = base.castShadow = true; g.add(base);
-  const borde = new THREE.Mesh(new THREE.TorusGeometry(1.72, 0.08, 8, 48), material({ color: "#8C4630", roughness: 0.9 })); borde.rotation.x = Math.PI / 2; borde.position.y = 0.3; g.add(borde);
-  const ceniza = new THREE.Mesh(new THREE.CircleGeometry(1.0, 32), material({ color: "#4A4440", roughness: 1 })); ceniza.rotation.x = -Math.PI / 2; ceniza.position.y = 0.31; g.add(ceniza);
-  // las tres piedras (tulpas) que sostienen la olla
-  for (let i = 0; i < 3; i++) {
-    const a = i * Math.PI * 2 / 3 + 0.5, p = new THREE.Mesh(new THREE.DodecahedronGeometry(0.34, 1), material({ color: "#8E8A82", roughness: 0.95 }));
-    p.position.set(Math.cos(a) * 0.82, 0.3 + 0.2, Math.sin(a) * 0.82); p.scale.set(1, 0.8, 1); p.castShadow = true; g.add(p);
-  }
-  // la leña entra por entre las piedras, con las puntas encendidas
-  const brasa = material({ color: "#2A1A12", emissive: "#FF5A1A", emissiveIntensity: 0.9, roughness: 0.8 }), lena = material({ color: "#6B4A2E", roughness: 0.9 });
-  for (let i = 0; i < 5; i++) {
-    const a = i * Math.PI * 2 / 5 + 0.2, palo = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 1.5, 8), lena);
-    palo.rotation.z = Math.PI / 2 - 0.12; palo.rotation.y = -a; palo.position.set(Math.cos(a) * 0.65, 0.42, Math.sin(a) * 0.65); palo.castShadow = true; g.add(palo);
-    const punta = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), brasa); punta.position.set(Math.cos(a) * 0.05, 0.36, Math.sin(a) * 0.05); g.add(punta);
-  }
-  // las llamas y el resplandor
-  const texL = texturaLlama(), llamas = [];
-  for (let i = 0; i < 5; i++) {
-    const s = new THREE.Sprite(propio(new THREE.SpriteMaterial({ map: texL, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
-    const a = i * 1.26; s.position.set(Math.cos(a) * 0.28, 0.62, Math.sin(a) * 0.28); s.userData.fase = i * 1.7; g.add(s); llamas.push(s);
-  }
-  if (!CALIDAD_LIGERA) { const l = new THREE.PointLight("#FF8A3D", 3, 6, 2); l.position.set(0, 0.8, 0); g.add(l); llamas.push({ luz: l }); }
-  // la olla de barro: un perfil que gira
-  const perfil = [[0.0, 0], [0.55, 0.02], [0.92, 0.18], [1.12, 0.5], [1.15, 0.85], [1.05, 1.12], [1.02, 1.2], [1.1, 1.25], [1.12, 1.3], [1.04, 1.3], [0.96, 1.22], [0.98, 1.12], [1.06, 0.85], [1.03, 0.5], [0.85, 0.22], [0.5, 0.1], [0.0, 0.08]]
-    .map(([r, y]) => new THREE.Vector2(r, y));
-  const olla = new THREE.Mesh(new THREE.LatheGeometry(perfil, 48), material({ color: "#A65A35", roughness: 0.78, side: THREE.DoubleSide }));
-  olla.position.y = OLLA.sobre; olla.castShadow = olla.receiveShadow = true; g.add(olla);
-  // las orejas de la olla
-  [-1, 1].forEach(s => { const o = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.045, 8, 16, Math.PI), material({ color: "#924C2C", roughness: 0.8 })); o.position.set(s * 1.13, OLLA.sobre + 1.0, 0); o.rotation.set(0, s * Math.PI / 2, Math.PI / 2 * s); g.add(o); });
-  // el mote adentro: sube con las porciones
-  contenido = new THREE.Mesh(new THREE.CircleGeometry(1, 40), material({ color: "#E6D3A1", roughness: 0.45 })); contenido.rotation.x = -Math.PI / 2; g.add(contenido);
-  const trozos = new THREE.Group(); contenido.add(trozos);
-  for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.15 + 0.75 * Math.sqrt(i / 26), t = new THREE.Mesh(compartida("esfera", () => new THREE.SphereGeometry(0.5, 12, 9)), matDe(i % 3 ? "#F2EAD3" : "#8B6B4E")); t.position.set(Math.cos(a) * r, Math.sin(a) * r, 0); t.scale.set(0.14, 0.14, 0.07); trozos.add(t); }
-  cucharon = new THREE.Group(); g.add(cucharon);
-  const mango = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 2.0, 8), material({ color: "#B08350", roughness: 0.7 })); mango.position.y = 1.0; cucharon.add(mango);
-  const pala = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), material({ color: "#B08350", roughness: 0.7 })); pala.scale.set(1, 0.4, 0.7); cucharon.add(pala);
-  cucharon.position.set(0.45, OLLA.sobre + 0.4, 0.1); cucharon.rotation.z = -0.38;
-  // el vapor que sube
-  const texH = texturaHumo(), humos = [];
-  for (let i = 0; i < 7; i++) { const s = new THREE.Sprite(propio(new THREE.SpriteMaterial({ map: texH, transparent: true, depthWrite: false, opacity: 0.4 }))); s.userData.fase = i / 7; g.add(s); humos.push(s); }
-  mundo.alAnimar.push(t => {
-    llamas.forEach((s, i) => {
-      if (s.luz) { s.luz.intensity = 2.6 + Math.sin(t * 9) * 0.4 + Math.sin(t * 17) * 0.3; return; }
-      const k = 1 + Math.sin(t * 8 + s.userData.fase) * 0.18 + Math.sin(t * 13 + i) * 0.1; s.scale.set(0.45 * k, 0.75 * k, 1);
-    });
-    humos.forEach(s => {
-      const f = (t * 0.18 + s.userData.fase) % 1, y = OLLA.sobre + 1.35 + f * 2.6;
-      s.position.set(Math.sin(t * 0.5 + s.userData.fase * 9) * 0.35 * f, y, Math.cos(s.userData.fase * 7) * 0.3 * f); s.scale.setScalar(0.6 + f * 1.6); s.material.opacity = 0.38 * (1 - f) * Math.min(1, f * 6);
-    });
-  });
-  circulos.push([FOGON.x, FOGON.z, 2.0]);
-  // lo que no escala: un banquito con el salero y el reloj de arena
-  const banco = new THREE.Group(); banco.position.set(FOGON.x - 2.9, PISO, FOGON.z + 2.4); mundo.escena.add(banco);
-  const madera = material({ color: "#7A5230", roughness: 0.8 });
-  const tabla = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 0.6), madera); tabla.position.y = 0.5; tabla.castShadow = true; banco.add(tabla);
-  [[-0.38, -0.24], [0.38, -0.24], [-0.38, 0.24], [0.38, 0.24]].forEach(([x, z]) => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.06), madera); p.position.set(x, 0.25, z); banco.add(p); });
-  const salero = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.26, 14), material({ color: "#F5F5F5", roughness: 0.3 })); salero.position.set(-0.2, 0.66, 0); banco.add(salero);
-  const tapa = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), material({ color: "#B0B6BE", roughness: 0.4 })); tapa.position.set(-0.2, 0.79, 0); banco.add(tapa);
-  const reloj = new THREE.Group(); reloj.position.set(0.2, 0.53, 0); banco.add(reloj);
-  const vidrio = propio(new THREE.MeshStandardMaterial({ color: "#dff3f3", transparent: true, opacity: 0.35, roughness: 0.1 }));
-  [0.1, 0.36].forEach((y, i) => { const c = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.15, 14), vidrio); c.position.y = y + 0.08; c.rotation.x = i ? 0 : Math.PI; reloj.add(c); });
-  [0, 0.48].forEach(y => { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.03, 14), madera); t.position.y = y + 0.03; reloj.add(t); });
-  const arena = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.08, 14), material({ color: "#E5C07B", roughness: 0.9 })); arena.position.y = 0.09; reloj.add(arena);
-  letreroFijos = new THREE.Group(); letreroFijos.position.copy(banco.position); letreroFijos.position.y += 1.25; mundo.escena.add(letreroFijos);
-  circulos.push([banco.position.x, banco.position.z, 0.6]);
-  // las totumas: una por cada porción
-  grupoTotumas = new THREE.Group(); grupoTotumas.position.set(FOGON.x + 2.9, PISO, FOGON.z + 2.3); mundo.escena.add(grupoTotumas);
-  circulos.push([grupoTotumas.position.x, grupoTotumas.position.z, 0.9]);
+  const F = FOGON, { malla } = mundo, g = grupoOlla = new THREE.Group(); g.position.set(F.x, PISO, F.z); mundo.escena.add(g); const cal = barro("#F4EBD6"), teja = barro("#C65F3C");
+  malla(new THREE.CylinderGeometry(F.radio + 0.14, F.radio + 0.2, 0.14, 64), piedra(), 0, 0.07, 0, g); malla(new THREE.CylinderGeometry(F.radio, F.radio, F.alto - 0.1, 64, 1, true), cal, 0, F.alto / 2, 0, g); malla(new THREE.CylinderGeometry(F.radio + 0.01, F.radio + 0.01, 0.11, 64, 1, true), mundo.M("#3E7C8C"), 0, 0.27, 0, g); malla(new THREE.TorusGeometry(F.radio - 0.03, 0.085, 14, 80).rotateX(Math.PI / 2), teja, 0, F.alto, 0, g); malla(new THREE.CircleGeometry(F.radio - 0.05, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: "#4B3A30", roughness: 1 }), 0, F.alto - 0.02, 0, g);
+  const azar = azarFijo(3), tulpas = []; for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + 0.52; tulpas.push({ x: Math.cos(a) * 0.86, y: F.alto + 0.17, z: Math.sin(a) * 0.86, giro: azar() * 6, s: [0.36, 0.3, 0.36], tono: variar("#A39B8C", azar, 0.1) }); } const roca = new THREE.IcosahedronGeometry(1, 3), rp = roca.attributes.position; for (let i = 0; i < rp.count; i++) { const q = 1 + 0.08 * Math.sin(rp.getX(i) * 7) + 0.07 * Math.sin(rp.getY(i) * 6 + rp.getZ(i) * 5); rp.setXYZ(i, rp.getX(i) * q, rp.getY(i) * q, rp.getZ(i) * q); } roca.computeVertexNormals(); repetir(g, roca, piedra("#FFFFFF"), tulpas);
+  const lenos = [], puntas = []; for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + azar() * 0.2; if (Math.abs(Math.sin(a * 1.5 - 0.78)) < 0.12) continue; lenos.push({ x: Math.cos(a) * 0.98, y: F.alto + 0.09, z: Math.sin(a) * 0.98, giro: -a, ladea: Math.PI / 2 - 0.07, s: [1, 1, 1], tono: variar("#FFFFFF", azar, 0.2) }); puntas.push({ x: Math.cos(a) * 0.36, y: F.alto + 0.1, z: Math.sin(a) * 0.36, s: [0.2, 0.1, 0.14], giro: -a }); } repetir(g, new THREE.CylinderGeometry(0.075, 0.085, 1.25, 12), madera("#7A5736"), lenos); repetir(g, new THREE.SphereGeometry(0.5, 12, 8), brillante("#FF6A22", 1.8), puntas.concat([{ x: 0, y: F.alto + 0.02, z: 0, s: [1.1, 0.16, 1.1] }]), { sombra: false });
+  const tL = texturaLlama(); for (let i = 0; i < 9; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tL, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); const a = i * TAU / 9; s.position.set(Math.cos(a) * (0.35 + (i % 3) * 0.22), F.alto + 0.24, Math.sin(a) * (0.35 + (i % 3) * 0.22)); s.userData.fase = i * 1.7; g.add(s); llamas.push(s); }
+  // la olla de barro con su franja pintada
+  const B = OLLA.base, perfil = [[0, 0], [0.5, 0.015], [0.86, 0.13], [1.08, 0.36], [1.19, 0.68], [1.15, 0.95], [1.04, 1.12], [1.0, 1.2], [1.05, 1.28], [1.15, 1.34], [1.14, 1.39], [1.04, 1.38], [0.95, 1.27], [0.94, 1.18], [1.0, 1.06], [1.1, 0.9], [1.12, 0.66], [1.0, 0.38], [0.78, 0.18], [0.45, 0.08], [0, 0.07]]; malla(giradas(perfil), propio(new THREE.MeshPhysicalMaterial({ color: "#B4532F", roughness: 0.62, clearcoat: 0.25, clearcoatRoughness: 0.5, side: THREE.DoubleSide, envMapIntensity: 0.6 })), 0, B, 0, g);
+  { const c = nuevoLienzo(2048, 128), x = c.getContext("2d"); x.fillStyle = "#F1DFB6"; x.fillRect(0, 0, 2048, 128); for (let i = 0; i < 32; i++) { x.fillStyle = i % 2 ? "#3E7C8C" : "#8E3B22"; x.beginPath(); x.moveTo(i * 64, 128); x.lineTo(i * 64 + 32, 14); x.lineTo(i * 64 + 64, 128); x.fill(); } x.fillStyle = "#8E3B22"; x.fillRect(0, 0, 2048, 10); const t = deLienzo(c); malla(giradas([[1.19, 0.69], [1.185, 0.78], [1.17, 0.87], [1.145, 0.96]]), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }), 0, B, 0, g).scale.set(1.006, 1, 1.006); } for (const s of [-1, 1]) { const o = malla(new THREE.TorusGeometry(0.2, 0.055, 12, 28, Math.PI), barro("#A04A2A"), s * 1.1, B + 1.05, 0, g); o.rotation.z = -s * Math.PI / 2; }
+  sopa = malla(new THREE.CircleGeometry(1, 56).rotateX(-Math.PI / 2), propio(new THREE.MeshPhysicalMaterial({ color: "#F2E2B4", roughness: 0.22, clearcoat: 0.6 })), 0, B + 0.34, 0, g); sopa.castShadow = false; trozos = new THREE.Group(); g.add(trozos); burbujas = repetir(g, new THREE.SphereGeometry(0.5, 12, 8, 0, TAU, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: "#FFF6DC", roughness: 0.15, transparent: true, opacity: 0.75 }), Array.from({ length: 16 }, () => ({ x: 0, y: 0, z: 0, s: 0.01 })), { sombra: false });
+  cucharon = new THREE.Group(); g.add(cucharon); malla(new THREE.CylinderGeometry(0.04, 0.055, 2.3, 14), madera("#C08F57"), 0, 1.15, 0, cucharon); malla(new THREE.SphereGeometry(0.17, 18, 12).scale(1, 0.5, 0.75), madera("#C08F57"), 0, 0, 0, cucharon);
+  const tH = texturaHumo(); for (let i = 0; i < 9; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tH, transparent: true, depthWrite: false, opacity: 0.3 })); s.userData.fase = i / 9; g.add(s); humos.push(s); }
+  // el banco con las tres bateas
+  malla(new THREE.BoxGeometry(5.5, 0.09, 1.25), madera("#B98750"), 0, BANCO.alto - 0.045, BANCO.z - F.z, g); for (const s of [-2.4, 0, 2.4]) malla(new THREE.BoxGeometry(0.16, BANCO.alto - 0.09, 1.0), madera("#7A5230"), s, (BANCO.alto - 0.09) / 2, BANCO.z - F.z, g); repetir(g, giradas([[0, 0], [0.55, 0.01], [0.76, 0.1], [0.8, 0.13], [0.74, 0.13], [0.54, 0.05], [0, 0.04]]), madera("#8A5A33"), [-1, 0, 1].map(k => ({ x: k * BANCO.paso, y: BANCO.alto, z: BANCO.z - F.z, s: [1, 1, 0.74] }))); grupoMontones = new THREE.Group(); g.add(grupoMontones); grupoVuelo = new THREE.Group(); g.add(grupoVuelo);
+  // las gradas para asomarse a la olla
+  const M = MIRADOR, tabla = madera("#A9784A"); malla(new THREE.BoxGeometry(1.25, 0.1, 1.3), tabla, M.x, M.alto - 0.05, M.z - F.z, g); for (const a of [-0.52, 0.52]) for (const b of [-0.55, 0.55]) malla(new THREE.BoxGeometry(0.1, M.alto - 0.1, 0.1), madera("#7A5230"), M.x + a, (M.alto - 0.1) / 2, M.z - F.z + b, g); for (let i = 0; i < 4; i++) { const h = M.alto / 5 * (i + 1), z = M.z + 0.65 + 0.36 * (4 - i) - 0.18; malla(new THREE.BoxGeometry(1.15, h, 0.36), tabla, M.x, h / 2, z - F.z, g); fisica.superficie((x, zz) => Math.abs(x - M.x) < 0.62 && Math.abs(zz - z) < 0.185, PISO + h); } fisica.superficie((x, z) => Math.abs(x - M.x) < 0.66 && Math.abs(z - M.z) < 0.67, PISO + M.alto); malla(new THREE.CylinderGeometry(0.035, 0.035, 1.3, 12).rotateX(Math.PI / 2), madera("#7A5230"), M.x + 0.58, M.alto + 0.8, M.z - F.z, g); for (const b of [-0.58, 0.58]) malla(new THREE.CylinderGeometry(0.035, 0.035, 0.85, 12), madera("#7A5230"), M.x + 0.58, M.alto + 0.4, M.z - F.z + b, g);
+  fisica.circulo(F.x, F.z, F.radio + 0.08, [-2, PISO + 2.2]); fisica.caja(0, BANCO.z, 5.5, 1.25, 0, [-2, PISO + BANCO.alto]);
 }
-// los montones de ingredientes en media luna detrás de la olla; adelante queda despejado para mirar
-function armarIngredientes() {
-  if (!mundo || !contenido) return;
-  if (grupoIngredientes) { mundo.escena.remove(grupoIngredientes); disponer(grupoIngredientes); }
-  const g = new THREE.Group(); g.position.set(FOGON.x, PISO, FOGON.z); mundo.escena.add(g); grupoIngredientes = g;
-  const lista = ingredientes().filter(x => !x.fixed && x.qty > 0 && (x.name || recetaId !== "familiar")), n = lista.length, dosFilas = n > 9;
-  lista.forEach((ing, k) => {
-    const fila = dosFilas ? k % 2 : 0, enFila = dosFilas ? Math.ceil(n / 2) - (fila && n % 2 ? 1 : 0) : n, j = dosFilas ? Math.floor(k / 2) : k;
-    const ang = enFila > 1 ? -1.95 + 3.9 * j / (enFila - 1) + (fila ? 3.9 / (enFila - 1) / 2 : 0) : 0, R = fila ? 4.15 : 3.05;
-    const x = Math.sin(ang) * R, z = -Math.cos(ang) * R, cant = escalado(ing), piezas = piezasDe(ing, cant);
-    const { malla, radio } = monton(piezas, aspectoDe(ing.name), k + 1);
-    const estera = new THREE.Mesh(compartida("estera", () => new THREE.CircleGeometry(1, 24)), matDe("#C8A86A", { roughness: 0.95 }));
-    estera.rotation.x = -Math.PI / 2; estera.scale.setScalar(Math.max(0.32, radio + 0.1)); estera.position.set(x, 0.015, z); estera.receiveShadow = true; g.add(estera);
-    malla.position.set(x, 0, z); g.add(malla);
-    const et = etiqueta([nombreCorto(ing.name), `${fmt(cant)} ${plural(cant, ing.unit)}`], { color: TEAL, ancho: 0.95, alto: 0.3 });
-    et.position.set(x, Math.max(0.55, radio * 0.9) + 0.35, z); g.add(et);
-  });
-  // la olla se llena con la razón: con 50 porciones queda casi al borde
-  const lleno = Math.min(1, objetivo / PORCIONES_MAX);
-  contenido.position.y = OLLA.sobre + 0.25 + lleno * 0.88; contenido.scale.setScalar(0.95 + Math.sin(Math.min(1, 0.2 + lleno) * Math.PI / 2) * 0.12);
-  // las totumas apiladas de a 10
-  grupoTotumas.children.slice().forEach(o => { grupoTotumas.remove(o); disponer(o); });
-  const tot = new THREE.InstancedMesh(compartida("totuma", () => new THREE.SphereGeometry(0.5, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2)), matDe("#8B5A2B", { side: THREE.DoubleSide, roughness: 0.55 }), PORCIONES_MAX), ob = new THREE.Object3D();
-  for (let i = 0; i < objetivo; i++) {
-    const torre = Math.floor(i / 10), piso = i % 10;
-    ob.position.set((torre % 3 - 1) * 0.5, 0.2 + piso * 0.07, Math.floor(torre / 3) * 0.5 - 0.25); ob.rotation.set(Math.PI, 0, 0); ob.scale.set(0.42, 0.38, 0.42); ob.updateMatrix(); tot.setMatrixAt(i, ob.matrix);
-  }
-  tot.count = objetivo; tot.instanceMatrix.needsUpdate = true; tot.computeBoundingSphere(); tot.castShadow = true; grupoTotumas.add(tot);
-  const etT = etiqueta([`${objetivo} totumas`, `una por porción`], { color: NARANJA, ancho: 1.05, alto: 0.33 }); etT.position.set(0, 1.35, 0); grupoTotumas.add(etT);
-  // el letrero de lo que no escala
-  letreroFijos.children.slice().forEach(o => { letreroFijos.remove(o); disponer(o); });
-  const fijos = ingredientes().filter(x => x.fixed).map(x => nombreCorto(x.name));
-  const etF = etiqueta(["No escala", fijos.length ? fijos.join(", ") : "sal y tiempo, al gusto"], { color: NARANJA, ancho: 1.3, alto: 0.4 }); letreroFijos.add(etF);
+function armarMontones() {
+  if (!mundo || !grupoMontones) return; limpiar(grupoMontones); limpiar(trozos); const C = claves(), azar = azarFijo(41); sopa.material.color.set(COLOR_SOPA[recetaId]);
+  C.forEach(({ ing, i }, k) => { const a = aspectoDe(ing.name), x = (k - 1) * BANCO.paso, z = BANCO.z - FOGON.z; if (!echados.includes(i) && !(vuelo && vuelo.i === i)) { const m = monton(grupoMontones, piezasDe(ing, ing.qty), a, x, BANCO.alto + 0.05, z, 0.56); m.userData.k = k; } const e = etiqueta([nombreCorto(ing.name).split(" ").slice(0, 2).join(" "), echados.includes(i) ? "en la olla" : `${cuanto(ing.qty, ing.unit)} para ${basePor}`], { color: echados.includes(i) ? BIEN : "#C65F3C", ancho: 1.25, alto: 0.39 }); e.position.set(x, 0.24, z + 0.78); grupoMontones.add(e);
+    if (echados.includes(i) && a.forma !== "tinaja" && a.forma !== "frasco") { const L = []; for (let j = 0; j < 11; j++) { const t = (j * 3 + k) * 2.39996, r = 0.86 * Math.sqrt((j * 3 + k + 0.5) / 34); L.push({ x: Math.cos(t) * r, y: 0, z: Math.sin(t) * r, giro: azar() * 6, s: a.tam.map(v => Math.min(v, 0.17) * 0.95), tono: variar("#FFFFFF", azar, 0.1) }); } repetir(trozos, geoForma(formaDe(a)), matPieza(/ñame|yuca/i.test(ing.name) ? { ...a, color: "#F7EFDA" } : a), L, { sombra: false }); } });
+}
+function armarVuelo() {
+  if (!mundo || !grupoVuelo) return; limpiar(grupoVuelo); if (!vuelo) { armarMontones(); return; } armarMontones(); const { ing } = claves()[vuelo.k], a = aspectoDe(ing.name), m = repetir(grupoVuelo, geoForma(formaDe(a)), matPieza(a), Array.from({ length: vuelo.n }, () => ({ x: 0, y: 0, z: 0, s: a.tam }))); m.frustumCulled = false; vuelo.malla = m; vuelo.tam = a.tam; moverVuelo();
+}
+function moverVuelo() {   // cada pieza sale de su batea, hace un arco y cae en la olla
+  if (!vuelo || !vuelo.malla) return; const V = vuelo, x0 = (V.k - 1) * BANCO.paso, z0 = BANCO.z - FOGON.z; for (let i = 0; i < V.n; i++) { const t = suave(V.f * 1.55 - i / V.n * 0.55), a = i * 2.39996, r0 = 0.45 * Math.sqrt((i + 0.5) / V.n), r1 = 0.75 * Math.sqrt((i + 0.5) / V.n), y1 = altoSopa(nivelSopa) + 0.03; aux.position.set((x0 + Math.cos(a) * r0) * (1 - t) + Math.cos(a) * r1 * t, (BANCO.alto + 0.18) * (1 - t) + y1 * t + Math.sin(t * Math.PI) * 1.5, (z0 + Math.sin(a) * r0) * (1 - t) + Math.sin(a) * r1 * t); aux.rotation.set(t * 5 + i, i, t * 4); aux.scale.set(...V.tam); aux.updateMatrix(); V.malla.setMatrixAt(i, aux.matrix); } V.malla.instanceMatrix.needsUpdate = true; mundo.renderer.shadowMap.needsUpdate = true;
+}
+function animarFogon(t, dt) {
+  const C = claves().length || 3, meta = echados.length / C; nivelSopa += (meta - nivelSopa) * Math.min(1, dt * 2.2); const y = altoSopa(nivelSopa), r = radioSopa(nivelSopa); sopa.position.y = y; sopa.scale.set(r, 1, r); trozos.position.y = y + 0.01; trozos.scale.set(r, 1, r); trozos.rotation.y += QUIETO ? 0 : dt * 0.16;
+  const w = QUIETO ? 0.6 : t * 0.9; cucharon.position.set(Math.cos(w) * 0.42, y - 0.1, Math.sin(w) * 0.42); cucharon.rotation.set(Math.sin(w) * 0.3, -w, -0.3); if (QUIETO) { llamas.forEach(s => s.scale.set(0.42, 0.62, 1)); humos.forEach(s => { s.visible = false; }); return; }
+  llamas.forEach((s, i) => { const k = 1 + Math.sin(t * 8 + s.userData.fase) * 0.2 + Math.sin(t * 13 + i) * 0.1; s.scale.set(0.42 * k, 0.6 * k, 1); }); humos.forEach(s => { const f = (t * 0.16 + s.userData.fase) % 1; s.position.set(Math.sin(t * 0.5 + s.userData.fase * 9) * 0.5 * f, y + 0.2 + f * 2.5, Math.cos(s.userData.fase * 17) * 0.45); s.scale.setScalar(0.6 + f * 1.5); s.material.opacity = (0.1 + 0.16 * nivelSopa) * (1 - f) * Math.min(1, f * 6); });
+  for (let i = 0; i < 16; i++) { const f = (t * (0.5 + i % 4 * 0.13) + i * 0.37) % 1, a = i * 2.4, q = r * 0.85 * Math.sqrt((i + 0.5) / 16); aux.position.set(Math.cos(a) * q, y, Math.sin(a) * q); aux.rotation.set(0, 0, 0); aux.scale.setScalar(Math.max(0.001, 0.13 * Math.sin(f * Math.PI))); aux.updateMatrix(); burbujas.setMatrixAt(i, aux.matrix); } burbujas.instanceMatrix.needsUpdate = true;
 }
 
-/* ---------- la tienda de barrio ---------- */
-let TIENDA_Y = 0, grupoCanasta = null, texCaja = null;
-const lienzoCaja = document.createElement("canvas"); lienzoCaja.width = 512; lienzoCaja.height = 256;
-function pintarCaja() {
-  if (!texCaja) return;
-  const g = lienzoCaja.getContext("2d"), m = mercado();
-  g.fillStyle = "#0E2A1C"; g.fillRect(0, 0, 512, 256);
-  g.fillStyle = "#7CFFB0"; g.textAlign = "center"; g.textBaseline = "middle";
-  g.font = "700 46px 'Courier New', monospace"; g.fillText("TOTAL " + pesos(m.total), 256, 86);
-  g.font = "600 32px 'Courier New', monospace"; g.fillText(m.total > 0 ? `${pesos(m.porPorcion)} por porción` : "escribe los precios", 256, 160);
-  g.font = "26px 'Courier New', monospace"; g.fillStyle = "#4FD08A"; g.fillText(`${objetivo} porciones`, 256, 214);
-  texCaja.needsUpdate = true;
-}
+/* ---------- la tienda de barrio: se puede entrar ---------- */
+let grupoCompra = null, agujaBalanza = null, metaAguja = 0; const BALANZA = { x: -0.75, y: 1.0, z: -0.3 }, CANASTA = { x: 0.75, y: 0.94, z: -0.3 };
 function crearTienda() {
-  TIENDA_Y = tarima(TIENDA.x, TIENDA.z, 3.0, 5.0);
-  // la tienda mira hacia la plaza (hacia el oriente): +z local es el frente
-  const g = new THREE.Group(); g.position.set(TIENDA.x, TIENDA_Y, TIENDA.z); g.rotation.y = Math.PI / 2; mundo.escena.add(g);
-  const caja = (w, h, d, x, y, z, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
-  const muro = material({ color: "#F2C14E", roughness: 0.9 }), azul = material({ color: "#2D7FB8", roughness: 0.7 }), madera = material({ color: "#7A5230", roughness: 0.8 });
-  // las paredes de colores, como las tiendas de esquina
-  caja(4.6, 2.9, 0.15, 0, 1.45, -1.1, muro);
-  caja(0.15, 2.9, 1.5, -2.25, 1.45, -0.4, muro); caja(0.15, 2.9, 1.5, 2.25, 1.45, -0.4, muro);
-  caja(4.7, 0.25, 0.2, 0, 2.95, 0.3, azul);
-  caja(4.6, 0.15, 1.6, 0, 3.05, -0.35, material({ color: "#C2563B", roughness: 0.8 }));
-  // el toldo a rayas
-  const toldo = texturaLetrero(512, 128, (x, w, h) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? "#FBF6EA" : "#1F8A8A"; x.fillRect(i * w / 8, 0, w / 8, h); } x.fillStyle = "rgba(0,0,0,.12)"; x.fillRect(0, h - 10, w, 10); });
-  const t = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 1.0), propio(new THREE.MeshStandardMaterial({ map: toldo, side: THREE.DoubleSide, roughness: 0.85 })));
-  t.position.set(0, 2.72, 0.75); t.rotation.x = -1.05; g.add(t);
-  // el letrero
-  const nombre = texturaLetrero(1024, 180, (x, w, h) => { x.fillStyle = "#FBF6EA"; x.fillRect(0, 0, w, h); x.strokeStyle = "#C2563B"; x.lineWidth = 12; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = "#C2563B"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 86px Georgia, serif"; x.fillText("Tienda El Ñame Feliz", w / 2, h / 2 + 4); });
-  const letrero = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.6), luz(nombre, 0.35)); letrero.position.set(0, 3.45, 0.42); g.add(letrero);
-  // los estantes del fondo con sus productos
-  for (let e = 0; e < 3; e++) {
-    caja(4.1, 0.05, 0.42, 0, 0.75 + e * 0.6, -0.86, madera);
-    for (let i = 0; i < 11; i++) {
-      const col = ["#D8402A", "#F2B705", "#2D7FB8", "#4E9A3A", "#F7F4EC", "#E8822A"][(i + e * 2) % 6], alto = 0.24 + ((i * 7 + e) % 3) * 0.06;
-      const p = new THREE.Mesh(i % 3 === 1 ? compartida("frasco", () => new THREE.CylinderGeometry(0.42, 0.5, 1, 12)) : compartida("caja", () => new THREE.BoxGeometry(1, 1, 1)), matDe(col));
-      p.scale.set(0.22, alto, 0.22); p.position.set(-1.85 + i * 0.37, 0.78 + e * 0.6 + alto / 2, -0.86); g.add(p);
-    }
-  }
-  // el mostrador, la canasta y la caja registradora
-  caja(4.2, 1.0, 0.7, 0, 0.5, 0.15, material({ color: "#B0453A", roughness: 0.75 }));
-  caja(4.3, 0.06, 0.8, 0, 1.03, 0.15, madera);
-  const registradora = new THREE.Group(); registradora.position.set(1.4, 1.06, 0.12); g.add(registradora);
-  const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.3, 0.5), material({ color: "#3A404C", roughness: 0.5 })); cuerpo.position.y = 0.15; registradora.add(cuerpo);
-  texCaja = new THREE.CanvasTexture(lienzoCaja); texCaja.colorSpace = THREE.SRGBColorSpace;
-  const pantalla = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.33), luz(texCaja, 0.9)); pantalla.position.set(0, 0.48, 0.05); pantalla.rotation.x = -0.25; registradora.add(pantalla);
-  const marco = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.38, 0.05), material({ color: "#23272F", roughness: 0.5 })); marco.position.set(0, 0.47, 0.02); marco.rotation.x = -0.25; registradora.add(marco);
-  grupoCanasta = new THREE.Group(); grupoCanasta.position.set(-0.6, 1.06, 0.15); g.add(grupoCanasta);
-  const canasta = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.48, 0.38, 24, 1, true), propio(new THREE.MeshStandardMaterial({ color: "#C8A26A", roughness: 0.9, side: THREE.DoubleSide })));
-  canasta.position.set(0, 0.19, 0); canasta.scale.set(1.35, 1, 0.75); canasta.castShadow = true; g.add(canasta); canasta.position.add(grupoCanasta.position);
-  const asa = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.03, 6, 24, Math.PI), material({ color: "#A9824E", roughness: 0.9 })); asa.position.copy(grupoCanasta.position); asa.position.y += 0.38; g.add(asa);
-  pintarCaja(); armarCanasta();
-  obstaculos.push({ x: TIENDA.x - 0.2, z: TIENDA.z, ancho: 1.8, fondo: 4.8 });
+  const K = TIENDA, { malla } = mundo, W = K.ancho, H = K.alto; K.y = alturaPlana(K, W / 2, -1.9, 1.8); const g = new THREE.Group(); g.position.set(K.x, K.y, K.z); g.rotation.y = K.giro; mundo.escena.add(g); const muro = barro("#5B9DB8"), zocalo = barro("#E7B23F"), blanco = barro("#FBF4E2"), mad = madera("#7A5230"), clara = madera("#C08F57");
+  malla(new THREE.BoxGeometry(W + 0.5, 1.2, K.fondo + 0.5), piedra(), 0, -0.6, 0, g); { const c = nuevoLienzo(512, 320), x = c.getContext("2d"); for (let i = 0; i < 16; i++) for (let j = 0; j < 10; j++) { x.fillStyle = (i + j) % 2 ? "#F2E4C2" : "#C96D48"; x.fillRect(i * 32, j * 32, 31, 31); } const m = malla(new THREE.PlaneGeometry(W, K.fondo).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: deLienzo(c), roughness: 0.6 }), 0, 0.006, 0, g); m.castShadow = false; }
+  const pared = (w, d, x, z) => { malla(new THREE.BoxGeometry(w, H, d), muro, x, H / 2, z, g); malla(new THREE.BoxGeometry(w + 0.03, 0.7, d + 0.03), zocalo, x, 0.35, z, g); malla(new THREE.BoxGeometry(w + 0.04, 0.06, d + 0.04), blanco, x, 0.72, z, g); const p = local(K, x, 0, z); fisica.caja(p.x, p.z, w + 0.1, d + 0.1, K.giro, [-3, K.y + H]); }; pared(W, 0.16, 0, -K.fondo / 2); pared(0.16, K.fondo, -W / 2, 0); pared(0.16, K.fondo, W / 2, 0); pared(0.5, 0.18, -W / 2 + 0.25, K.fondo / 2); pared(0.5, 0.18, W / 2 - 0.25, K.fondo / 2);
+  malla(new THREE.BoxGeometry(W + 0.1, 0.42, 0.22), blanco, 0, H - 0.1, K.fondo / 2, g); malla(new THREE.BoxGeometry(W - 1.0, 0.1, 0.26), zocalo, 0, H - 0.34, K.fondo / 2, g);
+  // el techo de tejas: filas de canales curvas, cada una de un tono
+  { const azar = azarFijo(8), tejas = [], an = 0.21, n = Math.round((W + 0.7) / an), largo = K.fondo + 1.3, ang = 0.3; for (let i = 0; i <= n; i++) for (let j = 0; j < 9; j++) { const t = (j + 0.5) / 9, z = largo / 2 - t * largo; tejas.push({ x: -(W + 0.7) / 2 + i * an, y: H + 0.12 + t * largo * Math.sin(ang) + (j % 2) * 0.006, z: z + 0.05, inclina: Math.PI / 2 - ang + Math.PI, s: 1, tono: variar(["#C8603C", "#D77A4C", "#B9522F"][Math.floor(azar() * 3)], azar, 0.1) }); } repetir(g, new THREE.CylinderGeometry(0.125, 0.105, 0.58, 9, 1, true, -Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide }), tejas); const cielo = malla(new THREE.BoxGeometry(W + 0.6, 0.07, largo), clara, 0, H + 0.1 + largo * Math.sin(ang) / 2, 0.05, g); cielo.rotation.x = ang; for (const s of [-1, 1]) { const f = new THREE.Shape(); f.moveTo(-K.fondo / 2, 0); f.lineTo(K.fondo / 2, 0); f.lineTo(K.fondo / 2, 1.15); f.closePath(); const m = malla(new THREE.ExtrudeGeometry(f, { depth: 0.14, bevelEnabled: false }), muro, s * W / 2 + 0.07, H, 0, g); m.rotation.y = Math.PI / 2; m.position.x = s * W / 2 - 0.07; } }
+  malla(new THREE.BoxGeometry(W, 1.15, 0.16), muro, 0, H + 0.55, -K.fondo / 2, g);
+  letreroPregunta(g, "¿Cuánto compras", "para que alcance?", 0, H + 0.78, K.fondo / 2 + 0.5, 2.8, NAVY); bombillosDe(g, 2.8, 0.83, H + 0.37, K.fondo / 2 + 0.5);
+  // el mostrador, con la entrada a un lado para pasar detrás
+  malla(new THREE.BoxGeometry(3.9, 0.86, 0.62), clara, -0.72, 0.43, -0.3, g); malla(new THREE.BoxGeometry(4.0, 0.07, 0.74), mad, -0.72, 0.9, -0.3, g); for (let i = 0; i < 6; i++) malla(new THREE.BoxGeometry(0.5, 0.58, 0.03), barro(["#5B9DB8", "#E7B23F", "#C96D48"][i % 3]), -2.38 + i * 0.66, 0.44, 0.02, g); { const p = local(K, -0.72, 0, -0.3); fisica.caja(p.x, p.z, 4.0, 0.74, K.giro, [-3, K.y + 0.95]); }
+  // los estantes: latas, frascos y bolsas, repetidos por código
+  const azar = azarFijo(13), latas = [], bolsas = [], tapas = []; for (const y of [0.95, 1.5, 2.05, 2.55]) { malla(new THREE.BoxGeometry(W - 0.3, 0.05, 0.36), clara, 0, y, -K.fondo / 2 + 0.27, g); for (let i = 0; i < 20; i++) { const x = -W / 2 + 0.35 + i * 0.257, h = 0.2 + azar() * 0.14, tono = variar(["#D0603C", "#E7B23F", "#3E7C8C", "#4F8C55", "#F3E6C6", "#2C5688"][Math.floor(azar() * 6)], azar, 0.08); if (azar() < 0.62) { latas.push({ x, y: y + 0.025 + h / 2, z: -K.fondo / 2 + 0.27, s: [0.17, h, 0.17], tono }); tapas.push({ x, y: y + 0.03 + h, z: -K.fondo / 2 + 0.27, s: [0.175, 0.015, 0.175] }); } else bolsas.push({ x, y: y + 0.025 + h / 2, z: -K.fondo / 2 + 0.28, s: [0.19, h, 0.12], giro: (azar() - 0.5) * 0.3, tono }); } } repetir(g, new THREE.CylinderGeometry(0.5, 0.5, 1, 20), new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.15 }), latas); repetir(g, new THREE.CylinderGeometry(0.5, 0.5, 1, 20), materia("metal", "#D8D8D2", { roughness: 0.35 }), tapas); repetir(g, new THREE.CapsuleGeometry(0.42, 0.24, 5, 12).scale(1.15, 0.94, 1.1), new THREE.MeshStandardMaterial({ roughness: 0.75 }), bolsas);
+  // la balanza de reloj y la canasta de mimbre
+  const b = new THREE.Group(); b.position.set(BALANZA.x, 0.935, BALANZA.z); g.add(b); malla(new THREE.BoxGeometry(0.5, 0.1, 0.34), mundo.M("#B9402A"), 0, 0.05, 0, b); malla(new THREE.CylinderGeometry(0.05, 0.06, 0.66, 14), mundo.M("#B9402A"), 0, 0.42, -0.27, b); const cara = texturaLetrero(320, 320, (x, w) => { x.fillStyle = "#B9402A"; x.beginPath(); x.arc(160, 160, 158, 0, TAU); x.fill(); x.fillStyle = "#FFFDF4"; x.beginPath(); x.arc(160, 160, 138, 0, TAU); x.fill(); x.strokeStyle = NAVY; x.lineWidth = 5; for (let i = 0; i < 40; i++) { const a = i / 40 * TAU, r = i % 5 ? 122 : 108; x.beginPath(); x.moveTo(160 + Math.cos(a) * r, 160 + Math.sin(a) * r); x.lineTo(160 + Math.cos(a) * 134, 160 + Math.sin(a) * 134); x.stroke(); } }); const disco = malla(new THREE.CircleGeometry(0.2, 40), luz(cara, 0.2), 0, 0.8, -0.13, b); disco.castShadow = false; malla(new THREE.CylinderGeometry(0.205, 0.205, 0.07, 40).rotateX(Math.PI / 2), mundo.M("#B9402A"), 0, 0.8, -0.18, b); agujaBalanza = malla(new THREE.BoxGeometry(0.018, 0.17, 0.012).translate(0, 0.07, 0), mundo.M("#C0281C"), 0, 0.8, -0.115, b); malla(giradas([[0, 0], [0.24, 0.01], [0.33, 0.07], [0.34, 0.09], [0.3, 0.08], [0, 0.03]]), materia("metal", "#DADFE0", { roughness: 0.28, metalness: 0.85 }), 0, 0.12, 0.08, b);
+  { const aros = []; for (let i = 0; i < 8; i++) aros.push(new THREE.TorusGeometry(0.27 + i * 0.015, 0.026, 8, 40).rotateX(Math.PI / 2).translate(0, 0.03 + i * 0.045, 0)); aros.push(new THREE.TorusGeometry(0.13, 0.13, 8, 32).rotateX(Math.PI / 2).scale(1, 0.1, 1)); aros.push(new THREE.TorusGeometry(0.34, 0.024, 8, 36, Math.PI).translate(0, 0.33, 0)); malla(unir(aros), materia("tela", "#C99A54", { fuerza: 0.9 }), CANASTA.x, 0.94, CANASTA.z, g); }
+  grupoCompra = new THREE.Group(); g.add(grupoCompra); const dentro = dentroDe(K, -W / 2 - 0.25, W / 2 + 0.25, -K.fondo / 2 - 0.25, K.fondo / 2 + 0.25); fisica.superficie(dentro, K.y); malla(new THREE.BoxGeometry(W - 0.8, 0.5, 0.6), piedra(), 0, -0.45, K.fondo / 2 + 0.52, g); fisica.superficie(dentroDe(K, -W / 2 + 0.4, W / 2 - 0.4, K.fondo / 2 + 0.2, K.fondo / 2 + 0.83), K.y - 0.2);
 }
-// lo comprado en la canasta: un poco de cada cosa, en las unidades que se venden
-function armarCanasta() {
-  if (!grupoCanasta) return;
-  grupoCanasta.children.slice().forEach(o => { grupoCanasta.remove(o); disponer(o); });
-  const m = mercado(); let i = 0;
-  m.filas.forEach(f => {
-    const asp = aspectoDe(f.nombre), n = Math.min(5, f.cuantos);
-    for (let k = 0; k < n && i < 36; k++, i++) {
-      const p = new THREE.Mesh(geoForma(asp.forma), matDe(asp.color)), a = i * 2.39996, r = 0.12 + 0.38 * ((i * 0.37) % 1);
-      const s = 0.8; p.scale.set(asp.tam[0] * s, asp.tam[1] * s, asp.tam[2] * s);
-      p.position.set(Math.cos(a) * r * 1.3, 0.2 + Math.floor(i / 12) * 0.08 + asp.tam[1] * s / 2, Math.sin(a) * r * 0.65);
-      p.rotation.set(asp.tendido && asp.forma === "cilindro" ? Math.PI / 2 : 0, a, 0); grupoCanasta.add(p);
-    }
-  });
+function armarCompra() {
+  if (!mundo || !grupoCompra) return; limpiar(grupoCompra); const L = aMano(), f = L[producto], fin = !faltan().length; metaAguja = 0; if (f && !fin && eligiendo > 0) { const n = limitar(Math.round(eligiendo / pasoDeCompra(f.venta)), 1, 30); monton(grupoCompra, n, aspectoDe(f.ing.name), BALANZA.x, 1.1, BALANZA.z + 0.08, 0.27); metaAguja = Math.min(0.97, eligiendo / Math.max(1, f.compro * 1.35)); }
+  let j = 0; for (const q of L) if (q.i in compras) { const a = j++ * TAU / 3; monton(grupoCompra, limitar(Math.round(compras[q.i] / pasoDeCompra(q.venta)), 1, 9), aspectoDe(q.ing.name), CANASTA.x + Math.cos(a) * 0.13, 1.22, CANASTA.z + Math.sin(a) * 0.13, 0.17); } if (f && !fin) { const e = etiqueta([ventaDe(eligiendo, f.venta)], { color: "#B9402A", ancho: 0.62, alto: 0.2 }); e.position.set(BALANZA.x, 2.0, BALANZA.z); grupoCompra.add(e); } const M = mercado(), e = etiqueta([fin && L.length ? pesos(M.total) : "La canasta"], { color: BIEN, ancho: 0.62, alto: 0.2 }); e.position.set(CANASTA.x, 2.0, CANASTA.z); grupoCompra.add(e);
+}
+function animarTienda(dt) { if (agujaBalanza) { const m = -metaAguja * TAU; agujaBalanza.rotation.z += (m - agujaBalanza.rotation.z) * Math.min(1, dt * 5); } }
+
+/* ---------- la mesa de pelar ---------- */
+let grupoPelar = null, mallaNames = null, relojPelar = null, lienzoReloj = null, minutoVisto = -1; const CRUDO = new THREE.Color("#7B5638"), PELADO = new THREE.Color("#F8EFD8"), colorAux = new THREE.Color();
+function crearPelar() {
+  const K = PELAR, { malla } = mundo; K.y = alturaPlana(K, 1.9, -1.1, 1.5); const g = new THREE.Group(); g.position.set(K.x, K.y, K.z); g.rotation.y = K.giro; mundo.escena.add(g); malla(new THREE.BoxGeometry(4.5, 1.1, 3.2), madera("#A88253"), 0, -0.55, 0.15, g); malla(new THREE.BoxGeometry(3.7, 0.09, 1.25), madera("#C08F57"), 0, 0.78, 0, g); for (const s of [-1, 1]) { malla(new THREE.BoxGeometry(0.12, 0.74, 1.1), madera("#7A5230"), s * 1.6, 0.37, 0, g); }
+  for (const s of [-1, 1]) malla(new THREE.CylinderGeometry(0.06, 0.075, 2.9, 14), madera("#7A5230"), s * 1.25, 1.45, -1.05, g); relojPelar = new THREE.Group(); relojPelar.position.set(0, 1.86, -0.98); g.add(relojPelar); malla(new THREE.CylinderGeometry(0.72, 0.72, 0.12, 56).rotateX(Math.PI / 2), mundo.M("#3E7C8C"), 0, 0, -0.07, relojPelar); malla(new THREE.BoxGeometry(2.6, 0.1, 0.1), madera("#7A5230"), 0, 0, -0.14, relojPelar); lienzoReloj = nuevoLienzo(512); const cara = malla(new THREE.CircleGeometry(0.66, 56), luz(deLienzo(lienzoReloj), 0.25), 0, 0, 0, relojPelar); relojPelar.userData.cara = cara; letreroPregunta(g, "Con más manos,", "¿más o menos tiempo?", 0, 2.98, -1.0, 2.6, NAVY); bombillosDe(g, 2.6, 0.78, 2.59, -1.0);
+  grupoPelar = new THREE.Group(); g.add(grupoPelar); fisica.superficie(dentroDe(K, -2.25, 2.25, -1.45, 1.75), K.y); let p = local(K, 0, 0, 0); fisica.caja(p.x, p.z, 3.75, 1.3, K.giro, [-3, K.y + 0.86]); p = local(K, 0, 0, -1.05); fisica.caja(p.x, p.z, 2.7, 0.2, K.giro, [-3, K.y + 3]); malla(new THREE.BoxGeometry(3, 0.5, 0.55), piedra(), 0, -0.45, 1.98, g); fisica.superficie(dentroDe(K, -1.5, 1.5, 1.7, 2.26), K.y - 0.2);
+}
+function sitioName(i, k) { const por = NAMES / k, q = Math.floor(i / por), j = i % por, an = 3.5 / k, cols = limitar(Math.floor(an / 0.3), 1, 4), filas = Math.ceil(por / cols); return { q, j, x: -1.75 + (q + 0.5) * an + ((j % cols) - (cols - 1) / 2) * 0.27, z: 0.08 + (Math.floor(j / cols) - (filas - 1) / 2) * 0.17, an }; }
+function armarPelar() {
+  if (!mundo || !grupoPelar) return; limpiar(grupoPelar); const k = manos, an = 3.5 / k, azar = azarFijo(77), L = [], bancas = [], cuchillos = [], tablas = []; for (let i = 0; i < NAMES; i++) { const s = sitioName(i, k); L.push({ x: s.x, y: 0.9, z: s.z, giro: (azar() - 0.5) * 0.5, s: [0.25, 0.13, 0.15], tono: "#7B5638" }); } for (let q = 0; q < k; q++) { const x = -1.75 + (q + 0.5) * an; tablas.push({ x, y: 0.832, z: 0.06, s: [Math.min(an - 0.05, 1.3), 0.02, 1.1], tono: q % 2 ? "#F3E6C6" : "#E7B23F" }); cuchillos.push({ x: x + Math.min(an * 0.3, 0.3), y: 0.85, z: 0.53 }); bancas.push({ x, y: 0.21, z: 1.0, tono: ["#D0603C", "#3E7C8C", "#E7B23F", "#4F8C55"][q % 4] }); }
+  mallaNames = repetir(grupoPelar, geoForma("tuberculo"), new THREE.MeshStandardMaterial({ roughness: 0.7 }), L); repetir(grupoPelar, new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.8 }), tablas); repetir(grupoPelar, unir([new THREE.BoxGeometry(0.03, 0.012, 0.15).translate(0, 0, -0.07), new THREE.CylinderGeometry(0.014, 0.014, 0.1, 8).rotateX(Math.PI / 2).translate(0, 0, 0.06)].map(q => q.toNonIndexed())), materia("metal", "#DDE2E4", { roughness: 0.25 }), cuchillos); const banca = unir([new THREE.CylinderGeometry(0.15, 0.15, 0.05, 20).translate(0, 0.2, 0), ...[0, 1, 2].map(i => new THREE.CylinderGeometry(0.018, 0.022, 0.42, 8).translate(Math.cos(i * TAU / 3) * 0.1, 0, Math.sin(i * TAU / 3) * 0.1))]); repetir(grupoPelar, banca, new THREE.MeshStandardMaterial({ roughness: 0.6 }), bancas); moverPelada();
+}
+function moverPelada() {
+  if (!mundo || !mallaNames) return; const f = pelada ? pelada.f : 0, por = NAMES / manos; for (let i = 0; i < NAMES; i++) { const { j } = sitioName(i, manos); colorAux.copy(CRUDO).lerp(PELADO, limitar(f * por - j, 0, 1)); mallaNames.setColorAt(i, colorAux); } mallaNames.instanceColor.needsUpdate = true;
+  const min = f * minutosDe(manos), v = Math.round(min); if (v === minutoVisto) return; minutoVisto = v; const x = lienzoReloj.getContext("2d"), T = 512, c = T / 2; x.fillStyle = "#FFFBEF"; x.fillRect(0, 0, T, T); x.strokeStyle = NAVY; x.lineCap = "round"; x.fillStyle = "#F6D37A"; x.beginPath(); x.moveTo(c, c); x.arc(c, c, 205, -Math.PI / 2, -Math.PI / 2 + Math.min(1, min / 60) * TAU); x.fill(); if (min > 60) { x.fillStyle = "#E58B5A"; x.beginPath(); x.moveTo(c, c); x.arc(c, c, 205, -Math.PI / 2, -Math.PI / 2 + (min - 60) / 60 * TAU); x.fill(); } for (let i = 0; i < 60; i++) { const a = i / 60 * TAU, r = i % 5 ? 232 : 216; x.lineWidth = i % 5 ? 4 : 9; x.beginPath(); x.moveTo(c + Math.cos(a) * r, c + Math.sin(a) * r); x.lineTo(c + Math.cos(a) * 244, c + Math.sin(a) * 244); x.stroke(); } const a = -Math.PI / 2 + min / 60 * TAU; x.lineWidth = 15; x.strokeStyle = "#C0392B"; x.beginPath(); x.moveTo(c, c); x.lineTo(c + Math.cos(a) * 190, c + Math.sin(a) * 190); x.stroke(); x.fillStyle = "#FFFBEF"; x.beginPath(); x.arc(c, c, 92, 0, TAU); x.fill(); x.strokeStyle = NAVY; x.lineWidth = 8; x.stroke(); x.fillStyle = NAVY; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 92px Georgia, serif"; x.fillText(v, c, c - 10); x.font = "700 34px system-ui"; x.fillText("min", c, c + 52); relojPelar.userData.cara.material.map.needsUpdate = true;
 }
 
-/* ---------- la pizarra de la feria ---------- */
-let PIZARRA_Y = 0, texPizarra = null;
-const lienzoPizarra = document.createElement("canvas"); lienzoPizarra.width = 768; lienzoPizarra.height = 940;
-function pintarPizarra3D() {
-  if (!texPizarra) return;
-  dibujarPizarra(lienzoPizarra.getContext("2d"), lienzoPizarra.width, lienzoPizarra.height); texPizarra.needsUpdate = true;
+/* ---------- la mesa de la feria: un plato por persona ---------- */
+let mallaPlatos = null, mallaMotes = null, texPizarra = null; const lienzoPizarra = nuevoLienzo(768, 900), FILAS_MESA = 3, POR_FILA = 19;
+function crearFeria() {
+  const K = FERIA, { malla } = mundo; K.y = alturaPlana(K, 3, -1, 1); const g = new THREE.Group(); g.position.set(K.x, K.y, K.z); g.rotation.y = K.giro; mundo.escena.add(g); malla(new THREE.BoxGeometry(7.0, 0.34, 4.5), madera("#B08A58"), 0, -0.17, -0.3, g); malla(new THREE.BoxGeometry(7.0, 1.3, 0.3), piedra(), 0, -0.66, 1.8, g); const pilotes = []; for (const u of [-3.2, -1.1, 1.1, 3.2]) for (const v of [-2.3, -0.4]) pilotes.push({ x: u, y: -3.3, z: v }); repetir(g, new THREE.CylinderGeometry(0.16, 0.2, 6.2, 14), madera("#5F4228"), pilotes);
+  // el mantel: a rayas, con caída a los lados
+  { const c = nuevoLienzo(1024, 256), x = c.getContext("2d"); x.fillStyle = "#FBF4E2"; x.fillRect(0, 0, 1024, 256); for (let i = 0; i < 32; i++) { x.fillStyle = ["#3E7C8C", "#E7B23F", "#D0603C", "#4F8C55"][i % 4]; x.globalAlpha = 0.85; x.fillRect(i * 32 + 8, 0, 9, 256); } x.globalAlpha = 1; for (const y of [0, 232]) { x.fillStyle = "#3E7C8C"; x.fillRect(0, y, 1024, 24); } const t = deLienzo(c), tela = new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 }); malla(new THREE.BoxGeometry(K.largo + 0.1, 0.05, K.ancho + 0.1), tela, 0, K.alto, 0, g); for (const s of [-1, 1]) malla(new THREE.BoxGeometry(K.largo + 0.1, 0.34, 0.02), tela, 0, K.alto - 0.17, s * (K.ancho / 2 + 0.05), g); } for (const s of [-1, 0, 1]) malla(new THREE.BoxGeometry(0.12, K.alto - 0.04, K.ancho - 0.2), madera("#7A5230"), s * (K.largo / 2 - 0.25), K.alto / 2, 0, g);
+  const L = []; for (let i = 0; i < FILAS_MESA * POR_FILA; i++) L.push({ ...sitioPlato(i) }); mallaPlatos = repetir(g, giradas([[0, 0], [0.07, 0.005], [0.115, 0.05], [0.128, 0.075], [0.118, 0.073], [0.1, 0.05], [0, 0.03]]), barro("#C7633D"), L); mallaMotes = repetir(g, new THREE.CylinderGeometry(0.112, 0.1, 0.02, 24), propio(new THREE.MeshPhysicalMaterial({ color: "#F2E2B4", roughness: 0.25, clearcoat: 0.5 })), L.map(p => ({ ...p, y: p.y + 0.058 })), { sombra: false }); mallaPlatos.count = mallaMotes.count = 0; mallaPlatos.frustumCulled = mallaMotes.frustumCulled = false;
+  // la pizarra de la cartilla
+  const zp = -1.55; for (const s of [-1, 1]) malla(new THREE.BoxGeometry(0.1, 3.35, 0.1), madera("#7A5230"), s * 1.12, 1.67, zp, g); malla(new THREE.BoxGeometry(2.3, 2.5, 0.07), madera("#8A5A33"), 0, 2.12, zp + 0.03, g); texPizarra = new THREE.CanvasTexture(lienzoPizarra); texPizarra.colorSpace = THREE.SRGBColorSpace; texPizarra.anisotropy = 8; malla(new THREE.PlaneGeometry(2.0, 2.0 * 900 / 768), luz(texPizarra, 0.3), 0, 2.12, zp + 0.07, g); bombillosDe(g, 2.4, 2.6, 0.84, zp + 0.06); for (const s of [-1, 1]) { const m = letreroPregunta(g, s < 0 ? "Un plato" : "La misma", s < 0 ? "por persona" : "razón", s * 2.3, 2.35, zp + 0.05, 1.7, s < 0 ? "#B9522F" : "#2F6B7C"); m.rotation.y = -s * 0.25; malla(new THREE.BoxGeometry(0.09, 2.2, 0.09), madera("#7A5230"), s * 2.3, 1.1, zp - 0.04, g); }
+  fisica.superficie(dentroDe(K, -3.5, 3.5, -2.55, 1.95), K.y); let p = local(K, 0, 0, 0); fisica.caja(p.x, p.z, K.largo + 0.2, K.ancho + 0.2, K.giro, [-3, K.y + 0.95]); p = local(K, 0, 0, zp); fisica.caja(p.x, p.z, 6.4, 0.25, K.giro, [-3, K.y + 3.4]); malla(new THREE.BoxGeometry(5, 0.5, 0.6), piedra(), 0, -0.47, 2.24, g); fisica.superficie(dentroDe(K, -2.5, 2.5, 1.9, 2.55), K.y - 0.22);
 }
-function crearPizarra() {
-  PIZARRA_Y = tarima(PIZARRA.x, PIZARRA.z, 2.6, 4.2);
-  const g = new THREE.Group(); g.position.set(PIZARRA.x, PIZARRA_Y, PIZARRA.z); g.rotation.y = Math.PI / 2; mundo.escena.add(g);
-  const madera = material({ color: "#8A5A32", roughness: 0.8 });
-  // el caballete
-  [-0.95, 0.95].forEach(x => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.9, 0.08), madera); p.position.set(x, 1.4, 0.1); p.rotation.x = -0.12; p.castShadow = true; g.add(p); });
-  const trasera = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.9, 0.08), madera); trasera.position.set(0, 1.35, -0.5); trasera.rotation.x = 0.32; g.add(trasera);
-  const repisa = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.05, 0.14), madera); repisa.position.set(0, 0.56, 0.2); g.add(repisa);
-  texPizarra = new THREE.CanvasTexture(lienzoPizarra); texPizarra.colorSpace = THREE.SRGBColorSpace; texPizarra.anisotropy = 4;
-  const tablero = new THREE.Group(); tablero.position.set(0, 1.62, 0.17); tablero.rotation.x = -0.12; g.add(tablero);
-  const marco = new THREE.Mesh(new THREE.BoxGeometry(1.86, 2.2, 0.06), madera); marco.castShadow = true; tablero.add(marco);
-  const cara = new THREE.Mesh(new THREE.PlaneGeometry(1.72, 2.06), luz(texPizarra, 0.25)); cara.position.z = 0.035; tablero.add(cara);
-  // la tiza y el borrador en la repisa
-  const tiza = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.12, 6), material({ color: "#F4F1E6" })); tiza.rotation.z = Math.PI / 2; tiza.position.set(0.5, 0.6, 0.22); g.add(tiza);
-  const borrador = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 0.08), material({ color: "#C9A86A" })); borrador.position.set(-0.5, 0.61, 0.22); g.add(borrador);
-  // el toldito de la feria y sus banderines
-  const palo = material({ color: "#6B4A2E", roughness: 0.8 });
-  [-1.5, 1.5].forEach(x => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.4, 8), palo); p.position.set(x, 1.7, -0.2); g.add(p); });
-  const cuerda = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 3.0, 4), palo); cuerda.rotation.z = Math.PI / 2; cuerda.position.set(0, 3.3, -0.2); g.add(cuerda);
-  const colores = ["#D8402A", "#F2B705", "#1F8A8A", "#4E9A3A", "#E8822A", "#6B3FA0"];
-  for (let i = 0; i < 11; i++) {
-    const b = new THREE.Mesh(compartida("banderin", () => { const s = new THREE.Shape(); s.moveTo(-0.11, 0); s.lineTo(0.11, 0); s.lineTo(0, -0.24); s.closePath(); return new THREE.ShapeGeometry(s); }), matDe(colores[i % 6], { side: THREE.DoubleSide }));
-    b.position.set(-1.35 + i * 0.27, 3.29 - Math.sin(i / 10 * Math.PI) * 0.12, -0.2); g.add(b);
-  }
-  const et = etiqueta(["Pizarra de la feria", "tu cartilla escalada"], { color: NARANJA, ancho: 1.5, alto: 0.46 }); et.position.set(0, 3.75, 0); g.add(et);
-  pintarPizarra3D();
-  obstaculos.push({ x: PIZARRA.x, z: PIZARRA.z, ancho: 1.2, fondo: 3.4 });
-}
+// se llena desde el centro; con poca gente los platos se ven más grandes
+function sitioPlato(i, total = FILAS_MESA * POR_FILA) { const col = Math.floor(i / FILAS_MESA), f = i % FILAS_MESA, lado = col % 2 ? 1 : -1, c = Math.ceil(col / 2) * lado, paso = Math.min(0.5, FERIA.largo / (Math.ceil(total / FILAS_MESA) + 1.3)); return { x: c * paso, y: FERIA.alto + 0.025, z: (1 - f) * 0.48, s: Math.min(1.75, paso / 0.285) }; }
+function armarPlatos() { if (!mundo || !mallaPlatos) return; for (let i = 0; i < FILAS_MESA * POR_FILA; i++) { const p = sitioPlato(i, objetivo + INVITADOS); aux.rotation.set(0, 0, 0); aux.scale.setScalar(p.s); aux.position.set(p.x, p.y, p.z); aux.updateMatrix(); mallaPlatos.setMatrixAt(i, aux.matrix); aux.position.y += 0.058 * p.s; aux.updateMatrix(); mallaMotes.setMatrixAt(i, aux.matrix); } mallaPlatos.instanceMatrix.needsUpdate = mallaMotes.instanceMatrix.needsUpdate = true; mallaPlatos.count = mallaMotes.count = Math.floor(servidos); mallaMotes.material.color.set(COLOR_SOPA[recetaId]); mundo.renderer.shadowMap.needsUpdate = true; }
+function pintarPizarra3D() { if (!texPizarra) return; dibujarPizarra(lienzoPizarra.getContext("2d"), 768, 900); texPizarra.needsUpdate = true; }
 
+/* ---------- la decoración: ristras, bultos, tinajas, leña y racimos ---------- */
+let decorado = null;
+const bombillosDe = (g, an, al, y, z) => bombillos(g, marcoDeLuces(an, al, 0.3).map(p => [p[0], p[1] + y, z]));
+const POSTES = [[-5.4, -1.0], [-3.9, -5.3], [1.6, -6.2], [5.7, 5.9], [6.1, 2.4], [-5.6, 6.0]], TRAMOS = [[0, 1, "aji"], [1, 2, "ajo"], [3, 4, "cebolla"]];
+function ristras() {
+  const azar = azarFijo(51), postes = [], luces = [], alto = [], cuerdas = [], L = { aji: [], ajo: [], cebolla: [] }, hojas = []; POSTES.forEach(([x, z]) => { const y = mundo.alturaLocal(x, z), h = 2.9 + azar() * 0.25; alto.push(y + h); postes.push({ x, y: y + h / 2, z, s: [1, h, 1] }); luces.push({ x, y: y + h + 0.12, z, s: [1, 0.85, 1] }); fisica.circulo(x, z, 0.16); }); repetir(decorado, new THREE.CylinderGeometry(0.07, 0.1, 1, 14), madera("#7A5230"), postes); repetir(decorado, new THREE.SphereGeometry(0.19, 22, 16), brillante("#FFD27A", 1.1), luces, { sombra: false });
+  for (const [a, b, que] of TRAMOS) { const A = V3(POSTES[a][0], alto[a] - 0.12, POSTES[a][1]), B = V3(POSTES[b][0], alto[b] - 0.12, POSTES[b][1]), n = Math.round(A.distanceTo(B) / (que === "aji" ? 0.07 : 0.13)), pt = t => { const p = A.clone().lerp(B, t); p.y -= 0.75 * 4 * t * (1 - t); return p; }; cuerdas.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0, 0.2, 0.4, 0.6, 0.8, 1].map(pt)), 40, 0.02, 7)); for (let i = 1; i < n; i++) { const p = pt(i / n); L[que].push({ x: p.x + (azar() - 0.5) * 0.06, y: p.y - 0.08 - azar() * 0.07, z: p.z + (azar() - 0.5) * 0.06, giro: azar() * 6, ladea: (azar() - 0.5) * 0.7, s: que === "aji" ? [0.055, 0.2 + azar() * 0.07, 0.055] : que === "ajo" ? 0.15 + azar() * 0.04 : 0.18 + azar() * 0.05, tono: variar(que === "aji" ? ["#D8301F", "#E8641E", "#4F8C3A"][Math.floor(azar() * 2.4)] : que === "ajo" ? "#F6EFE2" : ["#B65A86", "#D9A25A"][Math.floor(azar() * 2)], azar, 0.08) }); } } mundo.malla(unir(cuerdas), materia("tela", "#B58B4C", { fuerza: 0.8 }), 0, 0, 0, decorado);
+  const bulbo = giradas([[0, -0.42], [0.2, -0.45], [0.46, -0.22], [0.5, 0], [0.38, 0.24], [0.12, 0.42], [0.07, 0.62], [0, 0.64]]); repetir(decorado, new THREE.SphereGeometry(0.5, 12, 10), new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 0.6 }), L.aji); repetir(decorado, bulbo, new THREE.MeshStandardMaterial({ roughness: 0.6 }), L.ajo.concat(L.cebolla));
+}
+function despensa() {
+  const azar = azarFijo(63), alt = (x, z) => mundo.alturaLocal(x, z), bultos = [], names = [], tinajas = [], lena = [], cantinas = [], verdes = [], ejes = [];
+  for (const [x, z] of [[-10.6, 6.0], [-9.8, 6.4], [-10.3, 6.9], [9.9, 6.9], [10.6, 6.4], [-3.4, -7.0]]) { const s = 0.85 + azar() * 0.25, y = alt(x, z); bultos.push({ x, y: y - 0.02, z, giro: azar() * 6, s, tono: variar("#D9B778", azar, 0.12) }); fisica.circulo(x, z, 0.42 * s); for (let i = 0; i < 7; i++) { const a = azar() * 6; names.push({ x: x + Math.cos(a) * 0.17 * s, y: y + 0.82 * s + azar() * 0.07, z: z + Math.sin(a) * 0.17 * s, giro: azar() * 6, s: [0.3, 0.15, 0.17], tono: variar("#7B5638", azar, 0.12) }); } } repetir(decorado, giradas([[0, 0], [0.36, 0.01], [0.44, 0.16], [0.42, 0.5], [0.36, 0.74], [0.4, 0.84], [0.44, 0.88], [0.38, 0.84], [0.32, 0.76], [0, 0.72]]), materia("tela", "#FFFFFF", { fuerza: 0.9, repetir: 3 }), bultos); repetir(decorado, geoForma("tuberculo"), new THREE.MeshStandardMaterial({ roughness: 0.75 }), names);
+  for (const [x, z, s, tono] of [[2.6, -7.6, 1, "#B9522F"], [-5.2, 7.2, 1.1, "#3E7C8C"], [-4.5, 7.7, 0.85, "#C8603C"], [6.2, 7.2, 1, "#E0A53C"], [10.8, -2.2, 1.15, "#B9522F"], [11.3, -1.2, 0.85, "#4F8C55"]]) { tinajas.push({ x, y: alt(x, z) - 0.03, z, s, tono: variar(tono, azar, 0.05), giro: azar() * 6 }); fisica.circulo(x, z, 0.45 * s); } repetir(decorado, giradas([[0, 0], [0.24, 0], [0.42, 0.2], [0.48, 0.5], [0.4, 0.8], [0.24, 0.95], [0.23, 1.04], [0.31, 1.12], [0.27, 1.12], [0.19, 1.03]]), barro("#FFFFFF"), tinajas);
+  { const x0 = 9.9, z0 = -4.2, y = alt(x0, z0); for (let f = 0; f < 5; f++) for (let i = 0; i < 8 - f; i++) lena.push({ x: x0 + (i - (8 - f) / 2 + 0.5) * 0.24 + (azar() - 0.5) * 0.03, y: y + 0.12 + f * 0.205, z: z0 + (azar() - 0.5) * 0.12, inclina: Math.PI / 2, s: [1, 1, 1], tono: variar("#FFFFFF", azar, 0.25) }); fisica.caja(x0, z0, 2.0, 1.2, 0, [-2, y + 1.1]); } repetir(decorado, new THREE.CylinderGeometry(0.11, 0.12, 1.15, 12), madera("#8A6238"), lena);
+  for (const [x, z] of [[-11.9, 0.2], [-12.0, 1.0]]) { cantinas.push({ x, y: alt(x, z), z }); fisica.circulo(x, z, 0.3); } repetir(decorado, giradas([[0, 0], [0.26, 0], [0.27, 0.55], [0.24, 0.66], [0.15, 0.74], [0.15, 0.86], [0.21, 0.9], [0.18, 0.94], [0, 0.95]]), materia("metal", "#CDD3D6", { roughness: 0.38, metalness: 0.85 }), cantinas);
+  for (const [x, z, h] of [[-3.1, 8.6, 1.7], [3.9, 8.7, 1.8]]) { const y = alt(x, z); ejes.push({ x, y: y + h / 2, z, s: [1, h, 1] }); ejes.push({ x: x + 0.28, y: y + h, z, ladea: Math.PI / 2, s: [1, 0.7, 1] }); fisica.circulo(x, z, 0.3); for (let f = 0; f < 6; f++) for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + f * 0.35, r = 0.17 - f * 0.012; verdes.push({ x: x + 0.5 + Math.cos(a) * r, y: y + h - 0.16 - f * 0.15, z: z + Math.sin(a) * r, giro: -a, ladea: -0.55, s: [0.07, 0.24, 0.07], tono: variar(f < 2 ? "#D9B53A" : "#6E9A35", azar, 0.1) }); } } repetir(decorado, new THREE.CylinderGeometry(0.05, 0.06, 1, 12), madera("#7A5230"), ejes); repetir(decorado, new THREE.SphereGeometry(0.5, 12, 10), new THREE.MeshStandardMaterial({ roughness: 0.55 }), verdes);
+}
+function letreroPregunta(padre, a, b, x, y, z, ancho, color) {
+  const t = texturaLetrero(1024, 300, (c, w, h) => { c.fillStyle = color; c.fillRect(0, 0, w, h); c.strokeStyle = "#E3B45A"; c.lineWidth = 8; c.setLineDash([26, 18]); c.beginPath(); c.roundRect(20, 20, w - 40, h - 40, 46); c.stroke(); c.setLineDash([]); c.fillStyle = "#FBF3E0"; c.textAlign = "center"; c.textBaseline = "middle"; c.font = "700 104px Georgia, serif"; c.fillText(a, w / 2, 98, w - 90); c.fillText(b, w / 2, 210, w - 90); });
+  const canto = mundo.M(color), alto = ancho * 0.293, m = mundo.malla(new THREE.BoxGeometry(ancho, alto, 0.07), [canto, canto, canto, canto, conLuz(t, 0.1), canto], x, y, z, padre); return m;
+}
+const marcoDeLuces = (an, al, cada) => { const L = [], n = Math.round(al / cada), q = Math.round(an / cada); for (let i = 0; i <= n; i++) for (const s of [-1, 1]) L.push([s * an / 2, i / n * al]); for (let i = 1; i < q; i++) L.push([-an / 2 + i / q * an, al]); return L; };
+let geoBombillo = null; const COLOR_LUZ = ["#FFD98C", "#FFE9BF", "#FFD98C", "#FFE9BF"];
+function bombillos(padre, L) { geoBombillo = geoBombillo || new THREE.SphereGeometry(0.042, 10, 8); COLOR_LUZ.forEach((color, k) => { const l = L.filter((_, i) => i % 4 === k); if (l.length) repetir(padre, geoBombillo, new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.15 }), l.map(([x, y, z]) => ({ x, y, z: z + 0.06 })), { sombra: false }); }); }
+function construirSuelos(plaza) {
+  fisica = crearFisica({ limites: { xMin: -60, xMax: 60, zMin: -40, zMax: 60 }, permitido: (x, z) => z > mundo.rioLocal(x) + 7.5, terreno: (x, z) => mundo.alturaLocal(x, z) }); plaza.userData.matas.forEach(m => fisica.circulo(...m)); troncos.forEach(t => fisica.circulo(...t)); fisica.superficie(enElPiso, PISO); fisica.circulo(PORTAL.x, PORTAL.z, 0.8); fisica.caja(-2.9, 7.4, 1.15, 0.45, 0.35);
+}
 function construirEstacion() {
-  pisoDeParada(mundo, { radio: 6, color: TEAL_CLARO, tinta: TEAL_HONDO, huecos: [[335, 25], [160, 200]] });
-  crearFogon(); crearTienda(); crearPizarra();
-  armarIngredientes();
-  const etO = etiqueta(["El fogón del Sinú", "la olla de la feria"], { color: NARANJA, ancho: 1.5, alto: 0.46 }); etO.position.set(FOGON.x, PISO + 3.0, FOGON.z); mundo.escena.add(etO);
-  portal = crearPortal(mundo, { x: PORTAL.x, z: PORTAL.z, giro: Math.atan2(-PORTAL.x, -PORTAL.z), color: TEAL_CLARO });
-  totemDeParada(mundo, { x: -2.9, z: 7.2, giro: 0.35, grado: "8°", parada: 5, nombre: ["La cocina", "del Sinú"], lema: ["Lo que la tierra da,", "la cocina lo multiplica"],
-    frase: ["base × nuevas", "÷ porciones base"], acento: TEAL_CLARO, hondo: TEAL_HONDO });
-  rincon = crearRincon(mundo, OPCIONES_RINCON);
-  LUGARES.push(...rincon.lugares);
-  guias = personajes(mundo);
-  R_YINE = guias.crearPersonaje("yine"); R_YINE.raiz.visible = false;
-  mundo.alAnimar.push((tiempo, dt) => { if (!recorrido || !recorrido.activo) guias.animarPersonaje(R_YINE, tiempo, dt, 0); });
+  const plaza = pisoDeParada(mundo, { radio: 6, color: "#EBD8AE", tinta: "#4F8C55", huecos: [[272, 95], [110, 240]] }); decorado = new THREE.Group(); mundo.escena.add(decorado); construirSuelos(plaza); pisoDeCocina(); crearFogon(); crearTienda(); crearPelar(); crearFeria(); ristras(); despensa();
+  portal = crearPortal(mundo, { x: PORTAL.x, z: PORTAL.z, giro: Math.atan2(-PORTAL.x, -PORTAL.z), color: TEAL_CLARO }); totemDeParada(mundo, { x: -2.9, z: 7.4, giro: 0.35, grado: "8°", parada: 5, nombre: ["La Cocina", "del Sinú"], lema: ["Lo que la tierra da,", "la cocina multiplica"], frase: ["a ÷ b", "= c ÷ d"], acento: TEAL_CLARO, hondo: TEAL_HONDO });
+  rincon = crearRincon(mundo, OPCIONES_RINCON); LUGARES.push(...rincon.lugares); rincon.circulos.forEach(c => fisica.circulo(...c)); fisica.superficie((x, z) => rincon.piso(x, z) !== null, (x, z) => rincon.piso(x, z)); redibujar(); nivelSopa = echados.length / (claves().length || 3);
+  guias = personajes(mundo); R_YINE = guias.crearPersonaje("yine"); R_YINE.raiz.visible = false;
+  mundo.alAnimar.push((tiempo, dt) => { if (!recorrido || !recorrido.activo) guias.animarPersonaje(R_YINE, tiempo, dt, 0); const d = Math.min(dt, 0.1); avanzarVuelo(d); avanzarPelada(d); avanzarServida(d); animarFogon(tiempo, d); animarTienda(d); agrandarRotulos(); });
 }
+// en un celular la escena se ve de lejos: los rótulos crecen hasta que se puedan leer
+const ALTO_LEGIBLE_PX = 30;
+function agrandarRotulos() {
+  if (vista === "recorrido") return; const f = mundo.renderer.domElement.clientHeight / (2 * Math.tan(THREE.MathUtils.degToRad(mundo.camara.fov / 2)));
+  for (const g of [grupoMontones, grupoCompra]) for (const s of g.children) { if (!s.isSprite) continue; const u = s.userData; if (!u.base) u.base = s.scale.clone(); s.getWorldPosition(enCuadro); s.scale.copy(u.base).multiplyScalar(limitar(ALTO_LEGIBLE_PX * u.base.y / 0.39 * (g === grupoCompra ? 1.5 : 1) / (u.base.y * f / enCuadro.distanceTo(mundo.camara.position)), 1, 1.4)); }
+}
+
+/* ---------- la versión dibujada: las mismas actividades en láminas ---------- */
+const lienzoLigera = nuevoLienzo(900);
+const tamLetra = (px, L = 900) => px * L / (lienzoLigera.clientWidth || L);   // la lámina se encoge en el celular: la letra se pide en píxeles de pantalla
+function letra(x, t, a, b, { px = 14, color = NAVY } = {}) { x.font = `700 ${tamLetra(px)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round"; x.lineWidth = tamLetra(4); x.strokeStyle = "#FBFAF6"; x.strokeText(t, a, b); x.fillStyle = color; x.fillText(t, a, b); }
+const linea = (x, a, b, c, d, color, g, raya = []) => { x.strokeStyle = color; x.lineWidth = g; x.setLineDash(raya); x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); x.setLineDash([]); };
+function pintarLamina() { const x = lienzoLigera.getContext("2d"), L = 900; x.save(); x.fillStyle = "#F8F0DC"; x.fillRect(0, 0, L, L); if (vista === "tienda") laminaTienda(x, L); else if (vista === "pelar") laminaPelar(x, L); else if (vista === "feria") laminaFeria(x, L); else laminaOlla(x, L); x.restore(); }
+const pieza2D = (x, a, X, Z, k = 1) => { x.fillStyle = a.color; x.strokeStyle = "rgba(60,40,20,.35)"; x.lineWidth = 2; const w = Math.max(12, a.tam[0] * 130) * k, h = Math.max(12, a.tam[1] * 130) * k; x.beginPath(); if (a.forma === "caja" || a.forma === "frasco") x.roundRect(X - w / 2, Z - h / 2, w, h, 5); else x.ellipse(X, Z, w / 2, h / 2, 0.2, 0, TAU); x.fill(); x.stroke(); };
+function laminaOlla(x, L) {
+  const C = claves(), n = C.length || 3, f = nivelSopa, y = 560 - 230 * (0.25 + 0.65 * f); x.fillStyle = "#F4C27A"; for (let i = 0; i < 7; i++) { x.beginPath(); x.ellipse(270 + i * 60, 628, 24, 46, 0, 0, TAU); x.fill(); } x.save(); x.beginPath(); x.ellipse(450, 410, 290, 205, 0, 0, TAU); x.fillStyle = "#B4532F"; x.fill(); x.clip(); x.fillStyle = "#7C351D"; x.fillRect(190, 205, 520, 60); x.fillStyle = "#F1DFB6"; x.fillRect(150, 455, 600, 34); x.restore(); x.fillStyle = "#8E3B22"; x.beginPath(); x.ellipse(450, 245, 245, 62, 0, 0, TAU); x.fill(); x.fillStyle = COLOR_SOPA[recetaId]; x.globalAlpha = 0.35 + 0.65 * f; x.beginPath(); x.ellipse(450, 262 - 8 * f, 222, 50, 0, 0, TAU); x.fill(); x.globalAlpha = 1;
+  C.forEach(({ ing, i }, k) => { const a = aspectoDe(ing.name), X = L * (k + 0.5) / n, dentro = echados.includes(i), vuela = vuelo && vuelo.i === i; if (dentro) for (let j = 0; j < 6; j++) { const t = (j * 3 + k) * 2.4; pieza2D(x, a, 450 + Math.cos(t) * 30 * Math.sqrt(j * 3 + k + 1), 252 + Math.sin(t) * 7 * Math.sqrt(j * 3 + k + 1), 0.7); } else if (!vuela) { const m = Math.min(12, piezasDe(ing, ing.qty)); for (let j = 0; j < m; j++) pieza2D(x, a, X + ((j % 4) - 1.5) * 42, 765 - Math.floor(j / 4) * 30, 0.9); } x.strokeStyle = "#8A5A33"; x.lineWidth = 12; x.beginPath(); x.arc(X, 720, 118, 0.25 * Math.PI, 0.75 * Math.PI); x.stroke(); letra(x, nombreCorto(ing.name).split(" ")[0], X, 868, { px: 13, color: dentro ? BIEN : NAVY }); });
+  if (vuelo) { const a = aspectoDe(claves()[vuelo.k].ing.name), x0 = L * (vuelo.k + 0.5) / n; for (let i = 0; i < Math.min(20, vuelo.n); i++) { const t = suave(vuelo.f * 1.55 - i / vuelo.n * 0.55), e = 450 + Math.cos(i * 2.4) * 130; pieza2D(x, a, x0 + ((i % 4) - 1.5) * 40 * (1 - t) + (e - x0) * t, 750 + (255 - 750) * t - Math.sin(t * Math.PI) * 150, 0.9); } }
+}
+function laminaTienda(x, L) {
+  const M = aMano(), f = M[producto], fin = !faltan().length; x.fillStyle = "#5B9DB8"; x.fillRect(0, 0, L, 560); x.fillStyle = "#C8603C"; x.fillRect(0, 0, L, 60); x.fillStyle = "#C08F57"; x.fillRect(0, 560, L, 340); x.fillStyle = "#7A5230"; x.fillRect(0, 545, L, 26); x.fillStyle = "#B9402A"; x.fillRect(150, 515, 200, 34); x.beginPath(); x.arc(250, 260, 115, 0, TAU); x.fill(); x.fillRect(240, 360, 20, 120); x.fillStyle = "#FFFDF4"; x.beginPath(); x.arc(250, 260, 96, 0, TAU); x.fill(); const q = f && !fin ? Math.min(0.97, eligiendo / Math.max(1, f.compro * 1.35)) * TAU - Math.PI / 2 : -Math.PI / 2; linea(x, 250, 260, 250 + Math.cos(q) * 80, 260 + Math.sin(q) * 80, "#C0281C", 9); x.fillStyle = "#DADFE0"; x.beginPath(); x.ellipse(250, 500, 130, 24, 0, 0, TAU); x.fill();
+  if (f && !fin) { const a = aspectoDe(f.ing.name), n = Math.min(24, Math.round(eligiendo / pasoDeCompra(f.venta))); for (let i = 0; i < n; i++) pieza2D(x, a, 250 + ((i % 6) - 2.5) * 34, 488 - Math.floor(i / 6) * 22, 0.75); letra(x, ventaDe(eligiendo, f.venta), 250, 660, { px: 15 }); } x.fillStyle = "#C99A54"; x.beginPath(); x.moveTo(500, 390); x.lineTo(820, 390); x.lineTo(780, 550); x.lineTo(540, 550); x.fill(); x.strokeStyle = "#8A5A33"; x.lineWidth = 12; x.beginPath(); x.arc(660, 390, 140, Math.PI, 0); x.stroke(); M.forEach((p, k) => { if (p.i in compras) for (let i = 0; i < Math.min(5, Math.ceil(compras[p.i])); i++) pieza2D(x, aspectoDe(p.ing.name), 570 + k * 88 + (i % 2) * 24, 384 - i * 13, 0.85); }); letra(x, fin && M.length ? pesos(mercado().total) : "La canasta", 660, 660, { px: 15 });
+}
+function laminaPelar(x, L) { const k = manos, f = pelada ? pelada.f : 0, por = NAMES / k, an = (L - 40) / k; for (let q = 0; q < k; q++) { x.fillStyle = q % 2 ? "#F3E6C6" : "#EBC873"; x.fillRect(24 + q * an, 330, an - 8, 540); } for (let i = 0; i < NAMES; i++) { const q = Math.floor(i / por), j = i % por, cols = limitar(Math.floor(an / 74), 1, 4), t = limitar(f * por - j, 0, 1); pieza2D(x, { forma: "esfera", tam: [0.5, 0.3], color: mezclar("#7B5638", "#F8EFD8", t) }, 20 + (q + 0.5) * an + ((j % cols) - (cols - 1) / 2) * 72, 385 + Math.floor(j / cols) * 78, 1); } x.fillStyle = "#3E7C8C"; x.beginPath(); x.arc(450, 165, 145, 0, TAU); x.fill(); x.fillStyle = "#FFFBEF"; x.beginPath(); x.arc(450, 165, 126, 0, TAU); x.fill(); const min = f * minutosDe(k); x.fillStyle = "#F6D37A"; x.beginPath(); x.moveTo(450, 165); x.arc(450, 165, 118, -Math.PI / 2, -Math.PI / 2 + Math.min(1, min / 60) * TAU); x.fill(); letra(x, `${Math.round(min)} min`, 450, 165, { px: 20 }); }
+function laminaFeria(x, L) { const n = Math.floor(servidos), cols = 11; x.fillStyle = "#3E7C8C"; x.fillRect(0, 0, L, L); x.fillStyle = "#FBF4E2"; x.fillRect(26, 26, L - 52, L - 52); for (let i = 0; i < (metaServidos || objetivo); i++) { const X = 90 + (i % cols) * 72, Z = 120 + Math.floor(i / cols) * 145; x.strokeStyle = "#D9C7A0"; x.lineWidth = 4; x.beginPath(); x.arc(X, Z, 31, 0, TAU); x.stroke(); if (i < n) { x.fillStyle = "#C7633D"; x.fill(); x.fillStyle = COLOR_SOPA[recetaId]; x.beginPath(); x.arc(X, Z, 24, 0, TAU); x.fill(); } } letra(x, `${n} platos servidos`, L / 2, L - 75, { px: 15 }); }
 
 /* ---------- el rincón del juego y el atril: 3d/rincon.js ---------- */
-function figuraDelAtril(x, cx, cy) {
-  // una olla de barro humeando
-  x.fillStyle = "#A65A35"; x.beginPath(); x.ellipse(cx, cy + 10, 70, 52, 0, 0, Math.PI * 2); x.fill();
-  x.fillStyle = "#8C4630"; x.fillRect(cx - 64, cy - 40, 128, 14);
-  x.fillStyle = "#E6D3A1"; x.beginPath(); x.ellipse(cx, cy - 33, 60, 10, 0, 0, Math.PI * 2); x.fill();
-  x.strokeStyle = "rgba(120,120,120,.6)"; x.lineWidth = 6; x.lineCap = "round";
-  [-24, 0, 24].forEach(d => { x.beginPath(); x.moveTo(cx + d, cy - 50); x.bezierCurveTo(cx + d - 14, cy - 70, cx + d + 14, cy - 82, cx + d, cy - 100); x.stroke(); });
-}
+function figuraDelAtril(x, cx, cy) { x.fillStyle = "#B4532F"; x.beginPath(); x.ellipse(cx, cy + 10, 70, 52, 0, 0, TAU); x.fill(); x.fillStyle = "#8E3B22"; x.fillRect(cx - 64, cy - 40, 128, 14); x.fillStyle = "#F2E2B4"; x.beginPath(); x.ellipse(cx, cy - 33, 60, 10, 0, 0, TAU); x.fill(); x.strokeStyle = "rgba(120,120,120,.6)"; x.lineWidth = 6; x.lineCap = "round"; [-24, 0, 24].forEach(d => { x.beginPath(); x.moveTo(cx + d, cy - 50); x.bezierCurveTo(cx + d - 14, cy - 70, cx + d + 14, cy - 82, cx + d, cy - 100); x.stroke(); }); }
 const OPCIONES_RINCON = {
-  juego: { ...JUEGO, titulo: "El fogón del Sinú", destino: DESTINO_JUEGO, tarjeta: "tu tarjeta de cocinero" },
-  guia: { ...ATRIL, destino: DESTINO_GUIA, grado: "8°", nombre: "La cocina del Sinú", acento: TEAL, hondo: TEAL_HONDO, dibujo: figuraDelAtril },
-  vistas: {
-    mostrar: v => mostrarPanel(v), recorrer: inicio => irARecorrido(inicio), avisar: texto => avisar(texto),
-    ocultarGlobo: () => { $("globo").hidden = true; }, cruzar: (destino, opciones) => cruzarPortal(destino, opciones)
-  }
+  juego: { ...JUEGO, titulo: "El fogón del Sinú", destino: DESTINO_JUEGO, tarjeta: "tu tarjeta de cocinero" }, guia: { ...ATRIL, destino: DESTINO_GUIA, grado: "8°", nombre: "La Cocina del Sinú", acento: TEAL, hondo: TEAL_HONDO, dibujo: figuraDelAtril },
+  vistas: { mostrar: v => mostrarPanel(v), recorrer: inicio => irARecorrido(inicio), avisar: texto => avisar(texto), ocultarGlobo: () => { $("globo").hidden = true; }, cruzar: (destino, opciones) => cruzarPortal(destino, opciones) }
 };
 
 /* ---------- las vistas de la estación ---------- */
 let vista = "llegada";
+const PANEL_DE = { olla: "panelOlla", tienda: "panelTienda", pelar: "panelPelar", feria: "panelFeria", registro: "registro", guia: "panelGuia" };
 function mostrarPanel(nueva) {
-  vista = nueva;
-  if (recorrido && nueva !== "recorrido") recorrido.desactivar();
-  if (R_YINE && nueva !== "recorrido") R_YINE.raiz.visible = false;
-  $("panelOlla").hidden = nueva !== "olla";
-  $("panelTienda").hidden = nueva !== "tienda";
-  $("panelPizarra").hidden = nueva !== "pizarra";
-  $("panelRecorrido").hidden = nueva !== "recorrido";
-  if (rincon) rincon.mostrar(nueva);
-  latir();
+  vista = nueva; if (recorrido && nueva !== "recorrido") recorrido.desactivar(); for (const v of ["olla", "tienda", "pelar", "feria"]) $(PANEL_DE[v]).hidden = nueva !== v; $("panelRecorrido").hidden = nueva !== "recorrido"; if (rincon) rincon.mostrar(nueva); latir(); if (R_YINE) R_YINE.raiz.visible = nueva === "recorrido"; if (mundo) { grupoOlla.visible = nueva !== "feria"; mundo.renderer.shadowMap.needsUpdate = true; }   // desde lejos, en un celular, el vapor de la olla tapaba la mesa
+  if (paneles) paneles.mostrar(PANEL_DE[nueva]); if (usarLigera) requestAnimationFrame(ponerLamina);
 }
-// encuadra un objeto de tamaño "tam" (o [ancho, alto]) visto desde "direccion", corriendo la cámara para que quede en el centro del espacio libre
-function encuadrar(panelId, centro, tam, direccion, ms = 900) {
-  const panel = $(panelId).getBoundingClientRect(), arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 6;
-  const libre = panelAlLado() ? { x0: 0, x1: Math.max(innerWidth * 0.3, panel.left - 12), y0: arriba, y1: innerHeight }
-                              : { x0: 0, x1: innerWidth, y0: arriba, y1: Math.max(arriba + innerHeight * 0.22, panel.top - 8) };
-  const tanMedio = Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)), aspecto = innerWidth / innerHeight;
-  const fraccionAncho = (libre.x1 - libre.x0) / innerWidth, fraccionAlto = (libre.y1 - libre.y0) / innerHeight;
-  const [tamAncho, tamAlto] = Array.isArray(tam) ? tam : [tam, tam];
-  const distancia = Math.max(1.2, tamAlto / (fraccionAlto * 2 * tanMedio), tamAncho / (fraccionAncho * 2 * tanMedio * aspecto));
-  const nx = ((libre.x0 + libre.x1) / innerWidth) - 1, ny = 1 - ((libre.y0 + libre.y1) / innerHeight);
-  const mitadAlto = distancia * tanMedio, mitadAncho = mitadAlto * aspecto, d = direccion.clone().normalize();
-  const arribaPantalla = Math.abs(d.y) > 0.99 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
-  const derecha = new THREE.Vector3().crossVectors(arribaPantalla, d).normalize(), sube = new THREE.Vector3().crossVectors(d, derecha).normalize();
-  const mira = centro.clone().add(derecha.multiplyScalar(-nx * mitadAncho)).add(sube.multiplyScalar(-ny * mitadAlto));
-  return mundo.viajar(mira.clone().addScaledVector(d, distancia), mira, ms);
+// encuadra algo de tamaño [ancho, alto] visto desde "direccion". El lienzo ya mide solo el espacio libre: 3d/paneles.js
+function encuadrar(centro, [ancho, alto], direccion, ms = 900) { const tan = Math.tan(THREE.MathUtils.degToRad(mundo.lente / 2)), d = direccion.clone().normalize(); return mundo.viajar(centro.clone().addScaledVector(d, Math.max(0.5, alto / (2 * tan), ancho / (2 * tan * mundo.camara.aspect))), centro, ms); }
+// se acerca todo lo que puede sin que ninguno de los puntos se salga del cuadro; sirve igual en un celular angosto
+const camaraPrueba = new THREE.PerspectiveCamera(), enCuadro = new THREE.Vector3();
+function encuadrarPuntos(pts, direccion, ms = 900, margen = 0.9) {
+  const d = direccion.clone().normalize(), c = new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3()), K = camaraPrueba; K.fov = mundo.lente; K.aspect = mundo.camara.aspect; K.near = 0.1; K.far = 500; K.updateProjectionMatrix(); let L = 12;
+  for (let n = 0; n < 14; n++) {
+    K.position.copy(c).addScaledVector(d, L); K.lookAt(c); K.updateMatrixWorld(); let a = 9, b = -9, e = 9, f = -9; for (const p of pts) { enCuadro.copy(p).project(K); a = Math.min(a, enCuadro.x); b = Math.max(b, enCuadro.x); e = Math.min(e, enCuadro.y); f = Math.max(f, enCuadro.y); }
+    const t = Math.tan(THREE.MathUtils.degToRad(K.fov / 2)) * L, der = new THREE.Vector3().setFromMatrixColumn(K.matrixWorld, 0), sube = new THREE.Vector3().setFromMatrixColumn(K.matrixWorld, 1); c.addScaledVector(der, (a + b) / 2 * t * K.aspect).addScaledVector(sube, (e + f) / 2 * t); L = Math.max(2, L * (0.3 + 0.7 * Math.max(b - a, f - e) / 2 / margen));
+  }
+  return mundo.viajar(c.clone().addScaledVector(d, L), c, ms);
 }
-// el fogón de frente y desde arriba, con la media luna de ingredientes detrás; la cámara queda a la izquierda del portal
-const encuadrarOlla = ms => encuadrar("panelOlla", new THREE.Vector3(FOGON.x, PISO + 0.6, FOGON.z - 0.2), [11.6, 6.6], new THREE.Vector3(-0.4, 0.85, 1), ms);
-const encuadrarTienda = ms => encuadrar("panelTienda", new THREE.Vector3(TIENDA.x, TIENDA_Y + 1.9, TIENDA.z), [6.2, 4.6], new THREE.Vector3(1, 0.42, 0.12), ms);
-const encuadrarPizarra = ms => encuadrar("panelPizarra", new THREE.Vector3(PIZARRA.x, PIZARRA_Y + 1.75, PIZARRA.z), [2.6, 2.9], new THREE.Vector3(1, 0.1, 0.08), ms);
-const ENCUADRES = { olla: encuadrarOlla, tienda: encuadrarTienda, pizarra: encuadrarPizarra };
-addEventListener("resize", () => { if (usarLigera) { ajustarLigera(); return; } if (mundo && ENCUADRES[vista]) ENCUADRES[vista](0); });
+const ENCUADRES = {
+  olla(ms) { return encuadrarPuntos([V3(-2.6, PISO + 0.3, 1.9), V3(2.6, PISO + 0.3, 1.9), V3(-1.3, PISO + 2.25, FOGON.z), V3(1.3, PISO + 2.25, FOGON.z)], V3(0, 0.72, 1), ms, 0.95); },
+  tienda(ms) { return encuadrar(local(TIENDA, 0, 1.5, -0.3), [2.3, 1.45], V3(Math.sin(TIENDA.giro), 0.13, Math.cos(TIENDA.giro)), ms); },
+  pelar(ms) { return encuadrar(local(PELAR, 0, 1.85, -0.3), [3.9, 3.1], V3(Math.sin(PELAR.giro), 0.42, Math.cos(PELAR.giro)), ms); },
+  feria(ms) { return encuadrar(local(FERIA, 0, 1.75, -0.4), [5.9, 3.35], V3(Math.sin(FERIA.giro), 0.3, Math.cos(FERIA.giro)), ms); }
+};
+function reencuadrar(ms) { if (usarLigera) { ponerLamina(); return; } if (!mundo || vista === "recorrido") return; if (ENCUADRES[vista]) ENCUADRES[vista](ms); else if (rincon) rincon.reencuadrar(vista, ms); }
+// en la versión dibujada, la lámina llena el espacio que deja el panel
+function ponerLamina() {
+  if (vista === "cruce") { $("ligera").replaceChildren(); return; } if ($("ligera").firstChild !== lienzoLigera) $("ligera").replaceChildren(lienzoLigera);
+  const arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 8, panel = $(PANEL_DE[vista] || "panelRecorrido").getBoundingClientRect(), alLado = panel.width && panel.width < innerWidth - 40 && panel.left > 40, ancho = (alLado ? panel.left : innerWidth) - 24, alto = (alLado ? innerHeight : panel.top) - arriba - 12, lado = Math.max(110, Math.min(ancho, alto, 720));
+  Object.assign(lienzoLigera.style, { width: lado + "px", height: lado + "px", left: 12 + (ancho - lado) / 2 + "px", top: arriba + Math.max(0, (alto - lado) / 2) + "px" });
+}
+async function irA(nueva) { mostrarPanel(nueva); $("globo").hidden = true; if (mundo) { mundo.soltarEncuadre(); mundo.camara.clearViewOffset(); await ENCUADRES[nueva](900); } }
 
-async function irA(cual) {
-  mostrarPanel(cual); $("globo").hidden = true;
-  if (cual === "olla") explicarOlla();
-  if (cual === "tienda") { pintarTienda(); explicarTienda(); }
-  if (cual === "pizarra") { pintarPizarraPanel(); $("pizarraMsg").textContent = ""; $("pizarraMsg").className = "lectura"; if (!panelAlLado()) decirYine("Ponle nombre a tu plato: la pizarra se escribe sola con las cantidades escaladas.", { segundos: 6 }); }
-  if (usarLigera) { dibujarLigera(); $("ligera").replaceChildren(lienzoLigera); $("ligera").hidden = false; ajustarLigera(); return; }
-  mundo.soltarEncuadre(); await ENCUADRES[cual]();
-}
-document.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => irA(b.dataset.ir));
-
-/* ---------- la vista ligera: la pizarra dibujada ---------- */
-const lienzoLigera = document.createElement("canvas"); lienzoLigera.width = 600; lienzoLigera.height = 734;
-function dibujarLigera() { dibujarPizarra(lienzoLigera.getContext("2d"), lienzoLigera.width, lienzoLigera.height); }
-function ajustarLigera() {
-  const panel = [$("panelOlla"), $("panelTienda"), $("panelPizarra")].find(p => !p.hidden); if ($("ligera").hidden || !panel) return;
-  const arriba = document.querySelector(".hud").getBoundingClientRect().bottom + 10, r = panel.getBoundingClientRect();
-  const fondo = panelAlLado() ? innerHeight - 12 : r.top - 10, ancho = panelAlLado() ? r.left - 24 : innerWidth - 24;
-  const lado = Math.max(120, Math.min(ancho, (fondo - arriba) * 600 / 734, 600));
-  lienzoLigera.style.width = lado + "px";
-  $("ligera").style.paddingTop = arriba + "px"; if (panelAlLado()) $("ligera").style.paddingRight = (innerWidth - r.left + 12) + "px";
+function irAOlla(parte) { if (parte) parteOlla = parte; pintarOlla(); return irA("olla"); }
+function irATienda() { pintarTienda(); armarCompra(); return irA("tienda"); }
+function irAPelar() { pintarPelar(); return irA("pelar"); }
+function irAFeria() { pintarFeria(); pintarPizarra3D(); return irA("feria"); }
+// cerrar un tablero, por la X o tocando por fuera: Yine queda de pie frente a lo que estaba mirando
+function cerrarTablero() {
+  $("globo").hidden = true; if (usarLigera) { mostrarPanel("recorrido"); return; } const parar = (x, z, mx, mz) => irARecorrido({ x, y: fisica.piso(x, z).y, z, yaw: rumboHacia(mx - x, mz - z), ms: 700 }), frente = (K, d) => { const p = local(K, 0, 0, d); return parar(p.x, p.z, K.x, K.z); };
+  if (vista === "tienda") return frente(TIENDA, 0.95); if (vista === "pelar") return frente(PELAR, 2.7); if (vista === "feria") return frente(FERIA, 3.1); parar(0, 3.1, 0, 0);
 }
 
 /* ---------- mundo libre: el estudiante orienta a Yine ---------- */
 const ES_TACTIL = matchMedia("(pointer: coarse)").matches;
-const PASO_EXTRA_TERCERA = 1.8;
-const PISTA_CAMINAR = (ES_TACTIL
-  ? "Orienta a Yine: mueve la palanca para que camine y arrastra la pantalla para mirar."
-  : "Orienta a Yine con W, A, S, D o las flechas y mueve el ratón para mirar; con E usa lo que tiene cerca.")
-  + " En el centro está el fogón con la olla de la feria y sus ingredientes. A la izquierda, fuera de la plaza, están la tienda de barrio y la pizarra de la feria.";
+const PASO_EXTRA_TERCERA = 1.8;   // la cámara va 3,4 m detrás de Yine
+const PISTA_CAMINAR = (ES_TACTIL ? "Orienta a Yine: mueve la palanca para que camine y arrastra la pantalla para mirar." : "Orienta a Yine con W, A, S, D o las flechas y mueve el ratón para mirar; con E usa lo que tiene cerca.") + " En el fogón se calcula la receta; después vienen la tienda, la mesa de pelar y la feria.";
 let cerca = null;
 const LUGARES = [
-  { id: "olla", x: FOGON.x, z: FOGON.z + 2.9, radio: 2.0, texto: "Escalar la receta", accion: () => irA("olla") },
-  { id: "tienda", x: TIENDA.x + 2.6, z: TIENDA.z, radio: 2.2, texto: "Hacer el mercado", accion: () => irA("tienda") },
-  { id: "pizarra", x: PIZARRA.x + 2.2, z: PIZARRA.z, radio: 2.2, texto: "Escribir la cartilla", accion: () => irA("pizarra") },
+  { id: "olla", x: 0, z: 2.5, radio: 1.9, texto: "Cocinar", accion: () => irAOlla() },
+  { id: "mirador", x: MIRADOR.x, z: MIRADOR.z, radio: 0.9, texto: "Echar a la olla", accion: () => irAOlla("echa") },
+  { id: "tienda", x: TIENDA.x + Math.sin(TIENDA.giro) * 1.0, z: TIENDA.z + Math.cos(TIENDA.giro) * 1.0, radio: 1.9, texto: "Hacer el mercado", accion: () => irATienda() },
+  { id: "pelar", x: PELAR.x + Math.sin(PELAR.giro) * 1.6, z: PELAR.z + Math.cos(PELAR.giro) * 1.6, radio: 1.8, texto: "Reto opcional", accion: () => irAPelar() },
+  { id: "feria", x: FERIA.x + Math.sin(FERIA.giro) * 1.7, z: FERIA.z + Math.cos(FERIA.giro) * 1.7, radio: 2.3, texto: "Servir la mesa", accion: () => irAFeria() },
   { id: "portal", x: PORTAL.x, z: PORTAL.z, radio: 1.6, texto: "Volver a la ronda", accion: () => cruzarPortal("index.html#g8") }
 ];
 function actualizarCerca(x, z, forzar = false) {
-  let nuevo = null;
-  for (const l of LUGARES) if (Math.hypot(x - l.x, z - l.z) < l.radio) { nuevo = l; break; }
-  if (nuevo === cerca && !forzar) return;
-  cerca = nuevo;
-  $("btnAccion").textContent = cerca ? cerca.texto + (ES_TACTIL ? "" : " (E)") : "Ir al fogón";
+  const nuevo = LUGARES.find(l => Math.hypot(x - l.x, z - l.z) < l.radio) || null; if (nuevo === cerca && !forzar) return;
+  cerca = nuevo; $("btnAccion").textContent = cerca ? cerca.texto + (ES_TACTIL ? "" : " (E)") : "Ir al fogón";
 }
-$("btnAccion").onclick = () => { $("globo").hidden = true; if (cerca) cerca.accion(); else irA("olla"); };
+botonConDosDedos($("btnAccion"), () => { $("globo").hidden = true; if (cerca) cerca.accion(); else irAOlla(); });
 addEventListener("keydown", e => {
   if (e.code !== "KeyE" || !recorrido || !recorrido.activo || !cerca || e.target.closest("input, textarea")) return;
   e.preventDefault(); $("globo").hidden = true; cerca.accion();
 });
-let ultimaPos = { x: 0, z: 0 };
+let ultimaPos = { x: PORTAL.x, y: Y + 0.05, z: PORTAL.z - 2 };
 function moverYine({ x, y, z, rumbo, vel, tercera, dt }) {
-  ultimaPos = { x, z }; actualizarCerca(x, z);
+  ultimaPos = { x, y, z }; actualizarCerca(x, z);
   R_YINE.raiz.visible = tercera; R_YINE.raiz.position.set(x, y, z);
-  let giro = rumbo - R_YINE.raiz.rotation.y; giro = Math.atan2(Math.sin(giro), Math.cos(giro));
-  R_YINE.raiz.rotation.y += giro * Math.min(1, dt * 9);
+  let giro = rumbo - R_YINE.raiz.rotation.y; giro = Math.atan2(Math.sin(giro), Math.cos(giro)); R_YINE.raiz.rotation.y += giro * Math.min(1, dt * 9);
   guias.animarPersonaje(R_YINE, mundo.reloj.t, dt, vel);
 }
-$("btnVista").onclick = () => {
+botonConDosDedos($("btnVista"), () => {
   const atras = !recorrido.tercera; recorrido.verDesdeAtras(atras);
   $("btnVista").setAttribute("aria-pressed", String(atras)); $("btnVista").textContent = atras ? "Ver con sus ojos" : "Ver a Yine";
-  $("btnVista").blur();
-};
-$("btnSalto").hidden = !ES_TACTIL;
-$("btnSalto").onclick = () => recorrido.saltar();
-async function irARecorrido(inicio) {
-  if (!recorrido) return;
-  mostrarPanel("recorrido");
-  cerca = undefined; actualizarCerca(inicio ? inicio.x : ultimaPos.x, inicio ? inicio.z : ultimaPos.z, true);
-  await recorrido.activar(inicio);
-}
-document.querySelectorAll("[data-recorrer]").forEach(b => b.onclick = () => {
-  $("globo").hidden = true;
-  if (vista === "tienda") { irARecorrido({ x: TIENDA.x + 3.0, z: TIENDA.z, yaw: rumboHacia(-1, 0), ms: 700 }); return; }
-  if (vista === "pizarra") { irARecorrido({ x: PIZARRA.x + 2.6, z: PIZARRA.z, yaw: rumboHacia(-1, 0), ms: 700 }); return; }
-  const x = FOGON.x - 0.4, z = FOGON.z + 3.2; irARecorrido({ x, z, yaw: rumboHacia(FOGON.x - x, FOGON.z - z), ms: 700 });
+  $("btnVista").blur();   // el foco vuelve a la escena: se sigue caminando sin tocar otra parte
 });
-
-/* ---------- el portal del juego, el atril y el cruce de portales (3d/rincon.js) ---------- */
+$("btnSalto").hidden = !ES_TACTIL; botonConDosDedos($("btnSalto"), () => recorrido.saltar(), { alBajar: true });
+async function irARecorrido(inicio) {
+  if (!recorrido) return; mostrarPanel("recorrido");
+  if (!inicio) inicio = { ...ultimaPos, yaw: recorrido.rumboVista, ms: 600 };
+  R_YINE.raiz.position.set(inicio.x, inicio.y ?? fisica.piso(inicio.x, inicio.z).y, inicio.z); R_YINE.raiz.rotation.y = inicio.yaw + Math.PI;   // desde el primer cuadro está en su sitio
+  cerca = undefined; actualizarCerca(inicio.x, inicio.z, true); await recorrido.activar(inicio);
+}
 const cruzarPortal = (destino, opciones = {}) => cruce.cruzar(destino, { puerta: portal, ...opciones });
 document.querySelector(".hud .volver").addEventListener("click", e => { e.preventDefault(); cruzarPortal(e.currentTarget.getAttribute("href")); });
 
 /* ---------- arranque ---------- */
-const habiaAvance = recuperar();
-$("nombrePlato").value = nombrePlato;
-pintarRecetas(); pintarTablaReceta(); pintarPorciones(); pintarTienda(); pintarPizarraPanel();
+// temprano: el sol apenas sale, el cielo está lila y el fogón ya alumbra
+const MADRUGADA = { arriba: "#4677BC", abajo: "#FFDDBE", sol: "#FFD0A0", fuerzaSol: 2.9, cieloLuz: "#DCE6F6", sueloLuz: "#A08F6A", fuerzaCielo: 0.86, dirSol: [0.62, 0.56, 0.55], exposicion: 1.02, brilloCielo: 0.95, niebla: [120, 480], rayos: { densidad: 0.008, alto: 2.6, color: "#FFE6CC", tope: 0.12 }, grado: { sombra: [0.98, 0.99, 1.03], luz: [1.03, 1.01, 0.97], contraste: 1.07, saturacion: 1.1, vineta: 0.09 } };
+const habiaAvance = recuperar(); $("nombrePlato").value = nombrePlato; pintarOlla(); pintarTablaReceta(); pintarTienda(); pintarPelar(); pintarFeria();
 const antesDeCruzar = () => { $("globo").hidden = true; mostrarPanel("cruce"); if (recorrido) recorrido.desactivar(); };
-if (usarLigera) {
-  rincon = crearRincon(null, OPCIONES_RINCON);
-  cruce = crearCruce({ mundo: null, antes: antesDeCruzar });
-  $("mundo").hidden = true;
-  document.querySelectorAll("[data-recorrer]").forEach(b => { b.hidden = true; });
-  $("velo").classList.remove("on");
-  if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D: estás en la vista ligera, con la misma receta.");
-  irA("olla");
-  decirYine(habiaAvance ? "Aquí está tu receta, tal como la dejaste." : "Elige una receta y mueve las porciones: cada ingrediente se multiplica por la misma razón. La pizarra lo escribe solo.", { segundos: 9 });
-} else {
-  mundo = crearMundo($("mundo"), { slot: 4 });
-  const zonaLibre = (x, z) => (x > -4 && x < 8 && z > 4 && z < 18) || Math.hypot(x, z + 0.5) < 11 || (x > -13.5 && x < -3 && z > -2 && z < 13.5);
-  ({ troncos } = construirRonda(mundo, { zonaLibre }));
-  construirEstacion();
-  cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => { rincon.apagar(); irARecorrido(); } });
-  recorrido = crearRecorrido(mundo, {
-    limites: { xMin: -60, xMax: 60, zMin: -40, zMax: 60 },
-    permitido: (x, z) => z > mundo.rioLocal(x) + 7.5,
-    piso: (x, z) => {
-      if (Math.hypot(x, z) < 5.4) return ALTO_PISO_PARADA;
-      if (Math.abs(x - TIENDA.x) < 1.5 && Math.abs(z - TIENDA.z) < 2.5) return TIENDA_Y;
-      if (Math.abs(x - PIZARRA.x) < 1.3 && Math.abs(z - PIZARRA.z) < 2.1) return PIZARRA_Y;
-      const enLaLosa = rincon.piso(x, z); if (enLaLosa !== null) return enLaLosa;
-      return mundo.alturaLocal(x, z);
-    },
-    alMoverse: moverYine,
-    obstaculos,
-    circulos: (circulos.push(...troncos, [PORTAL.x, PORTAL.z, 0.8], ...rincon.circulos), circulos)
+function armarPaneles() {
+  const t = { cerrar: cerrarTablero }; paneles = crearPaneles({
+    tabla: { panelOlla: { titulo: "El fogón", ...t }, panelTienda: { titulo: "La tienda de barrio", ...t }, panelPelar: { titulo: "Reto opcional: pelar", ...t }, panelFeria: { titulo: "La mesa de la feria", ...t }, registro: { titulo: "Portal del juego", cerrar: () => $("regSeguir").click() }, panelGuia: { titulo: "La guía", cerrar: () => $("guiaSeguir").click() } },
+    lienzo: $("mundo"), mundo: () => mundo, esTrabajo: () => false, alMedir: reencuadrar, abrir: id => { if (id === "registro") rincon.abrirRegistro(); else if (id === "panelGuia") rincon.abrirGuia(); else if (id === "panelTienda") irATienda(); else if (id === "panelPelar") irAPelar(); else if (id === "panelFeria") irAFeria(); else irAOlla(); }
   });
-  const desde = new URLSearchParams(location.search).get("desde");
-  const { puerta, paso } = rincon.puertaDeLlegada(desde, portal);
-  mundo.colocar(puerta.centro.clone().addScaledVector(puerta.normal, -0.6), puerta.centro.clone().addScaledVector(puerta.normal, 4));
-  const salida = puerta.centro.clone().addScaledVector(puerta.normal, paso + PASO_EXTRA_TERCERA);
-  requestAnimationFrame(() => requestAnimationFrame(async () => {
-    $("velo").classList.remove("on");
-    await irARecorrido({ x: salida.x, z: salida.z, yaw: Math.atan2(-puerta.normal.x, -puerta.normal.z), ms: 1500 });
-    if (!desde) decirYine(habiaAvance ? `Tu ${recetaId === "familiar" ? "receta familiar" : RECETAS[recetaId].label.toLowerCase()} sigue en el fogón, para ${objetivo} porciones. ` + PISTA_CAMINAR : PISTA_CAMINAR, { segundos: 14 });
-  }));
 }
-/* ---------- la misión, las partes del fogón y la predicción: 3d/mision.js ---------- */
-const etapas = porEtapas("panelOlla", [
-  { nombre: "1. Receta y porciones", ver: ["#recetas", "#porciones"] },
-  { nombre: "2. Ingredientes", ver: ["#tablaReceta", "#masIngrediente"] }
-], { alCambiar: () => { if (mundo) dispatchEvent(new Event("resize")); } });
-const primero = () => ingredientes().find(x => !x.fixed && x.qty > 0);
-const cuenta = pedirPrediccion({ panel: "panelOlla", antesDe: "#ollaMsg", caso: () => recetaId, activa: () => vista === "olla" && recetaId !== "familiar" && (panelAlLado() || etapas.actual === 0) && !!primero(),
-  pregunta: () => `para ${basePor} porciones van ${fmt(primero().qty)} ${primero().unit} de ${nombreCorto(primero().name).toLowerCase()}. ¿Cuánto llevan ${objetivo}?`, real: () => escalado(primero()),
-  acierta: (d, r) => Math.abs(d - r) <= r * 0.02, comenta: (dijo, r, ok) => `${ok ? "¡Exacto!" : `Dijiste ${fmt(dijo)}.`} ${fmt(primero().qty)} × ${objetivo} ÷ ${basePor} = <b>${fmt(r)} ${plural(r, primero().unit)}</b>.` });
-const precio = pedirPrediccion({ panel: "panelTienda", antesDe: "#datosTienda", tapar: ["#datosTienda", "#tiendaMsg"], caso: () => recetaId + "$", activa: () => vista === "tienda" && mercado().total > 0,
-  pregunta: "¿en cuánto crees que sale un plato?", opciones: ["$2.000", "$5.000", "$10.000", "$20.000"].map(t => ({ texto: t, valor: +t.replace(/\D/g, "") })), real: () => mercado().porPorcion,
-  acierta: (d, r) => [2000, 5000, 10000, 20000].reduce((m, v) => Math.abs(v - r) < Math.abs(m - r) ? v : m, 2000) === d,
-  comenta: (dijo, r, ok) => `${ok ? "Buen cálculo" : `Dijiste ${pesos(dijo)}`}: ${pesos(mercado().total)} ÷ ${objetivo} = <b>${pesos(r)}</b> por plato, con estos precios de referencia.` });
-crearMision({ clave: "livima_cocina3d", insignia: "Cocinero de la Proporción", pasos: [
-  { texto: "Predice y escala un ingrediente", ayuda: "Si cocinas para el triple de personas, ¿qué pasa con el ñame?", hecho: () => cuenta.respondidas >= 1, ir: () => { irA("olla"); etapas.ir(0); }, boton: "Al fogón" },
-  { texto: "Cocina para 20 o más", ayuda: "Mueve las porciones y revisa todos los ingredientes.", hecho: () => objetivo >= PORCIONES_INSIGNIA, ir: () => { irA("olla"); etapas.ir(0); }, boton: "Escalar" },
-  { texto: "Calcula cuánto cuesta un plato", ayuda: "Haz el mercado y divide el total entre las porciones.", hecho: () => vista === "tienda" && precio.estado === "ya", ir: () => irA("tienda"), boton: "A la tienda" },
-  { texto: "Escribe la cartilla", ayuda: "Ponle nombre a tu plato para la feria.", hecho: () => !!nombrePlato, ir: () => irA("pizarra"), boton: "Escribir" }
+if (usarLigera) {
+  rincon = crearRincon(null, OPCIONES_RINCON); cruce = crearCruce({ mundo: null, antes: antesDeCruzar });
+  $("mundo").hidden = true; $("ligera").hidden = false; document.querySelectorAll("#btnVista,#btnSalto,#btnAccion").forEach(b => { b.hidden = true; }); $("lugaresDibujo").hidden = false; $("panelRecorrido").classList.add("dibujo"); $("dibujoOlla").onclick = () => irAOlla(); $("dibujoTienda").onclick = () => irATienda(); $("dibujoPelar").onclick = () => irAPelar(); $("dibujoFeria").onclick = () => irAFeria();
+  $("velo").classList.remove("on"); if (!hayWebGL()) avisar("Este equipo no pudo abrir el 3D. Estás en la versión dibujada, con las mismas actividades."); else if (!pidenLigera) avisar("Sigues en la versión dibujada. Para volver al 3D, abre Ajustes.");
+  armarPaneles(); { let antes = performance.now(); const cuadro = t => { const dt = Math.min(0.1, Math.max(0, t - antes) / 1000); antes = t; avanzarVuelo(dt); avanzarPelada(dt); avanzarServida(dt); { const m = echados.length / (claves().length || 3); nivelSopa += (m - nivelSopa) * Math.min(1, dt * 2.2); } if (!document.hidden) pintarLamina(); requestAnimationFrame(cuadro); }; requestAnimationFrame(cuadro); }
+  redibujar(); irAOlla(); decirYine(habiaAvance ? "Aquí está tu cocina, tal como la dejaste." : "Averigua primero cuánto ñame le toca a cada persona.", { segundos: 9 });
+} else {
+  try { mundo = crearMundo($("mundo"), { slot: 4, atmosfera: { hora: MADRUGADA, crearImagen, crearCalidad, segunColor, sembrarPalmas, alRendirse: () => ofrecerDibujada({ motivo: "Tu equipo dibuja el 3D muy despacio.", guardarTodo: guardar, alSeguir: () => { mundo.calidad.seguirEn3D(); avisar("Sigues en 3D. Puedes cambiar en Ajustes cuando quieras."); } }) } }); }
+  catch (error) { console.error("El 3D no arrancó:", error); abrirVersion(true); throw error; }
+  $("mundo").addEventListener("webglcontextlost", e => { e.preventDefault(); ofrecerDibujada({ motivo: "El equipo cerró el 3D para liberar memoria.", guardarTodo: guardar }); });
+  const zonaLibre = (x, z) => (x > -4 && x < 8 && z > 4 && z < 18) || Math.hypot(x, z) < 12.2;
+  ({ troncos } = construirRonda(mundo, { zonaLibre })); construirEstacion(); armarPaneles(); cruce = crearCruce({ mundo, antes: antesDeCruzar, alVolver: () => { rincon.apagar(); irARecorrido(); } });
+  recorrido = crearRecorrido(mundo, { fisica, alMoverse: moverYine, alRescatar: () => avisar("Yine quedó sin salida y volvió a un lugar despejado.", 5), distancia: () => 3.8 });
+  const desde = new URLSearchParams(location.search).get("desde"), { puerta, paso } = rincon.puertaDeLlegada(desde, portal);   // se sale por donde se entró
+  mundo.colocar(puerta.centro.clone().addScaledVector(puerta.normal, -0.6), puerta.centro.clone().addScaledVector(puerta.normal, 4)); const salida = puerta.centro.clone().addScaledVector(puerta.normal, paso + PASO_EXTRA_TERCERA);
+  requestAnimationFrame(() => requestAnimationFrame(async () => { $("velo").classList.remove("on"); await irARecorrido(desde ? { x: salida.x, z: salida.z, yaw: Math.atan2(-puerta.normal.x, -puerta.normal.z), ms: 1500 } : { x: -0.9, z: 4.4, yaw: rumboHacia(0.12, -1), ms: 1500 }); if (!desde && vista === "recorrido") decirYine((habiaAvance ? "Tu receta sigue en el fogón. " : "") + PISTA_CAMINAR, { segundos: 14 }); }));
+}
+/* ---------- la misión: 3d/mision.js ---------- */
+crearMision({ clave: "livima_cocina3d_b", insignia: "Cocinero de la Proporción", pasos: [
+  { texto: "Halla lo de una persona", ayuda: "Esa razón sirve para cualquier cantidad de gente.", hecho: () => unaOk, ir: () => irAOlla("una"), boton: "Al fogón" },
+  { texto: "Cocina para todos", ayuda: "Calcula cada ingrediente antes de echarlo a la olla.", hecho: () => ollaOk, ir: () => irAOlla("echa"), boton: "Al fogón" },
+  { texto: "Haz el mercado", ayuda: "Compra lo justo y averigua cuánto cuesta cada plato.", hecho: () => compraOk || mercadoHecho, ir: () => irATienda(), boton: "A la tienda" },
+  { texto: "Sirve la mesa de la feria", ayuda: "Y prepárate, que pueden llegar invitados.", hecho: () => feriaOk, ir: () => irAFeria(), boton: "A la feria" }
 ] });
-window.__estacion = { get mundo() { return mundo; }, get recorrido() { return recorrido; },
-  get estado() { return { recetaId, basePor, objetivo, razon: razon(), mercado: mercado(), insignia }; },
-  irA, poner(o) { if (o.recetaId) { recetaId = o.recetaId; basePor = RECETAS[o.recetaId].basePor; pintarRecetas(); } if (o.basePor) basePor = o.basePor; if (o.objetivo) objetivo = o.objetivo; redibujar(); explicarOlla(); } };   // para las pruebas automáticas
+// la lista de la misión también lleva su X y su Volver
+{ const lista = $("misionLista"), ficha = document.querySelector(".mision-ficha"), cerrar = () => { if (!lista.hidden) ficha.click(); }; const poner = () => { if (!lista.hidden && !lista.querySelector(".cabeza")) lista.prepend(cabeza("La misión", { volver: cerrar, cerrar })); }; new MutationObserver(poner).observe(lista, { childList: true, attributes: true }); addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); }); }
+crearAjustes({ mundo, recorrido, guardarTodo: guardar, dibujada: usarLigera });
+paneles.conMenus([$("misionLista"), document.querySelector(".ajustes")]);
+if (mundo) {
+  // Yine, lo que lleva y Fibo se ven enteros mientras se camina: ni el mensaje ni los mandos les quedan encima
+  const cajaYine = new THREE.Box3(), cajaFibo = new THREE.Box3();
+  despeje = despejarVista({ THREE, mundo, activa: () => vista === "recorrido" && recorrido.activo && recorrido.tercera, cuerpos: () => {
+    const p = R_YINE.raiz.position; cajaYine.min.set(p.x - 0.28, p.y, p.z - 0.28); cajaYine.max.set(p.x + 0.28, p.y + 1.62, p.z + 0.28); const f = recorrido.fibo, l = [cajaYine];
+    if (f && f.visible) { cajaFibo.setFromCenterAndSize(f.position, new THREE.Vector3(0.5, 0.8, 0.5)); l.push(cajaFibo); } return l; } });
+}
+window.__estacion = { get paneles() { return paneles; }, get vista() { return vista; }, get rincon() { return rincon; }, get fisica() { return fisica; }, get cerca() { return cerca && cerca.id; }, get mundo() { return mundo; }, get recorrido() { return recorrido; }, get vuelo() { return vuelo; }, get pelada() { return pelada; }, get servidos() { return servidos; }, get meta() { return metaServidos; }, get estado() { return { recetaId, objetivo, basePor, echados: [...echados], claves: claves().map(c => ({ n: c.ing.name, r: escalado(c.ing) })), mercado: mercado() }; }, LUGARES, TIENDA, irAOlla, irATienda, irAPelar, irAFeria, cerrarTablero, irARecorrido,
+  poner(o) { if (o.recetaId) { recetaId = o.recetaId; basePor = RECETAS[recetaId].basePor; } if (o.objetivo) objetivo = o.objetivo; cambioLaCuenta(); if (o.lista) { echados = claves().map(c => c.i); fijoOk = true; redibujar(); } } };   // para las pruebas automáticas
 window.__listo = true;
 </script>
 </body>

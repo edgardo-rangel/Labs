@@ -33,8 +33,8 @@
   .fila-c b{font-size:11px;color:var(--gris);text-align:center}
   .celda{min-height:32px;border-radius:7px;border:1.5px solid #cfd8d6;background:#EEF1EC;font:700 16px system-ui;color:#53636a;cursor:pointer;padding:0;position:relative}
   .celda small{position:absolute;left:3px;top:1px;font-size:8.5px;font-weight:500;color:#8a959b}
-  .celda[data-v="1"]{background:#206B78;border-color:#206B78;color:#fff}
-  .celda[data-v="2"]{background:#A84B14;border-color:#A84B14;color:#fff}
+  .celda[data-v="1"]{background:#2F6DB0;border-color:#2F6DB0;color:#fff}
+  .celda[data-v="2"]{background:#C2431F;border-color:#C2431F;color:#fff}
   .celda[data-v="1"] small,.celda[data-v="2"] small{color:#ffffffaa}
   .celda.suena{outline:3px solid #F7D774;outline-offset:1px}
   .control{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;background:#ffffffee;border:1.5px solid var(--linea);border-radius:10px;padding:3px 10px}
@@ -73,6 +73,11 @@
     .panel-po .fila{flex-direction:column;align-items:stretch;gap:6px}
     .panel-po .btn{min-height:40px;font-size:14px;padding:6px 10px}
   }
+  .paso-pista{display:flex;flex-direction:column;gap:6px} .paso-pista[hidden]{display:none} #panelPista .etapas button{font-size:14px;min-height:44px} #panelPista .chips button{min-height:44px;font-size:13.5px} #panelPista .celda{min-height:40px}
+  .cuentas-tiempo{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#FFF6EA;border:1.5px solid #F0C9A0;border-radius:10px;padding:7px 10px} .cuentas-tiempo label{font-size:14px;font-weight:700;color:var(--marino)} .cuentas-tiempo span{display:flex;align-items:center;gap:6px;margin-top:3px} .cuentas-tiempo input{width:100%;min-width:0;min-height:44px;border:1.5px solid #E0B080;border-radius:8px;font-size:17px;text-align:center;background:#fff}
+  .respuesta{margin:0;background:#FFF6EE;border:1.5px solid var(--linea);border-left:5px solid #C9683F;border-radius:10px;padding:5px 10px;font-size:14px;line-height:1.35} .respuesta.ok{background:#E6F4F3;border-left-color:var(--acento)}
+  .linea-sonido{display:flex;gap:6px;align-items:center} .linea-sonido .estado{flex:1;font-size:13.5px} .crono{font:700 18px Georgia,serif;color:var(--marino);background:#FFF6DC;border:1.5px solid #E3B45A;border-radius:999px;padding:3px 12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  #panelPista .fila .btn{min-height:44px;font-size:15px} #panelPista .notas label{font-size:13.5px} #panelPista .notas textarea{font-size:16px} #panelPista .control label{font-size:13.5px}
   .ligera{position:fixed;inset:0;background:#F6D6B0;overflow:hidden}
   .ligera canvas{position:absolute;display:block}
   .ver-compas{display:none}
@@ -151,33 +156,36 @@
 
 <!-- la pista de baldosas: el taller de creación -->
 <div class="barra panel-po" id="panelPista" hidden>
-  <input class="nombre ocultar-celular" id="pwTitulo" type="text" maxlength="65" placeholder="Título de la creación, ej: Una tarde de porro" aria-label="Título de la creación">
-  <div class="ver-compas" id="verCompas" role="group" aria-label="Compás que estás escribiendo"></div>
-  <div class="rejilla" id="rejilla" aria-label="Cuatro compases de ocho casillas: toca una casilla para cambiarla"></div>
-  <div class="control" id="controlTempo">
-    <label for="pwTempo">Velocidad de ensayo: <span><b id="pwTempoOut">100</b> pulsos por minuto</span><input type="range" id="pwTempo" min="60" max="170" step="5" value="100"></label>
-    <label class="chk"><input type="checkbox" id="pwPulso" checked> Pulso de apoyo</label>
+  <div class="etapas" role="group" aria-label="Pasos de la pista"><button type="button" data-paso="0" aria-pressed="true">1. Crea</button><button type="button" data-paso="1" aria-pressed="false">2. Calcula</button><button type="button" data-paso="2" aria-pressed="false">3. Explica</button></div>
+  <div class="paso-pista" data-de="0">
+    <div class="ver-compas" id="verCompas" role="group" aria-label="Compás que estás escribiendo"></div>
+    <div class="rejilla" id="rejilla" aria-label="Cuatro compases de ocho casillas: toca una casilla para cambiarla"></div>
+    <div class="chips"><button id="pwRepetir">Repetir el compás 1</button><button id="pwVaciar">Vaciar</button><button id="pwDeshacer" disabled>Deshacer</button></div>
   </div>
-  <div class="chips" id="filaTocar">
-    <button id="pwTocar">▶ Escuchar</button>
-    <button id="pwRepetir">Repetir compás 1</button>
-    <button id="pwVaciar">Vaciar</button>
-    <button id="pwDeshacer" disabled>Deshacer</button>
-    <button id="pwGuardarA">Guardar A</button>
-    <button id="pwTocarA" disabled>Escuchar A</button>
-    <button id="pwRecuperarA" disabled>Recuperar A</button>
+  <div class="paso-pista" data-de="1" hidden>
+    <div class="control" id="controlTempo">
+      <label for="pwTempo">Velocidad: <span><b id="pwTempoOut">120</b> pulsos por minuto</span><input type="range" id="pwTempo" min="60" max="170" step="5" value="120"></label>
+      <label class="chk"><input type="checkbox" id="pwPulso" checked> Pulso de apoyo</label>
+    </div>
+    <div class="cuentas-tiempo"><label>Un pulso dura<span><input type="text" id="tPulso" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="?" aria-label="Duración de un pulso, en segundos"> s</span></label><label>Un compás dura<span><input type="text" id="tCompas" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="?" aria-label="Duración de un compás, en segundos"> s</span></label></div>
+    <p class="respuesta" id="msgTiempo" aria-live="polite" hidden></p>
+    <div class="chips"><button id="pwGuardarA">Guardar como A</button><button id="pwTocarA" disabled>Escuchar A</button><button id="pwRecuperarA" disabled>Recuperar A</button></div>
   </div>
-  <p class="estado" id="pwEstado" role="status" aria-live="polite">Toca unas baldosas del primer compás: · espera, ● golpe, ★ golpe destacado.</p>
-  <p class="lectura" id="pwMate" aria-live="polite"></p>
-  <div class="notas ocultar-celular">
-    <label for="pwIntencion">¿Qué quieres expresar?</label>
-    <textarea id="pwIntencion" maxlength="500" placeholder="Quiero que se sienta… Para lograrlo, repetí… y cambié…"></textarea>
-    <label for="pwRevision">¿Qué cambiaste después de escuchar?</label>
-    <textarea id="pwRevision" maxlength="500" placeholder="Antes… Después… Lo cambié porque…"></textarea>
+  <div class="paso-pista" data-de="2" hidden>
+    <div class="notas">
+      <label for="pwTitulo">Título de tu creación</label>
+      <input class="nombre" id="pwTitulo" type="text" maxlength="65" placeholder="Una tarde de porro">
+      <label for="pwIntencion">¿Qué quieres expresar?</label>
+      <textarea id="pwIntencion" maxlength="500" placeholder="Quiero que se sienta... Para lograrlo, repetí... y cambié..."></textarea>
+      <label for="pwRevision">¿Qué cambiaste después de escuchar?</label>
+      <textarea id="pwRevision" maxlength="500" placeholder="Antes... Después... Lo cambié porque..."></textarea>
+    </div>
   </div>
+  <div class="linea-sonido"><p class="estado" id="pwEstado" role="status" aria-live="polite">Toca unas baldosas: una vez es golpe, dos es golpe destacado, tres es espera.</p><b class="crono" id="crono" hidden>0,00 s</b></div>
   <div class="fila">
-    <button class="btn principal" id="pwMapa">Descargar el mapa rítmico</button>
-    <button class="btn" data-ir="banda">Escuchar el porro</button>
+    <button class="btn principal" id="pwTocar">▶ Escuchar</button>
+    <button class="btn" id="pwRevisar" hidden>Revisar mis cuentas</button>
+    <button class="btn" id="pwMapa" hidden>Descargar el mapa rítmico</button>
   </div>
 </div>
 
@@ -226,7 +234,7 @@
 import { THREE, hayWebGL, almacen, crearMundo, construirRonda, pisoDeParada, ALTO_PISO_PARADA, crearPortal, personajes, crearRecorrido } from "./3d/livima3d.js";
 import { texturaLetrero, conLuz, totemDeParada } from "./3d/piezas.js";
 import { crearRincon, crearCruce, rumboHacia } from "./3d/rincon.js";
-import { latir, crearMision, porEtapas } from "./3d/mision.js";
+import { latir, crearMision } from "./3d/mision.js";
 import { HORAS, crearImagen, crearHalos } from "./3d/atmosfera.js";
 import { crearCalidad } from "./3d/calidad.js";
 import { materia, relieveDe, segunColor } from "./3d/materiales.js";
@@ -269,7 +277,7 @@ function callarTodo() { fuentes.splice(0).forEach(s => { try { s.stop(); } catch
 const SIMBOLOS = ["·", "●", "★"], NOMBRES = ["sin nuevo golpe", "golpe", "golpe destacado"];
 const TEMPO_MIN = 60, TEMPO_MAX = 170;
 let rejilla = Array.from({ length: 4 }, () => Array(8).fill(0)), versionA = null, deshacer = [];
-let tempo = 100, conPulso = true, titulo = "", intencion = "", revision = "";
+let tempo = 120, conPulso = true, titulo = "", intencion = "", revision = "";
 /* ---------- el tren: figuras en unidades de corchea (2/4 = 4 corcheas) ---------- */
 const COMPAS = 4;
 const FIGURAS = [
@@ -310,7 +318,7 @@ function generarRitmo(nv) {
 /* ---------- guardar y recuperar ---------- */
 const guardado = almacen("livima_porro3d");
 let yaAvisado = false, guardarTimer = 0;
-const guardarYa = () => guardado.guardar({ rejilla, versionA, tempo, conPulso, titulo, intencion, revision, compases, aciertos, insignia });
+const guardarYa = () => guardado.guardar({ rejilla, versionA, tempo, conPulso, titulo, intencion, revision, compases, aciertos, insignia, tiempoOk });
 function guardar() {
   clearTimeout(guardarTimer);
   guardarTimer = setTimeout(() => {
@@ -332,7 +340,7 @@ function recuperar() {
   if (typeof p.revision === "string") revision = p.revision.slice(0, 500);
   if (Array.isArray(p.compases) && p.compases.length === 4) compases = p.compases.map(t => Array.isArray(t) && t.every(id => id in FIG) && unidades(t) <= COMPAS ? t : []);
   if (Array.isArray(p.aciertos) && p.aciertos.length === 3) aciertos = p.aciertos.map(n => Number.isInteger(n) && n >= 0 ? n : 0);
-  insignia = p.insignia === true;
+  insignia = p.insignia === true; tiempoOk = p.tiempoOk === true;
   return true;
 }
 
@@ -456,29 +464,39 @@ function cambiarCasilla(i, j) {
   estadoPista(rejilla[i][j] ? `${NOMBRES[rejilla[i][j]].replace(/^./, s => s.toUpperCase())}: entra cuando han pasado ${j}/8 del compás${j === 0 ? ", justo al empezar" : j === 4 ? ", o sea la mitad: el segundo pulso" : ""}.` : `La casilla ${j + 1} espera: 1/8 del compás en silencio.`);
   const c = $("rejilla").querySelector(`[data-i="${i}"][data-j="${j}"]`); if (c) c.focus();
 }
-function explicarPista() {
-  const golpes = rejilla.map(f => f.filter(Boolean).length), pulso = 60 / tempo;
-  let t = golpes.map((g, i) => `Compás ${i + 1}: <b>${g}/8</b>`).join(" · ") + ".";
-  t += ` A ${tempo} pulsos por minuto un pulso dura 60 ÷ ${tempo} = ${coma(pulso)} s; un compás de dos pulsos, ${coma(2 * pulso)} s; la frase de cuatro compases, ${coma(8 * pulso)} s.`;
-  t += " Una casilla es 1/8 del compás, o sea 1/16 de redonda: el compás completo es 8/16 = 2/4.";
-  return t;
-}
 function pintarPista() {
   pintarRejilla();
   $("pwTempoOut").textContent = tempo; $("pwTempo").value = tempo; $("pwPulso").checked = conPulso;
   $("pwDeshacer").disabled = !deshacer.length; $("pwTocarA").disabled = !versionA; $("pwRecuperarA").disabled = !versionA;
-  $("pwMate").innerHTML = explicarPista(); $("pwMate").className = "lectura";
-  armarBaldosas(); if (usarLigera) dibujarLigera(); guardar();
+    armarBaldosas(); if (usarLigera) dibujarLigera(); guardar();
 }
-$("pwTempo").addEventListener("input", () => { pararPista(); tempo = +$("pwTempo").value; pintarPista(); });
+$("pwTempo").addEventListener("input", () => { pararPista(); olvidarCuentas(); tempo = +$("pwTempo").value; pintarPista(); });
 $("pwPulso").addEventListener("change", () => { pararPista(); conPulso = $("pwPulso").checked; guardar(); });
 $("pwRepetir").onclick = () => { pararPista(); recordar(); rejilla = Array.from({ length: 4 }, () => rejilla[0].slice()); pintarPista(); estadoPista("El compás 1 se repite en los cuatro. Ahora varía uno para crear contraste."); };
 $("pwVaciar").onclick = () => { pararPista(); recordar(); rejilla = Array.from({ length: 4 }, () => Array(8).fill(0)); pintarPista(); estadoPista("Pista vacía. Puedes recuperarla con Deshacer."); };
 $("pwDeshacer").onclick = () => { if (!deshacer.length) return; pararPista(); ({ rejilla, tempo } = JSON.parse(deshacer.pop())); pintarPista(); estadoPista("Cambio deshecho."); };
 $("pwGuardarA").onclick = () => { versionA = { rejilla: rejilla.map(f => f.slice()), tempo }; pintarPista(); estadoPista("Versión A guardada. Cambia la pista y compara las dos."); };
-$("pwRecuperarA").onclick = () => { if (!versionA) return; pararPista(); recordar(); rejilla = versionA.rejilla.map(f => f.slice()); tempo = versionA.tempo; pintarPista(); estadoPista("Recuperaste A en la pista."); };
+$("pwRecuperarA").onclick = () => { if (!versionA) return; pararPista(); recordar(); rejilla = versionA.rejilla.map(f => f.slice()); tempo = versionA.tempo; olvidarCuentas(); pintarPista(); estadoPista("Recuperaste A en la pista."); };
 ["pwTitulo", "pwIntencion", "pwRevision"].forEach(id => $(id).addEventListener("input", () => { titulo = $("pwTitulo").value; intencion = $("pwIntencion").value; revision = $("pwRevision").value; guardar(); }));
 function estadoPista(t) { $("pwEstado").textContent = t; }
+
+/* ---------- los tres pasos de la pista y las cuentas del tiempo ---------- */
+let pasoPista = 0, tiempoOk = false;
+function irAPaso(k) {
+  pasoPista = k; document.querySelectorAll("[data-paso]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.paso === k))); document.querySelectorAll("[data-de]").forEach(d => { d.hidden = +d.dataset.de !== k; });
+  $("pwRevisar").hidden = k !== 1; $("pwMapa").hidden = k !== 2; const principal = k === 2 ? "pwMapa" : k === 1 && !tiempoOk ? "pwRevisar" : "pwTocar"; for (const id of ["pwTocar", "pwRevisar", "pwMapa"]) $(id).classList.toggle("principal", id === principal);
+  if (!reproduccion) estadoPista(["Toca unas baldosas: una vez es golpe, dos es golpe destacado, tres es espera.", "Calcula antes de escuchar. El cronómetro te dirá si acertaste.", "Cuenta qué hiciste y descarga tu mapa."][k]); if (paneles) paneles.medir();
+}
+document.querySelectorAll("[data-paso]").forEach(b => { b.onclick = () => irAPaso(+b.dataset.paso); });
+function olvidarCuentas() { $("tPulso").value = $("tCompas").value = ""; $("msgTiempo").hidden = true; $("crono").hidden = true; }
+const leerSegundos = id => { const n = parseFloat($(id).value.replace(",", ".")); return Number.isFinite(n) ? n : null; }, CASI_S = 0.02;
+function decirTiempo(t, ok) { const m = $("msgTiempo"); m.innerHTML = t; m.className = "respuesta" + (ok ? " ok" : ""); m.hidden = false; if (paneles) paneles.medir(); m.scrollIntoView({ block: "nearest" }); }
+$("pwRevisar").onclick = () => {
+  const p = leerSegundos("tPulso"), c = leerSegundos("tCompas"), pulso = 60 / tempo; if (p === null || c === null) { decirTiempo("Escribe las dos duraciones, en segundos.", false); return; }
+  if (Math.abs(p - pulso) > CASI_S) { decirTiempo(Math.abs(p - tempo / 60) <= CASI_S ? `${tempo} ÷ 60 dice cuántos pulsos hay en un segundo. Aquí se pide al revés: cuántos segundos dura uno.` : `Si cada pulso durara ${coma(p)} s, los ${tempo} sumarían ${coma(p * tempo, 0)} s. Tienen que caber en 60.`, false); return; }
+  if (Math.abs(c - 2 * pulso) > CASI_S * 2) { decirTiempo(`El pulso está bien: 60 ÷ ${tempo} = ${coma(pulso)} s. Mira el compás: en 2/4 caben dos pulsos.`, false); return; }
+  tiempoOk = true; guardar(); irAPaso(1); decirTiempo(`60 ÷ ${tempo} = ${coma(pulso)} s el pulso y 2 × ${coma(pulso)} = ${coma(2 * pulso)} s el compás. Toca Escuchar: los cuatro compases deben terminar en ${coma(8 * pulso)} s.`, true);
+};
 
 /* ---------- la pista: reproducción con los golpes reales del redoblante ---------- */
 let reproduccion = null;   // { inicio, entrada, paso, rejilla, etiqueta, ultimo }
@@ -503,9 +521,9 @@ $("pwTocarA").onclick = () => { if (versionA) tocarPista(versionA.rejilla, versi
 // cada cuadro: qué casilla está sonando, para encenderla en el panel y en la pista
 function seguirPista() {
   if (!reproduccion) return;
-  const r = reproduccion, ahora = ac.currentTime;
+  const r = reproduccion, ahora = ac.currentTime; $("crono").hidden = false; $("crono").textContent = coma(Math.min(r.fin - r.entrada, Math.max(0, ahora - r.entrada))) + " s";
   if (ahora < r.entrada) { estadoPista("Entrada: " + (ahora < r.inicio + r.pulso ? "1" : "2") + "…"); return; }
-  if (ahora >= r.fin) { pararPista(); estadoPista("Escucha terminada. ¿Qué repetirías y qué cambiarías?"); return; }
+  if (ahora >= r.fin) { pararPista(); estadoPista(pasoPista === 1 ? `Cuatro compases, ocho pulsos: terminó en ${coma(r.fin - r.entrada)} s.` : "Escucha terminada. ¿Qué repetirías y qué cambiarías?"); return; }
   const k = Math.floor((ahora - r.entrada) / r.paso);
   if (k === r.ultimo) return;
   r.ultimo = k;
@@ -528,7 +546,7 @@ $("pwMapa").onclick = () => {
     c.fillStyle = NAVY; c.font = "bold 18px sans-serif"; c.fillText("Compás " + (i + 1), 50, 213 + i * 105);
     r.forEach((v, j) => {
       const x = 200 + j * 112 + (j >= 4 ? 14 : 0), y = 178 + i * 105;
-      c.fillStyle = v === 2 ? "#a84b14" : v === 1 ? "#206b78" : "#e8eae5"; c.fillRect(x, y, 100, 64);
+      c.fillStyle = v === 2 ? "#C2431F" : v === 1 ? "#2F6DB0" : "#e8eae5"; c.fillRect(x, y, 100, 64);
       c.fillStyle = v ? "#fff" : "#53636a"; c.font = "28px sans-serif"; c.fillText(SIMBOLOS[v], x + 38, y + 42); c.font = "14px sans-serif"; c.fillText(String(j + 1), x + 8, y + 20);
     });
     c.fillStyle = NAVY; c.font = "15px sans-serif"; c.fillText("Casillas con golpe: " + r.filter(Boolean).length + "/8.  8/16 de redonda = 2/4", 200, 263 + i * 105);
@@ -687,18 +705,34 @@ const matDe = (color, o = {}) => {
 
 /* ---------- la pista de baldosas y el bombo gigante ---------- */
 const LADO_BALDOSA = 0.68, PASO_X = 0.78, PASO_Z = 0.95, HUECO_PULSO = 0.24;
-const COLORES_BALDOSA = ["#E3E6E0", "#206B78", "#A84B14"];
+const COLORES_BALDOSA = ["#F3E3BD", "#2F6DB0", "#E0552F"];   // espera, golpe y golpe destacado
 let baldosas = [], bombo = null, golpeBombo = 0, baldosaLuz = -1;
 const posBaldosa = (i, j) => [PISTA.x + (j - 3.5) * PASO_X + (j >= 4 ? HUECO_PULSO / 2 : -HUECO_PULSO / 2), PISTA.z + (i - 1.5) * PASO_Z];
+// la cara de la baldosa: su número dentro del compás, con un aro; el primer pulso y el segundo tienen esquinas distintas
+const CARAS = []; function caraBaldosa(j) {
+  return CARAS[j] = CARAS[j] || texturaLetrero(256, 256, (x, w) => { x.fillStyle = "#FFFFFF"; x.fillRect(0, 0, w, w); x.strokeStyle = "rgba(90,50,20,.45)"; x.lineWidth = 10; x.strokeRect(9, 9, w - 18, w - 18); x.fillStyle = "rgba(90,50,20,.28)"; for (const [a, b] of [[0, 0], [w, 0], [w, w], [0, w]]) { x.beginPath(); if (j < 4) x.arc(a, b, 46, 0, Math.PI * 2); else { x.moveTo(a, b); x.lineTo(a ? a - 62 : 62, b); x.lineTo(a, b ? b - 62 : 62); } x.fill(); } x.lineWidth = 7; x.beginPath(); x.arc(w / 2, w / 2, 66, 0, Math.PI * 2); x.stroke(); x.fillStyle = "rgba(40,24,14,.8)"; x.font = "700 92px Georgia, serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(j + 1, w / 2, w / 2 + 5); });
+}
+// el piso: la pollera del fandango abierta en el baile, con sus cintas, y las velas alrededor de la rueda
+function pisoDeFandango() {
+  const R0 = 5.35, L = 2048, TAU = Math.PI * 2, c = document.createElement("canvas"); c.width = c.height = L; const x = c.getContext("2d"), k = L / 2 / R0, azar = azarFijo(29), PLIEGUES = 48; x.translate(L / 2, L / 2); x.fillStyle = "#EBD8AE"; x.fillRect(-L / 2, -L / 2, L, L);
+  const TELAS = ["#F6E8C8", "#D9502F", "#F6E8C8", "#2C5F9E", "#F6E8C8", "#EDB135", "#F6E8C8", "#4A8F58"], borde = (r, a) => r + 0.13 * Math.abs(Math.sin(a * PLIEGUES / 4));
+  for (let i = 0; i < PLIEGUES; i++) { const a0 = i / PLIEGUES * TAU, a1 = (i + 1) / PLIEGUES * TAU; x.fillStyle = variar(TELAS[i % 8], azar, 0.04, 0.01); x.beginPath(); x.moveTo(0, 0); for (let q = 0; q <= 10; q++) { const a = a0 + (a1 - a0) * q / 10; x.lineTo(Math.cos(a) * borde(4.2, a) * k, Math.sin(a) * borde(4.2, a) * k); } x.closePath(); x.fill(); x.strokeStyle = "rgba(70,40,20,.2)"; x.lineWidth = 4; x.stroke(); }
+  // tres cintas que ondean con el vuelo de la tela
+  for (const [r, an, color] of [[2.55, 0.13, "#8E2F1C"], [3.35, 0.16, "#2C5F9E"], [3.95, 0.2, "#EDB135"]]) { x.strokeStyle = color; x.lineWidth = an * k; x.beginPath(); for (let q = 0; q <= 480; q++) { const a = q / 480 * TAU, e = (r + 0.06 * Math.sin(a * 24)) * k; x.lineTo(Math.cos(a) * e, Math.sin(a) * e); } x.closePath(); x.stroke(); x.strokeStyle = "rgba(255,245,215,.75)"; x.lineWidth = 0.025 * k; x.setLineDash([0.07 * k, 0.06 * k]); x.stroke(); x.setLineDash([]); }
+  // las velas: seis manojos, uno en cada punta de la plaza
+  const llama = (a, b, s) => { x.save(); x.translate(a, b); x.fillStyle = "#FBF4E2"; x.fillRect(-0.045 * k * s, 0, 0.09 * k * s, 0.24 * k * s); x.fillStyle = "#EE9A2B"; x.beginPath(); x.moveTo(0, -0.24 * k * s); x.quadraticCurveTo(0.11 * k * s, -0.05 * k * s, 0, 0.01 * k * s); x.quadraticCurveTo(-0.11 * k * s, -0.05 * k * s, 0, -0.24 * k * s); x.fill(); x.fillStyle = "#FFF1B8"; x.beginPath(); x.ellipse(0, -0.05 * k * s, 0.03 * k * s, 0.06 * k * s, 0, 0, TAU); x.fill(); x.restore(); };
+  for (let q = 0; q < 6; q++) { x.save(); x.rotate(q * TAU / 6 + Math.PI / 2); x.translate(0, -4.82 * k); x.fillStyle = "#8E2F1C"; x.beginPath(); x.ellipse(0, 0.08 * k, 0.4 * k, 0.4 * k, 0, 0, TAU); x.fill(); for (const [d, s] of [[-0.2, 1.05], [0.2, 1.05], [0, 1.4]]) llama(d * k, 0.02 * k, s); x.restore(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const piso = new THREE.Mesh(new THREE.CircleGeometry(R0, 6), new THREE.MeshStandardMaterial({ map: t, ...relieveDe(t, { fuerza: 0.4, liso: 0.5, aspero: 0.85 }) })); piso.rotation.x = -Math.PI / 2; piso.position.y = PISO + 0.006; piso.receiveShadow = true; mundo.escena.add(piso);
+}
 function crearPista() {
   const g = new THREE.Group(); mundo.escena.add(g);
   // el marco oscuro de la pista
-  const marco = new THREE.Mesh(new THREE.BoxGeometry(8 * PASO_X + HUECO_PULSO + 0.5, 0.06, 4 * PASO_Z + 0.4), propio(materia("piedra", "#39434F", { metros: true, roughness: 0.75 })));
+  const marco = new THREE.Mesh(new THREE.BoxGeometry(8 * PASO_X + HUECO_PULSO + 0.5, 0.06, 4 * PASO_Z + 0.4), propio(materia("madera", "#6B3F22", { metros: true })));
   marco.position.set(PISTA.x, PISO + 0.03, PISTA.z); marco.receiveShadow = true; g.add(marco);
-  const geo = compartida("baldosa", () => new THREE.BoxGeometry(LADO_BALDOSA, 0.12, LADO_BALDOSA));
+  const geo = compartida("baldosa", () => { const q = new THREE.BoxGeometry(LADO_BALDOSA, 0.12, LADO_BALDOSA), uv = q.attributes.uv; for (let i = 0; i < uv.count; i++) if (i < 8 || i > 11) uv.setXY(i, 0.5, 0.86); return q; });   // el número va solo en la cara de arriba
   baldosas = [];
   for (let i = 0; i < 4; i++) for (let j = 0; j < 8; j++) {
-    const [x, z] = posBaldosa(i, j), m = new THREE.Mesh(geo, propio(materia("piedra", COLORES_BALDOSA[0], { metros: true, roughness: 0.5, fuerza: 0.3, emissive: "#000000" })));
+    const [x, z] = posBaldosa(i, j), m = new THREE.Mesh(geo, propio(new THREE.MeshPhysicalMaterial({ map: caraBaldosa(j), roughness: 0.42, clearcoat: 0.45, clearcoatRoughness: 0.3, emissive: "#000000", envMapIntensity: 0.7 })));
     m.position.set(x, PISO + 0.12, z); m.castShadow = m.receiveShadow = true; m.userData = { i, j, salto: 0 }; g.add(m); baldosas.push(m);
   }
   // los nombres de los compases y de los pulsos
@@ -1292,9 +1326,9 @@ function construirEstacion() {
   // la plaza es un hexágono con las puntas hacia los lados
   const enPlaza = r => (x, z) => { const a = Math.abs(x), b = Math.abs(z); return Math.max(b, a * COS30 + b * 0.5) < r * COS30; };
   fisica.superficie(enPlaza(6), ALTO_PISO_PARADA);
-  const plaza = pisoDeParada(mundo, { radio: 6, color: TEAL_CLARO, tinta: TEAL_HONDO, huecos: [[335, 25], [160, 200]] });
+  const plaza = pisoDeParada(mundo, { radio: 6, color: "#EBD09A", tinta: "#B9522F", huecos: [[335, 25], [160, 200]] });
   plaza.userData.matas.forEach(m => fisica.circulo(...m)); troncos.forEach(t => fisica.circulo(...t)); fisica.circulo(PORTAL.x, PORTAL.z, 0.8); fisica.caja(-2.9, 7.2, 1.15, 0.45, 0.35);
-  crearPista(); crearBanda(); crearTren(); vestirLaPlaza();
+  pisoDeFandango(); crearPista(); crearBanda(); crearTren(); vestirLaPlaza();
   portal = crearPortal(mundo, { x: PORTAL.x, z: PORTAL.z, giro: Math.atan2(-PORTAL.x, -PORTAL.z), color: TEAL_CLARO });
   totemDeParada(mundo, { x: -2.9, z: 7.2, giro: 0.35, grado: "8°", parada: 6, nombre: ["El compás", "del porro"], lema: ["El tiempo de la música", "también se mide"],
     frase: ["2/4 = 8/16"], acento: TEAL_CLARO, hondo: TEAL_HONDO });
@@ -1365,7 +1399,7 @@ const reencuadrar = ms => {
 async function irA(cual) {
   mostrarPanel(cual); $("globo").hidden = true;
   if (cual === "banda") mensaje("bandaMsg", "Escucha primero «Todo junto» y marca con el pie un pulso regular, como un paso que se repite. <b>El pulso</b> es la referencia regular; <b>el ritmo</b> es cómo se reparten sonidos y pausas sobre ese tiempo.", true, 9);
-  if (cual === "pista") { pintarPista(); if (!panelAlLado()) decirYine("Toca las casillas o las baldosas: · espera, ● golpe, ★ golpe destacado. Cada fila es un compás de dos pulsos.", { segundos: 7 }); }
+  if (cual === "pista") pintarPista();
   if (cual === "tren") { pintarTren(); mensaje("trMsg", "Cada figura es un vagón: su largo es el tiempo que dura. El compás de 2/4 se llena cuando el tren cabe justo en el andén.", true, 7); }
   if (usarLigera) { return; }
   mundo.soltarEncuadre(); mundo.camara.clearViewOffset(); await ENCUADRES[cual]();
@@ -1400,7 +1434,7 @@ function dibujarLigera() {
   }
   if (vista === "pista") {
     const izq = 24, m = 10, hueco = 10, u = Math.min((W - izq - 2 * m - hueco) / 8, (H - 2 * m) / 4), x0 = (W - izq - hueco - u * 8) / 2 + izq, y0 = (H - u * 4) / 2;
-    g.fillStyle = "#39434F"; g.beginPath(); g.roundRect(x0 - izq - 4, y0 - 6, izq + hueco + u * 8 + 10, u * 4 + 12, 10); g.fill();
+    g.fillStyle = "#6B3F22"; g.beginPath(); g.roundRect(x0 - izq - 4, y0 - 6, izq + hueco + u * 8 + 10, u * 4 + 12, 10); g.fill();
     rejilla.forEach((fila, i) => { escribe(g, String(i + 1), x0 - izq / 2, y0 + u * (i + 0.5), 14, "#fff"); fila.forEach((v, j) => {
       const x = x0 + j * u + (j >= 4 ? hueco : 0), y = y0 + i * u, suena = casillaSuena === i * 8 + j; g.fillStyle = COLORES_BALDOSA[v]; g.beginPath(); g.roundRect(x + 2, y + 2, u - 4, u - 4, 6); g.fill();
       if (suena) { g.strokeStyle = "#F7D774"; g.lineWidth = 4; g.stroke(); } escribe(g, SIMBOLOS[v], x + u / 2, y + u / 2, u * (v === 2 ? 0.55 : 0.42), v ? "#fff" : "#53636a");
@@ -1493,7 +1527,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { par
 /* ---------- arranque ---------- */
 const habiaAvance = recuperar();
 $("pwTitulo").value = titulo; $("pwIntencion").value = intencion; $("pwRevision").value = revision;
-pintarRejilla(); $("pwMate").innerHTML = explicarPista(); $("pwTempoOut").textContent = tempo; $("pwTempo").value = tempo; $("pwPulso").checked = conPulso;
+pintarRejilla(); $("pwTempoOut").textContent = tempo; $("pwTempo").value = tempo; $("pwPulso").checked = conPulso;
 // con el panel abierto, tocar una baldosa en el 3D la cambia: ese toque no cierra el tablero
 function tocaLaPista(e) {
   if (vista !== "pista" || !mundo) return false;
@@ -1541,20 +1575,16 @@ if (usarLigera) {
   requestAnimationFrame(() => requestAnimationFrame(async () => {
     $("velo").classList.remove("on");
     await irARecorrido({ x: salida.x, z: salida.z, yaw: Math.atan2(-puerta.normal.x, -puerta.normal.z), ms: 1500 });
-    if (!desde) decirYine(habiaAvance ? "Tu pista sigue como la dejaste. " + PISTA_CAMINAR : PISTA_CAMINAR, { segundos: 14 });
+    if (!desde && vista === "recorrido") decirYine(habiaAvance ? "Tu pista sigue como la dejaste. " + PISTA_CAMINAR : PISTA_CAMINAR, { segundos: 14 });
   }));
 }
 /* ---------- la misión y las partes de la pista: 3d/mision.js ---------- */
-const etapas = porEtapas("panelPista", [
-  { nombre: "1. Escribe", ver: ["#verCompas", "#rejilla", "#pwRepetir", "#pwVaciar", "#pwDeshacer"] },
-  { nombre: "2. Escucha y compara", ver: ["#controlTempo", "#verCompas", "#pwGuardarA", "#pwTocarA", "#pwRecuperarA"] },
-  { nombre: "3. Mapa", ver: ["#pwMapa"] }
-], { alCambiar: () => paneles.medir() });
-$("panelPista").prepend($("panelPista").querySelector(".cabeza"));   // la cabeza del tablero va antes que sus partes
+irAPaso(0);
 let oyoTodo = false, oyoPista = false; $("pwTocar").addEventListener("click", () => { oyoPista = rejilla.flat().some(Boolean); });
 crearMision({ clave: "livima_porro3d", insignia: "Compositor del Compás", pasos: [
   { texto: "Escucha la banda por capas", ayuda: "Primero todo junto; luego solo el golpe.", hecho: () => { oyoTodo = oyoTodo || !!capa; return oyoTodo; }, ir: () => irA("banda"), boton: "Al kiosco" },
-  { texto: "Escribe cuatro compases", ayuda: "Un compás a la vez. Toca Escuchar para oírte.", hecho: () => oyoPista && rejilla.every(f => f.some(Boolean)), ir: () => { irA("pista"); etapas.ir(0); }, boton: "A la pista" },
+  { texto: "Escribe cuatro compases", ayuda: "Un compás a la vez. Toca Escuchar para oírte.", hecho: () => oyoPista && rejilla.every(f => f.some(Boolean)), ir: () => { irA("pista"); irAPaso(0); }, boton: "A la pista" },
+  { texto: "Calcula cuánto dura", ayuda: "¿Cuántos segundos dura un pulso? ¿Y un compás?", hecho: () => tiempoOk, ir: () => { irA("pista"); irAPaso(1); }, boton: "A calcular" },
   { texto: "Llena los trenes de 2/4", ayuda: "Suma fracciones hasta completar cada andén.", hecho: () => compases.every(c => unidades(c) === COMPAS), ir: () => { via = Math.max(0, compases.findIndex(c => unidades(c) !== COMPAS)); irA("tren"); }, boton: "Al tren" },
   { texto: "Acierta un dictado de cada nivel", ayuda: "Escucha el ritmo misterioso y ármalo.", hecho: () => aciertos.every(n => n >= 1), ir: () => { via = 4; irA("tren"); }, boton: "Dictado" }
 ] });
