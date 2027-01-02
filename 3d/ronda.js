@@ -176,7 +176,7 @@ export function crearRondaViva(THREE, { unir, viento, semilla = 2026, soloNatura
 
   /* Medidas del mapa: una persona mide unas 4,1 unidades, así que un metro son 2,45. La calzada de la Avenida Primera tiene 5,9 m (dos carriles),
      cada andén 1,8 m y un piso de casa 2,7 m. Todo lo que se agregue al mapa sale de aquí, para que quede en proporción con la gente. */
-  const METRO = 2.45, AVENIDA = { medio: 7.2, anden: 9.8, medioAnden: 2.2, borde: 12.4 }, PISO_CASA = 6.6;
+  const METRO = 2.45, AVENIDA = { medio: 7.2, anden: 9.8, medioAnden: 2.2, borde: 12.4 };
   // Avenida Primera: asfalto con línea central discontinua y un andén de ladrillo a cada lado
   const matAsfalto = (() => { const cn = lienzo(256), x = cn.getContext("2d"); x.fillStyle = "#55565a"; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 5000; i++) { x.fillStyle = azar() < 0.5 ? "rgba(20,20,24,.25)" : "rgba(210,210,205,.16)"; x.fillRect(azar() * 256, azar() * 256, 2, 2); } x.fillStyle = "#E9C54A"; x.fillRect(125, 0, 6, 150); x.fillStyle = "#EDEBE4"; x.fillRect(12, 0, 5, 256); x.fillRect(239, 0, 5, 256); const m = textura(cn); m.offset.x = 0.5; return new THREE.MeshStandardMaterial({ map: m, roughness: 0.92 }); })();
   function avenida({ zDe, altura, desde = -122, hasta = 98 }) {
@@ -200,47 +200,6 @@ export function crearRondaViva(THREE, { unir, viento, semilla = 2026, soloNatura
     for (const y of [1.4, 0.82]) { for (let i = 0; i < 4; i++) cuerda(postes[i], postes[i + 1], y); let a = postes[0]; for (let k = 5; k < 8; k++) { cuerda(a, postes[k], y); a = postes[k]; } a = postes[4]; for (let k = 8; k < 11; k++) { cuerda(a, postes[k], y); a = postes[k]; } }
     for (const s of [-1, 1]) { poner(new THREE.BoxGeometry(2.3, 0.12, 0.72), matTabla, s * 1.9, 0.66, 0.2); for (const q of [-0.85, 0.85]) poner(new THREE.BoxGeometry(0.14, 0.56, 0.6), matPoste, s * 1.9 + q, 0.36, 0.2); }   // bancas
     return g;
-  }
-
-  /* ---------- Montería, en la misma margen de la ronda (la derecha): zDe es el eje de la Avenida Primera y la ciudad crece alejándose del río ---------- */
-  function ciudad({ zDe, altura, catedralX = -14 }) {
-    const g = new THREE.Group(), fachadas = [], bloques = [];   // bloques: círculos con los que choca quien camina
-    for (const [pared, marco] of [["#F4EBD6", "#D9C7A2"], ["#EFC98A", "#D39E52"], ["#A9CFD0", "#6FA6A8"], ["#E8A98C", "#C47B5B"], ["#F6F1E6", "#C9BFA9"], ["#C9D6A8", "#98AC6C"]]) {
-      const cn = lienzo(256, 256), x = cn.getContext("2d"), ce = lienzo(256, 256), e = ce.getContext("2d"); x.fillStyle = pared; x.fillRect(0, 0, 256, 256); e.fillStyle = "#000"; e.fillRect(0, 0, 256, 256);
-      for (let f = 0; f < 4; f++) { x.fillStyle = marco; x.fillRect(0, f * 64 + 58, 256, 6); for (let c = 0; c < 4; c++) { const px = c * 64 + 14, py = f * 64 + 12, balcon = (f + c) % 3 === 0; x.fillStyle = "#fff"; x.fillRect(px - 3, py - 3, 42, 44); const d = x.createLinearGradient(0, py, 0, py + 38); d.addColorStop(0, "#5E7F96"); d.addColorStop(1, "#2C4152"); x.fillStyle = d; x.fillRect(px, py, 36, 38); x.fillStyle = "rgba(255,255,255,.85)"; x.fillRect(px + 17, py, 2, 38); if (balcon) { x.fillStyle = "#4a4a4a"; for (let k = 0; k < 9; k++) x.fillRect(px - 4 + k * 5.4, py + 26, 1.6, 18); x.fillRect(px - 5, py + 25, 47, 2.4); } if (azar() < 0.55) { e.fillStyle = azar() < 0.7 ? "#FFD08A" : "#BFE0FF"; e.fillRect(px, py, 36, 38); } } }
-      fachadas.push([textura(cn), textura(ce), pared]);
-    }
-    const mats = fachadas.map(([m, e]) => new THREE.MeshStandardMaterial({ map: m, emissiveMap: e, emissive: "#ffffff", emissiveIntensity: 0, roughness: 0.85 })), techos = [new THREE.MeshStandardMaterial({ color: "#A9543A", roughness: 0.9 }), new THREE.MeshStandardMaterial({ color: "#9A958A", roughness: 0.95 })];
-    const poner = (geo, mat, x, y, z, padre = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; padre.add(m); return m; };
-    const porMat = mats.map(() => []), porTecho = [[], []], verdes = [], puertas = [], marcos = [];
-    for (let fila = 0; fila < 3; fila++) for (let x = -112; x < 118; ) {
-      const w = entre(16, 26), z = zDe(x) + 27.5 + fila * 27 + entre(0, 4), pisosCasa = fila === 0 ? (azar() < 0.45 ? 1 : 2) : fila === 1 ? (azar() < 0.6 ? 2 : 3) : azar() < 0.2 ? 5 : azar() < 0.5 ? 2 : 3, h = pisosCasa * PISO_CASA + 1.8, d = entre(14, 19), xc = x + w / 2; x += w + (azar() < 0.35 ? entre(9, 14) : entre(2, 5)); if (x - xc - w / 2 > 8) verdes.push({ x: x - 5, y: altura(x - 5, z - 4) - 0.3, z: z - 4, s: entre(0.85, 1.15) });
-      if (Math.abs(xc - catedralX) < 34) continue;   // el lugar de la catedral
-      { const ax = xc + entre(-3, 3), az = z - d / 2 - 4; if (fila) verdes.push({ x: ax, y: altura(ax, az) - 0.3, z: az, s: entre(0.5, 0.7) }); }
-      for (const q of [-0.25, 0.25]) bloques.push([xc + q * w, z, d / 2 + 0.4]);
-      const y = altura(xc, z) - 1, k = Math.floor(azar() * mats.length), b = new THREE.BoxGeometry(w, h, d), u = b.attributes.uv, n = b.attributes.normal; for (let i = 0; i < u.count; i++) { const lateral = Math.abs(n.getX(i)) > 0.5, plano = Math.abs(n.getY(i)) > 0.5; u.setXY(i, plano ? 0.01 : u.getX(i) * Math.max(1, Math.round((lateral ? d : w) / 5.6)) / 4, plano ? 0.99 : u.getY(i) * Math.max(1, pisosCasa) / 4); }
-      b.translate(xc, y + h / 2, z); porMat[k].push(b);
-      if (fila === 0) for (const q of w > 21 ? [-0.27, 0.27] : [0.02]) { const p = new THREE.BoxGeometry(2.6, 5.1, 0.3); p.translate(xc + q * w, altura(xc + q * w, z - d / 2) + 2.5, z - d / 2 - 0.05); puertas.push(p); const m = new THREE.BoxGeometry(3.3, 5.6, 0.2); m.translate(xc + q * w, altura(xc + q * w, z - d / 2) + 2.6, z - d / 2 - 0.02); marcos.push(m); }
-      if (pisosCasa < 3 && azar() < 0.8) { const t = new THREE.CylinderGeometry(0.01, 1, 1, 4, 1); t.rotateY(Math.PI / 4); t.scale(w * 0.76, 4.6, d * 0.76); t.translate(xc, y + h + 2.3, z); porTecho[0].push(t); }
-      else { const p = new THREE.BoxGeometry(w + 0.8, 1.2, d + 0.8); p.translate(xc, y + h + 0.3, z); porTecho[1].push(p); const q = new THREE.BoxGeometry(3.4, 3, 3.4); q.translate(xc + entre(-4, 4), y + h + 2.2, z); porTecho[1].push(q); }
-    }
-    porMat.forEach((l, k) => l.length && poner(unir(l), mats[k], 0, 0, 0)); porTecho.forEach((l, k) => l.length && poner(unir(l), techos[k], 0, 0, 0));
-    poner(unir(puertas), new THREE.MeshStandardMaterial({ color: "#6B4326", roughness: 0.7 }), 0, 0, 0); poner(unir(marcos), new THREE.MeshStandardMaterial({ color: "#F1EBDD", roughness: 0.85 }), 0, 0, 0);
-    const libres = verdes.filter(q => Math.abs(q.x - catedralX) > 27); verdes.length = 0; verdes.push(...libres);   // ninguna copa atraviesa la catedral
-    sembrar(g, "mango", verdes.filter((_, i) => i % 5 < 3)); sembrar(g, "campano", verdes.filter((_, i) => i % 5 === 3)); sembrar(g, "roble", verdes.filter((_, i) => i % 5 === 4));
-    /* catedral de San Jerónimo: dos torres con cúpula, como en las ilustraciones de LIVIMA */
-    const c = new THREE.Group(), cx = catedralX, cz = zDe(cx) + 46, GRANDE = 1.55; c.position.set(cx, altura(cx, cz - 9) - 0.2, cz); c.rotation.y = Math.PI; c.scale.setScalar(GRANDE); g.add(c);   // la fachada mira al río
-    g.add(malecon(new THREE.CatmullRomCurve3([0, 0.5, 1].map(u => V(cx, 0, zDe(cx) + 13 + u * 25))), altura, { medio: 12, muestras: 30, alza: 0.17, material: pisos[1], paso: 8 }));   // atrio
-    for (let k = 0; k < 4; k++) bloques.push([cx, cz + (1 + k * 6.5) * GRANDE, 6.4 * GRANDE]); for (const s of [-1, 1]) bloques.push([cx + s * 8.2 * GRANDE, cz - 2.2 * GRANDE, 2.9 * GRANDE]);
-    const muro = new THREE.MeshStandardMaterial({ color: "#F6EFDF", roughness: 0.85 }), ocre = new THREE.MeshStandardMaterial({ color: "#DDBB7E", roughness: 0.85 }), cupula = new THREE.MeshStandardMaterial({ color: "#B4583A", roughness: 0.7 }), hondo = new THREE.MeshStandardMaterial({ color: "#3B2E2A", roughness: 0.9 }), vitral = new THREE.MeshStandardMaterial({ color: "#5D86A8", emissive: "#FFCF8A", emissiveIntensity: 0, roughness: 0.4 });
-    const P = (geo, m, x, y, z) => poner(geo, m, x, y, z, c), arco = (w, h, m, x, y, z) => { const f = new THREE.Shape(); f.moveTo(-w / 2, 0); f.lineTo(-w / 2, h - w / 2); f.absarc(0, h - w / 2, w / 2, Math.PI, 0, true); f.lineTo(w / 2, 0); P(new THREE.ShapeGeometry(f, 14), m, x, y, z); };
-    P(new THREE.BoxGeometry(12, 13, 26), muro, 0, 6.5, -9); { const t = new THREE.CylinderGeometry(7.4, 7.4, 26, 3, 1); t.rotateX(Math.PI / 2); t.rotateZ(Math.PI / 2 * 0); t.scale(1, 0.46, 1); P(t, cupula, 0, 14.4, -9.2); }
-    P(new THREE.BoxGeometry(12.6, 0.8, 1), ocre, 0, 8.6, 4.2); P(new THREE.BoxGeometry(12.6, 0.9, 1), ocre, 0, 13.2, 4.2); { const f = new THREE.Shape(); f.moveTo(-6, 0); f.quadraticCurveTo(-3.4, 0.6, -2.4, 3.2); f.quadraticCurveTo(0, 5.4, 2.4, 3.2); f.quadraticCurveTo(3.4, 0.6, 6, 0); P(new THREE.ExtrudeGeometry(f, { depth: 0.9, bevelEnabled: false }), muro, 0, 13.6, 3.6); }
-    arco(3, 5.6, hondo, 0, 0.6, 4.06); arco(1.9, 4, hondo, -4, 0.6, 4.06); arco(1.9, 4, hondo, 4, 0.6, 4.06); P(new THREE.CircleGeometry(1.5, 24), vitral, 0, 11, 4.08); P(new THREE.TorusGeometry(1.55, 0.2, 8, 28), ocre, 0, 11, 4.1); for (let k = 0; k < 6; k++) P(new THREE.CylinderGeometry(0.32, 0.36, 8, 12), ocre, [-5.7, -2.6, -2.0, 2.0, 2.6, 5.7][k], 4.3, 4.35);
-    for (const s of [-1, 1]) { const x = s * 8.2; P(new THREE.BoxGeometry(4.6, 17, 4.6), muro, x, 8.5, 2.2); for (const y of [5.6, 11.4, 17]) P(new THREE.BoxGeometry(5.2, 0.6, 5.2), ocre, x, y, 2.2); arco(1.3, 3, hondo, x, 6.9, 4.52); arco(1.0, 2.2, hondo, x, 1.8, 4.52);
-      P(new THREE.CylinderGeometry(2.0, 2.1, 5.2, 8), muro, x, 20, 2.2); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, f = new THREE.Shape(); f.moveTo(-0.55, 0); f.lineTo(-0.55, 2.2); f.absarc(0, 2.2, 0.55, Math.PI, 0, true); f.lineTo(0.55, 0); const m = P(new THREE.ShapeGeometry(f, 10), hondo, x + Math.sin(a) * 2.02, 18.2, 2.2 + Math.cos(a) * 2.02); m.rotation.y = a; } P(new THREE.CylinderGeometry(2.4, 2.4, 0.5, 16), ocre, x, 22.7, 2.2);
-      const d = new THREE.SphereGeometry(2.15, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2); d.scale(1, 1.25, 1); P(d, cupula, x, 22.9, 2.2); P(new THREE.CylinderGeometry(0.4, 0.5, 1.1, 8), muro, x, 25.9, 2.2); P(new THREE.BoxGeometry(0.16, 1.7, 0.16), ocre, x, 27.2, 2.2); P(new THREE.BoxGeometry(0.9, 0.16, 0.16), ocre, x, 27.5, 2.2); }
-    return { grupo: g, bloques, encender: f => { mats.forEach(m => m.emissiveIntensity = f * 0.3); vitral.emissiveIntensity = f * 0.4; } };
   }
 
   /* ---------- piezas de la ronda: letras, faroles, planchón y piso del pasaporte ---------- */
@@ -393,5 +352,5 @@ export function crearRondaViva(THREE, { unir, viento, semilla = 2026, soloNatura
     const patas = [], h = (p, r) => patas.push(barrido(p.map((q, i) => [...q, r[i]]), { n: 14, lados: 9, color: () => "#5F8A38" })); for (const s of [-1, 1]) { h([[0.42, 0.0, s * 0.16], [0.36, 0.04, s * 0.36], [0.46, -0.24, s * 0.42]], [0.08, 0.062, 0.034]); h([[-0.42, 0.0, s * 0.14], [-0.22, 0.08, s * 0.4], [-0.4, -0.22, s * 0.46]], [0.105, 0.085, 0.04]); for (const X of [0.46, -0.4]) for (let k = 0; k < 4; k++) h([[X, -0.235, s * 0.43], [X + 0.09 + k * 0.012, -0.235, s * (0.38 + k * 0.05)], [X + 0.16, -0.245, s * (0.35 + k * 0.07)]], [0.02, 0.013, 0.004]); } armar(g, patas, mat); return { g, cab };
   }
 
-  return { florGeo, puente, embarcadero, poste, letrero, matAsfalto, matConcreto, matAcero, muelle, canoa, lancha, garza, iguana, alaGeo, matPluma, letras, faroles, matLuz, planchon, pisoPasaporte, especies, sembrar, malecon, mirador, avenida, AVENIDA, METRO, ciudad, matMadera, matLadrillo, matTabla, matSardinel, matPiedra, pisos, pisoPlaza, azar };
+  return { florGeo, puente, embarcadero, poste, letrero, matAsfalto, matConcreto, matAcero, muelle, canoa, lancha, garza, iguana, alaGeo, matPluma, letras, faroles, matLuz, planchon, pisoPasaporte, especies, sembrar, malecon, mirador, avenida, AVENIDA, METRO, matMadera, matLadrillo, matTabla, matSardinel, matPiedra, pisos, pisoPlaza, azar };
 }
