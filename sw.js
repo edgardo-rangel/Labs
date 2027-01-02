@@ -4,7 +4,7 @@
 // fuerza la descarga de los 19 de entrada, para no pesar el primer uso). Con internet
 // siempre se descarga la version mas reciente; sin internet se usa la copia guardada.
 
-const CACHE_NAME = "livima-v135";
+const CACHE_NAME = "livima-v136";
 
 const APP_SHELL = [
   "./",
@@ -53,6 +53,7 @@ const SIMULADORES = [
   "3d/mati.webp",
   "3d/yine.webp",
   "3d/ronda.js",
+  "3d/centro.js",
   "3d/fluidez.js",
   "3d/juego10.js",
   "3d/pista.js",
